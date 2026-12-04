@@ -80,15 +80,26 @@ fun MovieScreen(
     var details by remember(item.id) { mutableStateOf<Details?>(null) }
     var reload by remember { mutableIntStateOf(0) }
     var picking by remember { mutableStateOf(false) }
+    var enriching by remember(item.id) { mutableStateOf(false) }
     LaunchedEffect(item.id, reload) {
         details = null
+        // 1) The provider's info right away; 2) TMDB pictures, cast and story on top when they arrive.
         details = try {
-            vm.movieDetails(item)
+            vm.movieQuick(item)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Details()
         }
+        enriching = true
+        try {
+            details = vm.movieDetails(item)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // keep what we have
+        }
+        enriching = false
     }
 
     val resumePrefs = remember { context.getSharedPreferences("resume_positions", Context.MODE_PRIVATE) }
@@ -205,8 +216,8 @@ fun MovieScreen(
                 }
             }
         }
-        if (details == null) {
-            item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp)) }
+        if (details == null || enriching) {
+            item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) }
         }
         d.plot?.let { plot ->
             item { InfoSection(stringResource(R.string.story), plot, collapsedLines = 5) }

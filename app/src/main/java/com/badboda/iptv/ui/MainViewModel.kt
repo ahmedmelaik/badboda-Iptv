@@ -305,6 +305,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return repo.movieDetails(source, item)
     }
 
+    /** Provider info only (or the finished page if built before): instant. */
+    suspend fun movieQuick(item: Item): Details {
+        val source = _state.value.active ?: return Details()
+        return repo.movieQuick(source, item)
+    }
+
+    suspend fun seriesQuick(item: Item): SeriesInfo {
+        val source = _state.value.active ?: return SeriesInfo(Details(), emptyList())
+        return repo.seriesQuick(source, item)
+    }
+
     suspend fun seriesInfo(item: Item): SeriesInfo {
         val source = _state.value.active ?: return SeriesInfo(Details(), emptyList())
         return repo.seriesInfo(source, item)

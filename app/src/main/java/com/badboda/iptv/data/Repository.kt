@@ -44,6 +44,8 @@ class Repository(
         cacheFile(sourceId).delete()
         seriesCache.keys.removeAll { it.startsWith("$sourceId|") }
         movieCache.keys.removeAll { it.startsWith("$sourceId|") }
+        providerMovies.keys.removeAll { it.startsWith("$sourceId|") }
+        providerSeries.keys.removeAll { it.startsWith("$sourceId|") }
     }
 
     /** The saved library, however old, for an instant start (null if there is none yet). */
@@ -75,38 +77,80 @@ class Repository(
 
     val tmdb = TmdbApi(context, http, json)
 
-    /** Series page data: the provider's episodes, with TMDB filling in names, stories and pictures. */
-    suspend fun seriesInfo(source: Source, item: Item): SeriesInfo {
+    private val providerMovies = ConcurrentHashMap<String, Details>()
+    private val providerSeries = ConcurrentHashMap<String, SeriesInfo>()
+
+    /** The provider's own series info and episodes: one request to the user's server. */
+    private suspend fun providerSeries(source: Source, item: Item): SeriesInfo {
         val key = "${source.id}|${item.id}"
-        seriesCache[key]?.let { return it }
+        providerSeries[key]?.let { return it }
         val base = item.seriesId?.takeIf { source.type == SourceType.XTREAM }
             ?.let { xtream.seriesInfo(source, it) }
             ?: if (source.url.startsWith("asset://")) demoSeries(item) else SeriesInfo(Details(), emptyList())
-        val merged = runCatching { withTmdbSeries(item, base) }.getOrDefault(base)
-        seriesCache[key] = merged
-        return merged
+        providerSeries[key] = base
+        return base
     }
 
-    /** Movie page data: provider info (Xtream) combined with TMDB. */
-    suspend fun movieDetails(source: Source, item: Item): Details {
+    /** Shown at once: the full page if it was built before, otherwise the provider's info. */
+    suspend fun seriesQuick(source: Source, item: Item): SeriesInfo =
+        seriesCache["${source.id}|${item.id}"] ?: providerSeries(source, item)
+
+    /**
+     * Full series page: provider episodes with TMDB names, stories and pictures.
+     * The provider and TMDB are asked at the same time instead of one after the other.
+     */
+    suspend fun seriesInfo(source: Source, item: Item): SeriesInfo = coroutineScope {
         val key = "${source.id}|${item.id}"
-        movieCache[key]?.let { return it }
-        val provider = if (source.type == SourceType.XTREAM && item.id.startsWith("vod_")) {
+        seriesCache[key]?.let { return@coroutineScope it }
+        val online = async {
+            runCatching {
+                if (!tmdb.enabled) return@runCatching null
+                val match = tmdb.match(item.name, tv = true) ?: return@runCatching null
+                match to tmdb.tv(match.id)
+            }.getOrNull()
+        }
+        val base = providerSeries(source, item)
+        val merged = runCatching { withTmdbSeries(base, online.await()) }.getOrDefault(base)
+        seriesCache[key] = merged
+        merged
+    }
+
+    private suspend fun providerMovie(source: Source, item: Item): Details {
+        val key = "${source.id}|${item.id}"
+        providerMovies[key]?.let { return it }
+        val info = if (source.type == SourceType.XTREAM && item.id.startsWith("vod_")) {
             runCatching { xtream.movieDetails(source, item.id.removePrefix("vod_")) }.getOrDefault(Details())
         } else {
             Details()
         }
-        val merged = runCatching {
-            val match = tmdb.takeIf { it.enabled }?.match(item.name, tv = false)
-            val online = match?.let { tmdb.movie(it.id) }
-            when {
-                online == null -> provider
-                match?.confident == true -> merge(online, provider)
-                else -> merge(provider, online)
-            }
-        }.getOrDefault(provider)
+        providerMovies[key] = info
+        return info
+    }
+
+    /** Shown at once: the full page if it was built before, otherwise the provider's info. */
+    suspend fun movieQuick(source: Source, item: Item): Details =
+        movieCache["${source.id}|${item.id}"] ?: providerMovie(source, item)
+
+    /** Full movie page: provider info combined with TMDB, both asked at the same time. */
+    suspend fun movieDetails(source: Source, item: Item): Details = coroutineScope {
+        val key = "${source.id}|${item.id}"
+        movieCache[key]?.let { return@coroutineScope it }
+        val online = async {
+            runCatching {
+                if (!tmdb.enabled) return@runCatching null
+                val match = tmdb.match(item.name, tv = false) ?: return@runCatching null
+                tmdb.movie(match.id)?.let { it to match.confident }
+            }.getOrNull()
+        }
+        val provider = providerMovie(source, item)
+        val found = online.await()
+        val merged = when {
+            found == null -> provider
+            found.second -> merge(found.first, provider)
+            else -> merge(provider, found.first)
+        }
         movieCache[key] = merged
-        return merged
+        merged
     }
 
     suspend fun recommendations(details: Details): List<TitleRef> {
@@ -129,10 +173,8 @@ class Repository(
         seriesCache.keys.removeAll { it.endsWith("|${item.id}") }
     }
 
-    private suspend fun withTmdbSeries(item: Item, base: SeriesInfo): SeriesInfo {
-        if (!tmdb.enabled) return base
-        val match = tmdb.match(item.name, tv = true) ?: return base
-        val online = tmdb.tv(match.id)
+    private suspend fun withTmdbSeries(base: SeriesInfo, found: Pair<TmdbApi.Match, Details?>?): SeriesInfo {
+        val (match, online) = found ?: return base
         val details = when {
             online == null -> base.details
             match.confident -> merge(online, base.details)

@@ -100,16 +100,28 @@ fun SeriesScreen(
     var error by remember(item.id) { mutableStateOf<String?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
     var picking by remember { mutableStateOf(false) }
+    var enriching by remember(item.id) { mutableStateOf(false) }
     LaunchedEffect(item.id, attempt) {
         error = null
         info = null
+        // 1) The provider's episodes right away; 2) TMDB names, stories and pictures when they arrive.
+        try {
+            info = vm.seriesQuick(item)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            error = com.badboda.iptv.ui.describeError(context, e)
+            return@LaunchedEffect
+        }
+        enriching = true
         try {
             info = vm.seriesInfo(item)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            error = e.message ?: e.javaClass.simpleName
+            // keep the provider's episodes
         }
+        enriching = false
     }
 
     // Progress bars on episodes the user started; refreshed when coming back from the player.
@@ -193,6 +205,9 @@ fun SeriesScreen(
                     )
                 }
             }
+        }
+        if (enriching) {
+            item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) }
         }
         d.plot?.let { plot ->
             item { InfoSection(stringResource(R.string.story), plot, collapsedLines = 4) }
