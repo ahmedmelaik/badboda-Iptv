@@ -1,0 +1,30 @@
+package com.badboda.iptv
+
+import android.app.Application
+import com.badboda.iptv.data.Repository
+import com.badboda.iptv.data.SourceStore
+import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
+
+class BadbodaApp : Application() {
+
+    val json = Json {
+        ignoreUnknownKeys = true
+        isLenient = true
+        coerceInputValues = true
+    }
+
+    val http: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(20, TimeUnit.SECONDS)
+            .readTimeout(90, TimeUnit.SECONDS)
+            .followRedirects(true)
+            .followSslRedirects(true)
+            .retryOnConnectionFailure(true)
+            .build()
+    }
+
+    val store: SourceStore by lazy { SourceStore(this, json) }
+    val repo: Repository by lazy { Repository(this, http, json) }
+}

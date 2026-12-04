@@ -1,0 +1,59 @@
+package com.badboda.iptv.data
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+enum class SourceType { XTREAM, M3U }
+
+/** A playlist the user added: an Xtream Codes account or an M3U link / local file. */
+@Serializable
+data class Source(
+    val id: String,
+    val name: String,
+    val type: SourceType,
+    /** Xtream server base URL, or the M3U URL / content:// uri. */
+    val url: String,
+    val username: String = "",
+    val password: String = "",
+    val userAgent: String = "",
+    /** Xtream live container: "ts" or "m3u8". */
+    val liveFormat: String = "ts",
+)
+
+@Serializable
+enum class ContentKind { LIVE, MOVIE, SERIES }
+
+@Serializable
+data class Item(
+    val id: String,
+    val name: String,
+    val logo: String? = null,
+    val group: String = "",
+    /** Empty for Xtream series, whose episodes are loaded on demand. */
+    val url: String = "",
+    val kind: ContentKind,
+    val seriesId: String? = null,
+    val number: Int? = null,
+)
+
+@Serializable
+data class Library(
+    val sourceId: String,
+    val updatedAt: Long,
+    val live: List<Item> = emptyList(),
+    val movies: List<Item> = emptyList(),
+    val series: List<Item> = emptyList(),
+)
+
+data class Episode(
+    val id: String,
+    val title: String,
+    val season: Int,
+    val number: Int,
+    val url: String,
+    val image: String?,
+)
+
+class LoginFailedException : Exception("Login failed")
+
+fun favKey(sourceId: String, item: Item): String = "$sourceId|${item.id}"

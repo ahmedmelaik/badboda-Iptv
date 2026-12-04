@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_live">قنوات مباشرة</string>
+    <string name="tab_movies">أفلام</string>
+    <string name="tab_series">مسلسلات</string>
+    <string name="tab_favorites">المفضلة</string>
+    <string name="all">الكل</string>
+    <string name="other">أخرى</string>
+
+    <string name="search">بحث</string>
+    <string name="search_hint">ابحث عن قناة أو فيلم…</string>
+    <string name="close">إغلاق</string>
+    <string name="refresh">تحديث</string>
+    <string name="back">رجوع</string>
+
+    <string name="playlists">قوائم التشغيل</string>
+    <string name="add_playlist">إضافة قائمة</string>
+    <string name="edit_playlist">تعديل القائمة</string>
+    <string name="active">مفعّلة</string>
+    <string name="edit">تعديل</string>
+    <string name="delete">حذف</string>
+    <string name="cancel">إلغاء</string>
+    <string name="delete_confirm">حذف «%1$s»؟</string>
+
+    <string name="welcome_title">أهلًا بك في Badboda IPTV</string>
+    <string name="welcome_body">أضف حساب Xtream Codes أو قائمة M3U عشان تبدأ.</string>
+    <string name="disclaimer">Badboda IPTV مشغّل وسائط فقط، ولا يوفّر أو يحتوي على أي قنوات أو محتوى.</string>
+
+    <string name="loading">جاري تحميل القائمة…</string>
+    <string name="error_title">تعذّر تحميل القائمة</string>
+    <string name="retry">إعادة المحاولة</string>
+    <string name="empty">لا يوجد شيء هنا</string>
+    <string name="favorites_hint">اضغط مطولًا على أي قناة أو فيلم لإضافته هنا.</string>
+    <string name="fav_added">أُضيف إلى المفضلة</string>
+    <string name="fav_removed">أُزيل من المفضلة</string>
+
+    <string name="type_xtream">Xtream Codes</string>
+    <string name="type_m3u">قائمة M3U</string>
+    <string name="field_name">الاسم</string>
+    <string name="field_server">رابط السيرفر (http://host:port)</string>
+    <string name="field_username">اسم المستخدم</string>
+    <string name="field_password">كلمة المرور</string>
+    <string name="field_m3u_url">رابط القائمة</string>
+    <string name="pick_file">اختيار ملف</string>
+    <string name="local_playlist">قائمة من الجهاز</string>
+    <string name="advanced">خيارات متقدمة</string>
+    <string name="field_user_agent">User-Agent (اختياري)</string>
+    <string name="live_format">صيغة البث المباشر</string>
+    <string name="save">حفظ</string>
+    <string name="checking">جاري التحقق…</string>
+    <string name="login_failed">فشل تسجيل الدخول. راجع السيرفر واسم المستخدم وكلمة المرور.</string>
+
+    <string name="season_fmt">الموسم %1$d</string>
+    <string name="episode_fmt">ح%1$d · %2$s</string>
+    <string name="channels_count">%1$d عنصر</string>
+    <string name="playback_error">خطأ في التشغيل: %1$s</string>
+</resources>
