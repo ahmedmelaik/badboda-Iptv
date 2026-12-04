@@ -80,7 +80,7 @@
     <string name="tmdb_title">Online movie and episode info (TMDB)</string>
     <string name="tmdb_on">On: story, cast and pictures come from TMDB.</string>
     <string name="tmdb_off">Off: paste your TMDB API Read Access Token to turn it on.</string>
-    <string name="tmdb_token">TMDB API Read Access Token</string>
+    <string name="tmdb_token">TMDB API Key / Read Access Token</string>
     <string name="saved">Saved</string>
     <string name="tmdb_credit">This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
     <string name="tmdb_wrong_movie">Not this movie? Pick the right one</string>

@@ -48,15 +48,18 @@ class TmdbApi(context: Context, private val http: OkHttpClient, private val json
     private suspend fun get(path: String, params: Map<String, String>): JsonObject? = withContext(Dispatchers.IO) {
         val t = token
         if (t.isBlank()) return@withContext null
+        // A read access token (long, with dots) goes in the header; a short v3 API key goes in the URL.
+        val isBearer = t.contains('.')
         val url = "https://api.themoviedb.org/3/$path".toHttpUrl().newBuilder().apply {
             params.forEach { (k, v) -> addQueryParameter(k, v) }
+            if (!isBearer) addQueryParameter("api_key", t)
         }.build()
-        val file = File(cacheDir, md5(url.toString()) + ".json")
+        val file = File(cacheDir, md5(url.newBuilder().removeAllQueryParameters("api_key").build().toString()) + ".json")
         if (file.exists() && System.currentTimeMillis() - file.lastModified() < CACHE_MS) {
             runCatching { return@withContext json.parseToJsonElement(file.readText()).obj() }
         }
         val request = Request.Builder().url(url)
-            .header("Authorization", "Bearer $t")
+            .apply { if (isBearer) header("Authorization", "Bearer $t") }
             .header("Accept", "application/json")
             .build()
         http.newCall(request).execute().use { resp ->

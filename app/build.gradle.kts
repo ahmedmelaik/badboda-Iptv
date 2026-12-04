@@ -10,7 +10,8 @@ val releaseKeystore: String? = System.getenv("BADBODA_KEYSTORE")
 
 // TMDB read token for online movie / episode info: GitHub secret TMDB_TOKEN, or tmdb.token in
 // ~/.gradle/gradle.properties for local builds. It can also be pasted in the app's settings.
-val tmdbToken: String = System.getenv("TMDB_TOKEN") ?: (findProperty("tmdb.token") as String?) ?: ""
+val tmdbToken: String = System.getenv("TMDB_TOKEN")?.takeIf { it.isNotBlank() }
+    ?: (findProperty("tmdb.token") as String?) ?: ""
 
 android {
     namespace = "com.badboda.iptv"
@@ -20,8 +21,8 @@ android {
         applicationId = "com.badboda.iptv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.2.1"
         buildConfigField("String", "TMDB_TOKEN", "\"$tmdbToken\"")
     }
 
