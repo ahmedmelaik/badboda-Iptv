@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -35,6 +38,18 @@ jobs:
             export BADBODA_KEYSTORE="$RUNNER_TEMP/upload.jks"
           fi
           ./gradlew bundleRelease
+
+      - name: Publish APK as a GitHub Release (easy download on phone / TV)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          TAG="v${VERSION}-build${GITHUB_RUN_NUMBER}"
+          cp app/build/outputs/apk/debug/app-debug.apk "Badboda-IPTV-${VERSION}.apk"
+          gh release create "$TAG" "Badboda-IPTV-${VERSION}.apk" \
+            --title "Badboda IPTV ${VERSION} (build ${GITHUB_RUN_NUMBER})" \
+            --notes "APK للتجربة على الجوال والتلفزيون. نزّل الملف وثبّته (فعّل التثبيت من مصادر غير معروفة)." \
+            --target "$GITHUB_SHA"
 
       - uses: actions/upload-artifact@v4
         with:
