@@ -147,20 +147,14 @@ fun SeriesScreen(
         episodes?.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.episodes_count_fmt, it.size) },
     )
 
-    LazyColumn(
-        Modifier.fillMaxSize().appBackground(),
-        contentPadding = PaddingValues(bottom = 40.dp),
+    DetailPage(
+        title = item.name,
+        poster = d.poster ?: item.logo,
+        backdrop = d.backdrop,
+        meta = meta,
+        genre = d.genre,
+        onBack = onBack,
     ) {
-        item {
-            DetailHero(
-                title = item.name,
-                poster = d.poster ?: item.logo,
-                backdrop = d.backdrop,
-                meta = meta,
-                genre = d.genre,
-                onBack = onBack,
-            )
-        }
         item {
             Row(
                 Modifier.fillMaxWidth().padding(16.dp),

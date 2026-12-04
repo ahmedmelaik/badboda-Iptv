@@ -106,6 +106,8 @@ internal fun TvLayout(
     onSettings: () -> Unit,
     onRefresh: () -> Unit,
     requestInitialFocus: Boolean,
+    counts: Map<String, Int> = emptyMap(),
+    sectionCounts: Map<Tab, Int> = emptyMap(),
 ) {
     val lib = state.library
     val searchFocus = remember { FocusRequester() }
@@ -137,6 +139,8 @@ internal fun TvLayout(
                     onAction = onRefresh,
                 )
                 tab == Tab.HOME && query.isBlank() -> TvHomeFeed(
+                    sectionCounts = sectionCounts,
+                    onTab = onTab,
                     lib = lib,
                     state = state,
                     resume = resume,
@@ -148,8 +152,13 @@ internal fun TvLayout(
                 )
                 else -> {
                     if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                    if (categories.size > 1 && query.isBlank()) CategoryPills(categories, category, onCategory)
-                    GlowGrid(visible, state, onPlay, onLongPress)
+                    Row(Modifier.fillMaxSize()) {
+                        if (categories.size > 1 && query.isBlank()) {
+                            CategoryColumn(categories, counts, category, onCategory)
+                            Spacer(Modifier.width(16.dp))
+                        }
+                        Box(Modifier.weight(1f)) { GlowGrid(visible, state, onPlay, onLongPress) }
+                    }
                 }
             }
         }
@@ -173,39 +182,39 @@ private fun NavRail(
     Column(
         Modifier
             .padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 16.dp)
-            .width(92.dp)
+            .width(80.dp)
             .fillMaxHeight()
             .softCard(RoundedCornerShape(30.dp), 30.dp, if (style.dark) Color(0x22FFFFFF) else null)
             .verticalScroll(rememberScrollState())
             .padding(vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         // Logo tile
         Box(
-            Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(style.accent),
+            Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(style.accent),
             contentAlignment = Alignment.Center,
         ) {
             Text("B", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onPrimary)
         }
         Spacer(Modifier.height(6.dp))
         RailButton(R.string.home, tab == Tab.HOME, Modifier.focusRequester(first), { onTab(Tab.HOME) }) { sel, tint ->
-            NavIcon(0, sel, tint, 28.dp)
+            NavIcon(0, sel, tint, 24.dp)
         }
-        RailButton(R.string.tab_live, tab == Tab.LIVE, onClick = { onTab(Tab.LIVE) }) { sel, tint -> NavIcon(1, sel, tint, 28.dp) }
-        RailButton(R.string.tab_movies, tab == Tab.MOVIES, onClick = { onTab(Tab.MOVIES) }) { sel, tint -> NavIcon(2, sel, tint, 28.dp) }
-        RailButton(R.string.tab_series, tab == Tab.SERIES, onClick = { onTab(Tab.SERIES) }) { sel, tint -> NavIcon(3, sel, tint, 28.dp) }
+        RailButton(R.string.tab_live, tab == Tab.LIVE, onClick = { onTab(Tab.LIVE) }) { sel, tint -> NavIcon(1, sel, tint, 24.dp) }
+        RailButton(R.string.tab_movies, tab == Tab.MOVIES, onClick = { onTab(Tab.MOVIES) }) { sel, tint -> NavIcon(2, sel, tint, 24.dp) }
+        RailButton(R.string.tab_series, tab == Tab.SERIES, onClick = { onTab(Tab.SERIES) }) { sel, tint -> NavIcon(3, sel, tint, 24.dp) }
         RailButton(R.string.tab_favorites, tab == Tab.FAVORITES, onClick = { onTab(Tab.FAVORITES) }) { _, tint ->
-            Icon(Icons.Filled.Favorite, null, tint = tint, modifier = Modifier.size(26.dp))
+            Icon(Icons.Filled.Favorite, null, tint = tint, modifier = Modifier.size(22.dp))
         }
         RailButton(R.string.search, false, onClick = onSearch) { _, tint ->
-            Icon(Icons.Filled.Search, null, tint = tint, modifier = Modifier.size(26.dp))
+            Icon(Icons.Filled.Search, null, tint = tint, modifier = Modifier.size(22.dp))
         }
         RailButton(R.string.downloads, false, onClick = onDownloads) { _, tint ->
-            Icon(AppIcons.Download, null, tint = tint, modifier = Modifier.size(26.dp))
+            Icon(AppIcons.Download, null, tint = tint, modifier = Modifier.size(22.dp))
         }
         RailButton(R.string.playlists, false, onClick = onSettings) { _, tint ->
-            Icon(Icons.Filled.Settings, null, tint = tint, modifier = Modifier.size(26.dp))
+            Icon(Icons.Filled.Settings, null, tint = tint, modifier = Modifier.size(22.dp))
         }
     }
 }
@@ -232,7 +241,7 @@ private fun RailButton(
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier
-                .size(60.dp)
+                .size(50.dp)
                 .zIndex(if (focused) 1f else 0f)
                 .graphicsLayer {
                     scaleX = scale
@@ -262,7 +271,7 @@ private fun RailButton(
             color = if (selected || focused) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 4.dp).width(84.dp),
+            modifier = Modifier.padding(top = 3.dp).width(74.dp),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
     }
@@ -286,7 +295,7 @@ private fun TvTopBar(
     ) {
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(title, style = MaterialTheme.typography.headlineMedium, maxLines = 1)
+                Text(title, style = MaterialTheme.typography.headlineSmall, maxLines = 1)
                 if (count != null) {
                     Text(
                         "  ·  " + stringResource(R.string.items_count_fmt, count),
@@ -305,8 +314,8 @@ private fun TvTopBar(
         // Search pill
         Row(
             Modifier
-                .width(360.dp)
-                .height(52.dp)
+                .width(320.dp)
+                .height(46.dp)
                 .softCard(RoundedCornerShape(26.dp), 26.dp)
                 .padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -393,10 +402,10 @@ private fun GlowGrid(items: List<Item>, state: UiState, onPlay: (List<Item>, Int
     }
     val live = items.first().kind == ContentKind.LIVE
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(if (live) 230.dp else 180.dp),
-        contentPadding = PaddingValues(top = 4.dp, bottom = 40.dp, start = 4.dp, end = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(18.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        columns = GridCells.Adaptive(if (live) 150.dp else 122.dp),
+        contentPadding = PaddingValues(top = 4.dp, bottom = 40.dp, start = 4.dp, end = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         itemsIndexed(items) { i, item ->
@@ -421,8 +430,9 @@ private val cardTints = listOf(
 private fun tintFor(item: Item): Color = cardTints[(item.name.hashCode()).absoluteValue % cardTints.size]
 
 /**
- * Big card: tinted glow behind the artwork, a small badge on top, and a glass panel at the bottom
- * with the name and (for channels) what's on now.
+ * Card for the TV grid / rows.
+ * Movies and series: the poster on a tinted glow, with the name and category under it (never on top of the poster).
+ * Channels: the logo on a tinted square with the name and what's on now underneath.
  */
 @Composable
 internal fun GlowCard(
@@ -435,96 +445,131 @@ internal fun GlowCard(
 ) {
     val live = item.kind == ContentKind.LIVE
     val tint = tintFor(item)
+    val hasArt = !item.logo.isNullOrBlank()
     FocusCard(
         onClick = onClick,
         onLongClick = onLongClick,
-        corner = 24.dp,
-        focusedScale = 1.06f,
-        modifier = modifier
-            .then(if (width != null) Modifier.width(width) else Modifier.fillMaxWidth())
-            .aspectRatio(if (live) 1.05f else 0.68f),
+        corner = 18.dp,
+        focusedScale = 1.08f,
+        modifier = modifier.then(if (width != null) Modifier.width(width) else Modifier.fillMaxWidth()),
     ) { focused ->
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    listOf(tint.copy(alpha = if (focused) 0.95f else 0.75f), tint.copy(alpha = 0.28f), Color(0xFF0D0A19).copy(alpha = 0.6f)),
-                ),
-            ),
-        )
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Initials(item.name)
-        }
-        if (!item.logo.isNullOrBlank()) {
-            AsyncImage(
-                model = item.logo,
-                contentDescription = null,
-                contentScale = if (live) ContentScale.Fit else ContentScale.Crop,
-                modifier = if (live) {
-                    Modifier.fillMaxWidth().aspectRatio(1.6f).padding(28.dp).align(Alignment.TopCenter)
+        Column {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(if (live) 1.25f else 2f / 3f)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(tint.copy(alpha = if (focused) 0.95f else 0.7f), tint.copy(alpha = 0.25f)),
+                        ),
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (hasArt) {
+                    AsyncImage(
+                        model = item.logo,
+                        contentDescription = null,
+                        contentScale = if (live) ContentScale.Fit else ContentScale.Crop,
+                        modifier = if (live) Modifier.fillMaxSize().padding(18.dp) else Modifier.fillMaxSize(),
+                    )
                 } else {
-                    Modifier.fillMaxSize()
-                },
-            )
-        }
-        // Badge
-        Text(
-            stringResource(
-                when (item.kind) {
-                    ContentKind.MOVIE -> R.string.badge_movie
-                    ContentKind.SERIES -> R.string.badge_series
-                    ContentKind.LIVE -> R.string.badge_live
-                },
-            ),
-            style = MaterialTheme.typography.labelSmall,
-            color = Color.White,
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = 10.dp)
-                .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
-                .border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
-                .padding(horizontal = 10.dp, vertical = 3.dp),
-        )
-        if (favorite) {
-            Icon(
-                Icons.Filled.Favorite,
-                null,
-                tint = Color.White,
-                modifier = Modifier.align(Alignment.TopEnd).padding(12.dp).size(18.dp),
-            )
-        }
-        // Glass panel
-        Column(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(10.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(Color(0xFF0D0A19).copy(alpha = 0.62f))
-                .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(18.dp))
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                item.name,
-                style = MaterialTheme.typography.titleSmall,
-                color = Color.White,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (live) {
-                androidx.compose.runtime.CompositionLocalProvider(
-                    androidx.compose.material3.LocalContentColor provides Color.White,
-                ) { NowNext(item) }
-            } else if (item.group.isNotBlank()) {
+                    Initials(item.name)
+                }
+                if (!live) {
+                    Text(
+                        stringResource(if (item.kind == ContentKind.SERIES) R.string.badge_series else R.string.badge_movie),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(7.dp)
+                            .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 7.dp, vertical = 2.dp),
+                    )
+                }
+                if (favorite) {
+                    Icon(
+                        Icons.Filled.Favorite,
+                        null,
+                        tint = Color.White,
+                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(16.dp),
+                    )
+                }
+            }
+            Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)) {
                 Text(
-                    item.group,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.7f),
+                    item.name,
+                    style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (live) {
+                    NowNext(item)
+                } else if (item.group.isNotBlank()) {
+                    Text(
+                        item.group,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
+    }
+}
+
+/** Long category lists fit better in a column beside the grid; each shows how many titles it has. */
+@Composable
+private fun CategoryColumn(categories: List<String>, counts: Map<String, Int>, selected: String?, onSelect: (String?) -> Unit) {
+    val other = stringResource(R.string.other)
+    LazyColumn(
+        Modifier.width(230.dp).fillMaxHeight(),
+        contentPadding = PaddingValues(top = 2.dp, bottom = 40.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        item { CategoryLine(stringResource(R.string.all), counts.values.sum(), selected == null) { onSelect(null) } }
+        items(categories) { c -> CategoryLine(c.ifBlank { other }, counts[c] ?: 0, selected == c) { onSelect(c) } }
+    }
+}
+
+@Composable
+private fun CategoryLine(label: String, count: Int, selected: Boolean, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val colors = MaterialTheme.colorScheme
+    val style = LocalAppStyle.current
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(
+                when {
+                    selected -> style.accent
+                    focused -> SolidColor(colors.primary.copy(alpha = 0.22f))
+                    else -> SolidColor(colors.onBackground.copy(alpha = 0.05f))
+                },
+            )
+            .border(1.5.dp, if (focused) colors.primary else Color.Transparent, shape)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = if (selected) colors.onPrimary else colors.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            count.toString(),
+            style = MaterialTheme.typography.labelSmall,
+            color = if (selected) colors.onPrimary.copy(alpha = 0.8f) else colors.onSurfaceVariant,
+        )
     }
 }
 
@@ -532,6 +577,8 @@ internal fun GlowCard(
 
 @Composable
 private fun TvHomeFeed(
+    sectionCounts: Map<Tab, Int>,
+    onTab: (Tab) -> Unit,
     lib: Library?,
     state: UiState,
     resume: List<ResumeEntry>,
@@ -570,13 +617,32 @@ private fun TvHomeFeed(
                             favorite = favKey(sourceId, item) in favIds,
                             onClick = { onPlay(list, i) },
                             onLongClick = { onLongPress(item) },
-                            width = if (item.kind == ContentKind.LIVE) 220.dp else 170.dp,
+                            width = if (item.kind == ContentKind.LIVE) 150.dp else 122.dp,
                         )
                     }
                 }
             }
         }
 
+        item {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                SectionTile(Tab.LIVE, sectionCounts[Tab.LIVE] ?: 0, Color(0xFF6D4AFF), Modifier.weight(1f), onTab) { tint ->
+                    NavIcon(1, true, tint, 44.dp)
+                }
+                SectionTile(Tab.MOVIES, sectionCounts[Tab.MOVIES] ?: 0, Color(0xFFE0527A), Modifier.weight(1f), onTab) { tint ->
+                    NavIcon(2, true, tint, 44.dp)
+                }
+                SectionTile(Tab.SERIES, sectionCounts[Tab.SERIES] ?: 0, Color(0xFF1FB5A3), Modifier.weight(1f), onTab) { tint ->
+                    NavIcon(3, true, tint, 44.dp)
+                }
+                SectionTile(Tab.FAVORITES, sectionCounts[Tab.FAVORITES] ?: 0, Color(0xFFE5A13A), Modifier.weight(1f), onTab) { tint ->
+                    Icon(Icons.Filled.Favorite, null, tint = tint, modifier = Modifier.size(42.dp))
+                }
+            }
+        }
         if (resume.isNotEmpty()) {
             item { TvSection(stringResourceSafe(R.string.continue_watching)) }
             item {
@@ -600,6 +666,51 @@ private fun TvHomeFeed(
 /** stringResource for use inside item { } (which is composable). */
 @Composable
 private fun stringResourceSafe(id: Int): String = stringResource(id)
+
+/** Big glowing home tile for a section (Live TV, Movies, Series, Favorites) with its count. */
+@Composable
+private fun SectionTile(
+    tab: Tab,
+    count: Int,
+    color: Color,
+    modifier: Modifier,
+    onTab: (Tab) -> Unit,
+    icon: @Composable (Color) -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val scale by animateFloatAsState(if (focused) 1.06f else 1f, label = "tile")
+    val shape = RoundedCornerShape(26.dp)
+    Column(
+        modifier
+            .height(150.dp)
+            .zIndex(if (focused) 1f else 0f)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                shadowElevation = if (focused) 24.dp.toPx() else 10.dp.toPx()
+                this.shape = shape
+                ambientShadowColor = color
+                spotShadowColor = color
+            }
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(color, color.copy(alpha = 0.55f), Color(0xFF1A1530))))
+            .border(2.dp, if (focused) Color.White else Color.White.copy(alpha = 0.15f), shape)
+            .clickable(interactionSource = interaction, indication = null) { onTab(tab) }
+            .padding(18.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        icon(Color.White)
+        Column {
+            Text(stringResource(tab.label), style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1)
+            Text(
+                stringResource(R.string.items_count_fmt, count),
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.8f),
+            )
+        }
+    }
+}
 
 @Composable
 private fun TvSection(title: String) {

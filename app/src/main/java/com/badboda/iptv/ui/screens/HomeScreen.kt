@@ -225,6 +225,13 @@ fun HomeScreen(
             onSettings = onManageSources,
             onRefresh = { vm.refresh() },
             requestInitialFocus = tv,
+            counts = remember(tabItems) { tabItems.groupingBy { it.group }.eachCount() },
+            sectionCounts = mapOf(
+                Tab.LIVE to (lib?.live?.size ?: 0),
+                Tab.MOVIES to (lib?.movies?.size ?: 0),
+                Tab.SERIES to (lib?.series?.size ?: 0),
+                Tab.FAVORITES to favoriteItems.size,
+            ),
         )
         return
     }

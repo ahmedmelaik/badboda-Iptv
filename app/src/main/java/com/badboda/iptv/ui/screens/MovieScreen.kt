@@ -102,20 +102,14 @@ fun MovieScreen(
     val d = details ?: Details()
     val meta = listOfNotNull(d.year, d.duration, d.rating?.let { "★ $it" })
 
-    LazyColumn(
-        Modifier.fillMaxSize().appBackground(),
-        contentPadding = PaddingValues(bottom = 40.dp),
+    DetailPage(
+        title = item.name,
+        poster = d.poster ?: item.logo,
+        backdrop = d.backdrop,
+        meta = meta,
+        genre = d.genre,
+        onBack = onBack,
     ) {
-        item {
-            DetailHero(
-                title = item.name,
-                poster = d.poster ?: item.logo,
-                backdrop = d.backdrop,
-                meta = meta,
-                genre = d.genre,
-                onBack = onBack,
-            )
-        }
         item {
             Row(
                 Modifier.fillMaxWidth().padding(16.dp),

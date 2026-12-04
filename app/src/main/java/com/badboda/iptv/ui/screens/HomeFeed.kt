@@ -24,6 +24,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -70,6 +71,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -376,11 +378,18 @@ private fun PosterCarousel(picks: List<Item>, onPlay: (Item) -> Unit) {
 internal fun ResumeCard(e: ResumeEntry, onClick: () -> Unit, onRemove: () -> Unit) {
     val seriesName = e.title.substringBefore(" · ", "")
     val episodeName = if (seriesName.isNotEmpty()) e.title.substringAfter(" · ") else e.title
+    // Visible focus for the TV remote: grows a little and gets an accent border.
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val scale by animateFloatAsState(if (focused) 1.07f else 1f, label = "resumeFocus")
     Column(
         Modifier
             .width(150.dp)
+            .zIndex(if (focused) 1f else 0f)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
             .softCard(RoundedCornerShape(16.dp), 16.dp)
-            .clickable(onClick = onClick),
+            .border(2.dp, if (focused) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(16.dp))
+            .clickable(interactionSource = interaction, indication = androidx.compose.foundation.LocalIndication.current, onClick = onClick),
     ) {
         Box(
             Modifier

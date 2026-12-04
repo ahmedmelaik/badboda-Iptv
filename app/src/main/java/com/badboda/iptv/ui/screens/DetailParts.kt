@@ -1,5 +1,8 @@
 package com.badboda.iptv.ui.screens
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.aspectRatio
+import com.badboda.iptv.ui.theme.appBackground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -352,5 +355,91 @@ internal fun SimilarSection(
         )
         Spacer(Modifier.height(10.dp))
         PosterRow(similar, onOpen)
+    }
+}
+
+/**
+ * Movie / series page frame.
+ * Phone: the hero picture on top, then [content] in one scrolling list.
+ * TV / tablet: full-screen backdrop, the poster on the side and the details scrolling next to it.
+ */
+@Composable
+internal fun DetailPage(
+    title: String,
+    poster: String?,
+    backdrop: String?,
+    meta: List<String>,
+    genre: String?,
+    onBack: () -> Unit,
+    content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
+) {
+    val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 720
+    if (!wide) {
+        androidx.compose.foundation.lazy.LazyColumn(
+            Modifier.fillMaxSize().appBackground(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 40.dp),
+        ) {
+            item { DetailHero(title, poster, backdrop, meta, genre, onBack) }
+            content()
+        }
+        return
+    }
+    val bg = MaterialTheme.colorScheme.background
+    Box(Modifier.fillMaxSize().appBackground()) {
+        AsyncImage(
+            model = backdrop ?: poster,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            alpha = 0.55f,
+            modifier = Modifier.fillMaxSize(),
+        )
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.horizontalGradient(0f to bg, 0.45f to bg.copy(alpha = 0.85f), 1f to bg.copy(alpha = 0.35f)),
+            ),
+        )
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to bg)))
+        Row(Modifier.fillMaxSize().statusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 12.dp)) {
+            Column(Modifier.width(230.dp)) {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.background(Color.Black.copy(alpha = 0.4f), CircleShape),
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = Color.White)
+                }
+                Spacer(Modifier.height(14.dp))
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(2f / 3f)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Initials(title)
+                    AsyncImage(model = poster, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                }
+            }
+            Spacer(Modifier.width(28.dp))
+            androidx.compose.foundation.lazy.LazyColumn(
+                Modifier.weight(1f).widthIn(max = 860.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 52.dp, bottom = 40.dp),
+            ) {
+                item {
+                    Column(Modifier.padding(horizontal = 16.dp)) {
+                        Text(title, style = MaterialTheme.typography.headlineLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (meta.isNotEmpty()) {
+                            Spacer(Modifier.height(8.dp))
+                            Text(meta.joinToString("  ·  "), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.secondary)
+                        }
+                        if (!genre.isNullOrBlank()) {
+                            Spacer(Modifier.height(4.dp))
+                            Text(genre, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                content()
+            }
+        }
     }
 }
