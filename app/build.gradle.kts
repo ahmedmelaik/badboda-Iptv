@@ -21,8 +21,8 @@ android {
         applicationId = "com.badboda.iptv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.3.0"
+        versionCode = 6
+        versionName = "1.4.0"
         buildConfigField("String", "TMDB_TOKEN", "\"$tmdbToken\"")
     }
 
@@ -86,4 +86,9 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.coil.compose)
+
+    // Google Cast ("Open on TV")
+    implementation(libs.play.services.cast)
+    implementation(libs.androidx.mediarouter)
+    implementation(libs.androidx.appcompat)
 }

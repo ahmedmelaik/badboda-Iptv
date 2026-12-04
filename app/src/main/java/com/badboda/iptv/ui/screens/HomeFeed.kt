@@ -32,6 +32,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
@@ -53,6 +54,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -82,6 +84,14 @@ object AppIcons {
         "Movie",
         "M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z",
     )
+    val Cast = icon(
+        "Cast",
+        "M21 3H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm0-4v2c4.97 0 9 4.03 9 9h2c0-6.08-4.93-11-11-11z",
+    )
+    val OpenInNew = icon(
+        "OpenInNew",
+        "M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z",
+    )
     val Series = icon(
         "Series",
         "M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8 12.5v-9l6 4.5-6 4.5z",
@@ -90,14 +100,19 @@ object AppIcons {
 
 private fun lerpF(a: Float, b: Float, t: Float) = a + (b - a) * t
 
-/** Phone home page: poster carousel, quick tabs, Resume and Recently added. */
+/**
+ * Home page, top to bottom: a small poster carousel, Continue watching, Favorites,
+ * Recently added, then "Because you watched …" suggestions from the same category.
+ */
 @Composable
 fun HomeFeed(
     lib: Library?,
     resume: List<ResumeEntry>,
+    favorites: List<Item>,
     bottomInset: Dp,
     onPlayItem: (Item) -> Unit,
     onResume: (ResumeEntry) -> Unit,
+    onRemoveResume: (ResumeEntry) -> Unit,
     onTab: (Tab) -> Unit,
 ) {
     val picks = remember(lib) {
@@ -107,69 +122,181 @@ fun HomeFeed(
         pool.shuffled(java.util.Random(day)).take(10)
     }
     val recent = remember(lib) {
-        fun latest(list: List<Item>) =
-            if (list.any { it.added > 0 }) list.sortedByDescending { it.added } else list.asReversed()
-        val movies = latest(lib?.movies.orEmpty())
-        (movies.ifEmpty { latest(lib?.series.orEmpty()) }).take(6)
+        val all = lib?.let { it.movies + it.series }.orEmpty()
+        val sorted = if (all.any { it.added > 0 }) all.sortedByDescending { it.added } else all.asReversed()
+        sorted.take(15)
+    }
+    // Suggestions: more from the category of something the user watched recently.
+    val because: Pair<String, List<Item>>? = remember(lib, resume) {
+        if (lib == null) return@remember null
+        for (e in resume.take(6)) {
+            val seriesName = e.title.substringBefore(" · ")
+            val source = lib.movies.firstOrNull { it.url == e.url }
+                ?: lib.series.firstOrNull { it.name == seriesName }
+                ?: continue
+            if (source.group.isBlank()) continue
+            val pool = (if (source.kind == ContentKind.SERIES) lib.series else lib.movies)
+                .filter { it.group == source.group && it.id != source.id && !it.logo.isNullOrBlank() }
+            if (pool.isEmpty()) continue
+            return@remember source.name to pool.shuffled(java.util.Random(source.id.hashCode().toLong())).take(15)
+        }
+        null
     }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = 8.dp, bottom = bottomInset + 16.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         if (picks.isNotEmpty()) {
             item { PosterCarousel(picks, onPlayItem) }
         }
-        item { QuickTabs(onTab) }
         if (resume.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.resume)) }
+            item {
+                SectionHeader(
+                    title = stringResource(R.string.continue_watching),
+                    trailing = stringResource(R.string.items_count_fmt, resume.size),
+                )
+            }
             item {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    items(resume, key = { it.url }) { e -> ResumeCard(e) { onResume(e) } }
-                }
-            }
-        }
-        if (recent.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.recently_added)) }
-            recent.chunked(2).forEach { row ->
-                item {
-                    Row(
-                        Modifier.padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        row.forEach { RecentCard(it, Modifier.weight(1f)) { onPlayItem(it) } }
-                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                    items(resume, key = { it.url }) { e ->
+                        ResumeCard(e, onClick = { onResume(e) }, onRemove = { onRemoveResume(e) })
                     }
                 }
             }
+        }
+        if (favorites.isNotEmpty()) {
+            item {
+                SectionHeader(
+                    title = stringResource(R.string.tab_favorites),
+                    trailing = stringResource(R.string.view_all),
+                    onTrailing = { onTab(Tab.FAVORITES) },
+                )
+            }
+            item { PosterRow(favorites, onPlayItem) }
+        }
+        if (recent.isNotEmpty()) {
+            item {
+                SectionHeader(
+                    title = stringResource(R.string.recently_added),
+                    trailing = stringResource(R.string.view_all),
+                    onTrailing = { onTab(Tab.MOVIES) },
+                )
+            }
+            item { PosterRow(recent, onPlayItem) }
+        }
+        if (because != null) {
+            item { SectionHeader(title = stringResource(R.string.because_you_watched_fmt, because.first)) }
+            item { PosterRow(because.second, onPlayItem) }
         }
     }
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(horizontal = 16.dp),
-    )
+private fun SectionHeader(title: String, trailing: String? = null, onTrailing: (() -> Unit)? = null) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (trailing != null) {
+            Text(
+                if (onTrailing != null) "$trailing ›" else trailing,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .then(if (onTrailing != null) Modifier.clickable(onClick = onTrailing) else Modifier)
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun PosterRow(list: List<Item>, onPlay: (Item) -> Unit) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(list, key = { it.id }) { item -> PosterTile(item) { onPlay(item) } }
+    }
+}
+
+/** Poster with a MOVIE / SERIES / LIVE badge and the name under it. */
+@Composable
+private fun PosterTile(item: Item, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        Modifier
+            .width(128.dp)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surface)
+            .clickable(onClick = onClick),
+    ) {
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(2f / 3f).background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center,
+        ) {
+            Initials(item.name)
+            if (!item.logo.isNullOrBlank()) {
+                AsyncImage(
+                    model = item.logo,
+                    contentDescription = null,
+                    contentScale = if (item.kind == ContentKind.LIVE) ContentScale.Fit else ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().padding(if (item.kind == ContentKind.LIVE) 16.dp else 0.dp),
+                )
+            }
+            Text(
+                stringResource(
+                    when (item.kind) {
+                        ContentKind.MOVIE -> R.string.badge_movie
+                        ContentKind.SERIES -> R.string.badge_series
+                        ContentKind.LIVE -> R.string.badge_live
+                    },
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(6.dp)
+                    .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 7.dp, vertical = 2.dp),
+            )
+        }
+        Text(
+            item.name,
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+        )
+    }
 }
 
 @Composable
 private fun PosterCarousel(picks: List<Item>, onPlay: (Item) -> Unit) {
     val pager = rememberPagerState(initialPage = if (picks.size > 2) 1 else 0) { picks.size }
     val accent = MaterialTheme.colorScheme.primary
+    // Never taller than about half the screen, so landscape phones still see the rows below.
+    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val pageWidth = maxWidth * 0.5f
+        val pageHeight = minOf(maxWidth * 0.5f * 1.5f, screenHeight * 0.5f, 420.dp)
+        val pageWidth = pageHeight / 1.5f
         HorizontalPager(
             state = pager,
             contentPadding = PaddingValues(horizontal = (maxWidth - pageWidth) / 2),
-            modifier = Modifier.fillMaxWidth().height(pageWidth * 1.5f),
+            modifier = Modifier.fillMaxWidth().height(pageHeight),
         ) { page ->
             val item = picks[page]
             val signed = (pager.currentPage - page) + pager.currentPageOffsetFraction
@@ -217,41 +344,25 @@ private fun PosterCarousel(picks: List<Item>, onPlay: (Item) -> Unit) {
     }
 }
 
-/** "Top Rated · New · Trending"-style text tabs that jump to a section. */
 @Composable
-private fun QuickTabs(onTab: (Tab) -> Unit) {
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(22.dp),
-    ) {
-        items(listOf(Tab.LIVE, Tab.MOVIES, Tab.SERIES, Tab.FAVORITES)) { t ->
-            Text(
-                stringResource(t.label),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = if (t == Tab.LIVE) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable { onTab(t) }
-                    .padding(vertical = 6.dp, horizontal = 2.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun ResumeCard(e: ResumeEntry, onClick: () -> Unit) {
+private fun ResumeCard(e: ResumeEntry, onClick: () -> Unit, onRemove: () -> Unit) {
+    val seriesName = e.title.substringBefore(" · ", "")
+    val episodeName = if (seriesName.isNotEmpty()) e.title.substringAfter(" · ") else e.title
     Column(
-        Modifier.width(210.dp).clip(RoundedCornerShape(18.dp)).clickable(onClick = onClick),
+        Modifier
+            .width(150.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .clickable(onClick = onClick),
     ) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .aspectRatio(16f / 10f)
-                .clip(RoundedCornerShape(18.dp))
+                .aspectRatio(2f / 3f)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
+            Initials(e.title)
             if (e.image != null) {
                 AsyncImage(
                     model = e.image,
@@ -259,14 +370,29 @@ private fun ResumeCard(e: ResumeEntry, onClick: () -> Unit) {
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
-            } else {
-                Initials(e.title)
             }
             Box(
                 Modifier.size(42.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.size(26.dp))
+            }
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(6.dp)
+                    .size(30.dp)
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(Color.Black.copy(alpha = 0.55f))
+                    .clickable(onClick = onRemove),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.remove_from_continue),
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp),
+                )
             }
             Box(
                 Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp)
@@ -278,57 +404,16 @@ private fun ResumeCard(e: ResumeEntry, onClick: () -> Unit) {
                 )
             }
         }
-        Text(
-            e.title,
-            style = MaterialTheme.typography.labelLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 6.dp, start = 2.dp),
-        )
-    }
-}
-
-@Composable
-private fun RecentCard(item: Item, modifier: Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(20.dp)
-    Column(modifier.clip(shape).background(MaterialTheme.colorScheme.surface).clickable(onClick = onClick)) {
-        Box(
-            Modifier.fillMaxWidth().aspectRatio(3f / 4f).background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center,
-        ) {
-            Initials(item.name)
-            if (!item.logo.isNullOrBlank()) {
-                AsyncImage(
-                    model = item.logo,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-            Icon(
-                if (item.kind == ContentKind.SERIES) AppIcons.Series else AppIcons.Movie,
-                null,
-                tint = Color.White,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(8.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Color.Black.copy(alpha = 0.45f))
-                    .padding(5.dp)
-                    .size(16.dp),
-            )
-        }
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
             Text(
-                item.name,
+                episodeName,
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (item.group.isNotBlank()) {
+            if (seriesName.isNotEmpty()) {
                 Text(
-                    item.group,
+                    seriesName,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

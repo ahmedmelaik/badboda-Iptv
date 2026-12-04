@@ -53,6 +53,8 @@ import com.badboda.iptv.data.Item
 import com.badboda.iptv.data.favKey
 import com.badboda.iptv.player.PlayItem
 import com.badboda.iptv.player.PlayerActivity
+import com.badboda.iptv.player.CastHelper
+import com.badboda.iptv.player.ExternalPlayer
 import com.badboda.iptv.ui.MainViewModel
 import com.badboda.iptv.ui.isTv
 import kotlin.coroutines.cancellation.CancellationException
@@ -162,6 +164,31 @@ fun MovieScreen(item: Item?, vm: MainViewModel, onBack: () -> Unit) {
                 userAgent = state.active?.userAgent.orEmpty(),
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp).height(48.dp),
             )
+        }
+        item {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                OutlinedButton(
+                    onClick = { ExternalPlayer.open(context, item.url, item.name, Downloads.localUri(context, item.url)) },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Icon(AppIcons.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.open_in_player), maxLines = 1)
+                }
+                if (!tv) {
+                    OutlinedButton(
+                        onClick = { CastHelper.cast(context, item.url, item.name, d.poster ?: item.logo, live = false) },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(AppIcons.Cast, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.open_on_tv), maxLines = 1)
+                    }
+                }
+            }
         }
         val trailer = d.trailer
         if (trailer != null) {

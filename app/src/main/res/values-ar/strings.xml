@@ -93,4 +93,19 @@
     <string name="download_cancel_q">إلغاء التحميل؟</string>
     <string name="download_delete_q">حذف الملف المحمّل؟</string>
     <string name="download_cancel">إلغاء التحميل</string>
+    <string name="continue_watching">كمّل المشاهدة</string>
+    <string name="items_count_fmt">%1$d عنصر</string>
+    <string name="view_all">عرض الكل</string>
+    <string name="because_you_watched_fmt">عشان اتفرجت على %1$s</string>
+    <string name="badge_movie">فيلم</string>
+    <string name="badge_series">مسلسل</string>
+    <string name="badge_live">مباشر</string>
+    <string name="remove_from_continue">إزالة من كمّل المشاهدة</string>
+    <string name="open_in_player">فتح في مشغل تاني</string>
+    <string name="open_on_tv">عرض على التلفزيون</string>
+    <string name="open_with">افتح بـ</string>
+    <string name="no_external_player">مفيش مشغل فيديو على الجهاز. نزّل VLC أو MX Player.</string>
+    <string name="cast_unavailable">العرض على التلفزيون مش متاح على الجهاز ده (محتاج خدمات Google Play).</string>
+    <string name="casting_to_fmt">شغّال على %1$s</string>
+    <string name="more_options">خيارات أكتر</string>
 </resources>

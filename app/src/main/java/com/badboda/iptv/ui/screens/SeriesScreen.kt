@@ -24,10 +24,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -66,6 +70,8 @@ import com.badboda.iptv.data.SeriesInfo
 import com.badboda.iptv.data.favKey
 import com.badboda.iptv.player.PlayItem
 import com.badboda.iptv.player.PlayerActivity
+import com.badboda.iptv.player.CastHelper
+import com.badboda.iptv.player.ExternalPlayer
 import com.badboda.iptv.ui.FocusCard
 import com.badboda.iptv.ui.MainViewModel
 import com.badboda.iptv.ui.MessageBox
@@ -359,12 +365,48 @@ private fun EpisodeRow(
                     )
                 }
             }
-            DownloadIconButton(
-                url = ep.url,
-                title = "$seriesName · ${ep.title}",
-                image = ep.image ?: fallbackImage,
-                userAgent = userAgent,
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                DownloadIconButton(
+                    url = ep.url,
+                    title = "$seriesName · ${ep.title}",
+                    image = ep.image ?: fallbackImage,
+                    userAgent = userAgent,
+                )
+                EpisodeMenu(ep, "$seriesName · ${ep.title}", ep.image ?: fallbackImage)
+            }
+        }
+    }
+}
+
+/** ⋮ menu on an episode: open in another player app, or cast to a TV. */
+@Composable
+private fun EpisodeMenu(ep: Episode, title: String, image: String?) {
+    val context = LocalContext.current
+    val tv = remember { context.isTv() }
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.open_in_player)) },
+                leadingIcon = { Icon(AppIcons.OpenInNew, contentDescription = null) },
+                onClick = {
+                    open = false
+                    ExternalPlayer.open(context, ep.url, title, Downloads.localUri(context, ep.url))
+                },
             )
+            if (!tv) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.open_on_tv)) },
+                    leadingIcon = { Icon(AppIcons.Cast, contentDescription = null) },
+                    onClick = {
+                        open = false
+                        CastHelper.cast(context, ep.url, title, image, live = false)
+                    },
+                )
+            }
         }
     }
 }

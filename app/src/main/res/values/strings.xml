@@ -95,4 +95,19 @@
     <string name="download_cancel_q">Cancel this download?</string>
     <string name="download_delete_q">Delete the downloaded file?</string>
     <string name="download_cancel">Cancel download</string>
+    <string name="continue_watching">Continue watching</string>
+    <string name="items_count_fmt">%1$d items</string>
+    <string name="view_all">View all</string>
+    <string name="because_you_watched_fmt">Because you watched %1$s</string>
+    <string name="badge_movie">MOVIE</string>
+    <string name="badge_series">SERIES</string>
+    <string name="badge_live">LIVE</string>
+    <string name="remove_from_continue">Remove from Continue watching</string>
+    <string name="open_in_player">Open in player</string>
+    <string name="open_on_tv">Open on TV</string>
+    <string name="open_with">Open with</string>
+    <string name="no_external_player">No video player app found. Install VLC or MX Player.</string>
+    <string name="cast_unavailable">Casting isn\'t available on this device (needs Google Play services).</string>
+    <string name="casting_to_fmt">Playing on %1$s</string>
+    <string name="more_options">More options</string>
 </resources>

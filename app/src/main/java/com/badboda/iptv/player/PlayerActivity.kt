@@ -45,6 +45,8 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import com.badboda.iptv.R
 import com.badboda.iptv.ui.theme.BadbodaTheme
+import com.badboda.iptv.ui.isTv
+import androidx.compose.runtime.getValue
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -82,6 +84,8 @@ class PlayerActivity : ComponentActivity() {
     private var playerView: PlayerView? = null
     private val overlayTitle = mutableStateOf("")
     private val overlayVisible = mutableStateOf(false)
+    private val controlsVisible = mutableStateOf(false)
+    private val isTvDevice by lazy { isTv() }
     private var overlayJob: Job? = null
     private var retries = 0
     private var swallowKeyUp = -1
@@ -148,11 +152,47 @@ class PlayerActivity : ComponentActivity() {
                                 controllerShowTimeoutMs = 4000
                                 keepScreenOn = true
                                 isFocusable = true
+                                setControllerVisibilityListener(
+                                    PlayerView.ControllerVisibilityListener { v ->
+                                        controlsVisible.value = v == android.view.View.VISIBLE
+                                    },
+                                )
                                 requestFocus()
                             }
                         },
                         modifier = Modifier.fillMaxSize(),
                     )
+                    // "Open in player" / "Open on TV" next to the player controls (touch devices).
+                    AnimatedVisibility(
+                        visible = controlsVisible.value && !isTvDevice,
+                        enter = fadeIn(),
+                        exit = fadeOut(),
+                        modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+                    ) {
+                        androidx.compose.foundation.layout.Row {
+                            androidx.compose.material3.IconButton(
+                                onClick = { openExternally() },
+                                modifier = Modifier.background(Color.Black.copy(alpha = 0.45f), androidx.compose.foundation.shape.CircleShape),
+                            ) {
+                                androidx.compose.material3.Icon(
+                                    com.badboda.iptv.ui.screens.AppIcons.OpenInNew,
+                                    contentDescription = getString(R.string.open_in_player),
+                                    tint = Color.White,
+                                )
+                            }
+                            androidx.compose.foundation.layout.Spacer(Modifier.padding(4.dp))
+                            androidx.compose.material3.IconButton(
+                                onClick = { castCurrent() },
+                                modifier = Modifier.background(Color.Black.copy(alpha = 0.45f), androidx.compose.foundation.shape.CircleShape),
+                            ) {
+                                androidx.compose.material3.Icon(
+                                    com.badboda.iptv.ui.screens.AppIcons.Cast,
+                                    contentDescription = getString(R.string.open_on_tv),
+                                    tint = Color.White,
+                                )
+                            }
+                        }
+                    }
                     AnimatedVisibility(
                         visible = overlayVisible.value,
                         enter = fadeIn(),
@@ -255,6 +295,23 @@ class PlayerActivity : ComponentActivity() {
             delay(3500)
             overlayVisible.value = false
         }
+    }
+
+    private fun currentItem(): PlayItem? {
+        val i = player?.currentMediaItemIndex ?: PlaybackQueue.index
+        return PlaybackQueue.items.getOrNull(i)
+    }
+
+    private fun openExternally() {
+        val item = currentItem() ?: return
+        player?.pause()
+        ExternalPlayer.open(this, item.url, item.title, item.localUri)
+    }
+
+    private fun castCurrent() {
+        val item = currentItem() ?: return
+        player?.pause()
+        CastHelper.cast(this, item.url, item.title, item.image, PlaybackQueue.isLive)
     }
 
     /** Next / previous channel with wrap-around. */

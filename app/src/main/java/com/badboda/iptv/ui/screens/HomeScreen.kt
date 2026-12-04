@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.badboda.iptv.data.ResumeStore
+import com.badboda.iptv.data.Downloads
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -213,12 +214,19 @@ fun HomeScreen(
                 HomeFeed(
                     lib = lib,
                     resume = resume,
+                    favorites = remember(lib, state.favorites) {
+                        lib?.let { l -> (l.movies + l.series + l.live).filter { favKey(l.sourceId, it) in state.favorites } }.orEmpty()
+                    },
                     bottomInset = bottomInset,
                     onPlayItem = { item -> play(listOf(item), 0) },
+                    onRemoveResume = { e ->
+                        ResumeStore.remove(context, e.url)
+                        resume = ResumeStore.all(context)
+                    },
                     onResume = { e ->
                         PlayerActivity.start(
                             context = context,
-                            items = listOf(PlayItem(e.title, e.url, e.image)),
+                            items = listOf(PlayItem(e.title, e.url, e.image, Downloads.localUri(context, e.url))),
                             index = 0,
                             isLive = false,
                             userAgent = state.active?.userAgent.orEmpty(),
