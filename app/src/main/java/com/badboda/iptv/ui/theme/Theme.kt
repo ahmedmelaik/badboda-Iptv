@@ -5,10 +5,13 @@ import android.graphics.Typeface
 import android.graphics.fonts.FontStyle
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -126,5 +129,13 @@ private fun appTypography(f: AppFonts): Typography {
 fun BadbodaTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val typography = remember { appTypography(AppFonts.get(context)) }
-    MaterialTheme(colorScheme = BadbodaColors, typography = typography, content = content)
+    MaterialTheme(colorScheme = BadbodaColors, typography = typography) {
+        // Without a Surface the default text/icon color is black, which is unreadable on the dark
+        // background. Make light text the default everywhere.
+        CompositionLocalProvider(
+            LocalContentColor provides BadbodaColors.onBackground,
+            LocalTextStyle provides typography.bodyMedium,
+            content = content,
+        )
+    }
 }

@@ -7,7 +7,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.badboda.iptv.BadbodaApp
+import com.badboda.iptv.data.Details
 import com.badboda.iptv.data.Episode
+import com.badboda.iptv.data.SeriesInfo
 import com.badboda.iptv.data.Item
 import com.badboda.iptv.data.Library
 import com.badboda.iptv.data.Source
@@ -40,6 +42,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<UiState> = _state.asStateFlow()
 
     var selectedSeries by mutableStateOf<Item?>(null)
+        private set
+
+    var selectedMovie by mutableStateOf<Item?>(null)
         private set
 
     private var loadedFor: String? = null
@@ -128,6 +133,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun openSeries(item: Item) {
         selectedSeries = item
+    }
+
+    fun openMovie(item: Item) {
+        selectedMovie = item
+    }
+
+    suspend fun movieDetails(item: Item): Details {
+        val source = _state.value.active ?: return Details()
+        return repo.movieDetails(source, item)
+    }
+
+    suspend fun seriesInfo(item: Item): SeriesInfo {
+        val source = _state.value.active ?: return SeriesInfo(Details(), emptyList())
+        val seriesId = item.seriesId ?: return SeriesInfo(Details(), emptyList())
+        return repo.seriesInfo(source, seriesId)
     }
 
     suspend fun episodes(item: Item): List<Episode> {

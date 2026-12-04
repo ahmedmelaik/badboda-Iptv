@@ -1,57 +1,76 @@
 package com.badboda.iptv.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.badboda.iptv.R
+import com.badboda.iptv.data.Details
 import com.badboda.iptv.data.Episode
 import com.badboda.iptv.data.Item
+import com.badboda.iptv.data.ResumeStore
+import com.badboda.iptv.data.SeriesInfo
+import com.badboda.iptv.data.favKey
 import com.badboda.iptv.player.PlayItem
 import com.badboda.iptv.player.PlayerActivity
 import com.badboda.iptv.ui.FocusCard
-import com.badboda.iptv.ui.LoadingBox
 import com.badboda.iptv.ui.MainViewModel
 import com.badboda.iptv.ui.MessageBox
+import com.badboda.iptv.ui.isTv
 import kotlin.coroutines.cancellation.CancellationException
 
+/** Series page: hero, story and cast, season chips, then each episode with its picture, name and story. */
 @Composable
 fun SeriesScreen(item: Item?, vm: MainViewModel, onBack: () -> Unit) {
     if (item == null) {
@@ -59,14 +78,16 @@ fun SeriesScreen(item: Item?, vm: MainViewModel, onBack: () -> Unit) {
         return
     }
     val context = LocalContext.current
-    var episodes by remember(item.id) { mutableStateOf<List<Episode>?>(null) }
-    var error by remember(item.id) { mutableStateOf<String?>(null) }
-    var attempt by remember { mutableStateOf(0) }
+    val tv = remember { context.isTv() }
+    val state by vm.state.collectAsStateWithLifecycle()
 
+    var info by remember(item.id) { mutableStateOf<SeriesInfo?>(null) }
+    var error by remember(item.id) { mutableStateOf<String?>(null) }
+    var attempt by remember { mutableIntStateOf(0) }
     LaunchedEffect(item.id, attempt) {
         error = null
         try {
-            episodes = vm.episodes(item)
+            info = vm.seriesInfo(item)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -74,96 +95,229 @@ fun SeriesScreen(item: Item?, vm: MainViewModel, onBack: () -> Unit) {
         }
     }
 
-    val seasons = remember(episodes) { episodes.orEmpty().map { it.season }.distinct().sorted() }
-    var season by remember(seasons) { mutableStateOf(seasons.firstOrNull() ?: 1) }
-    val seasonEpisodes = remember(episodes, season) { episodes.orEmpty().filter { it.season == season } }
-    val userAgent = vm.state.value.active?.userAgent.orEmpty()
+    // Progress bars on episodes the user started; refreshed when coming back from the player.
+    var resumeTick by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumeTick++ }
+    val progress = remember(resumeTick) { ResumeStore.all(context).associate { it.url to it.progress } }
 
-    Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding(),
+    val episodes = info?.episodes
+    val seasons = remember(episodes) { episodes.orEmpty().map { it.season }.distinct().sorted() }
+    var season by remember(seasons) { mutableIntStateOf(seasons.firstOrNull() ?: 1) }
+    val seasonEpisodes = remember(episodes, season) { episodes.orEmpty().filter { it.season == season } }
+    val d = info?.details ?: Details()
+    val fallbackImage = d.backdrop ?: d.poster ?: item.logo
+    val favorite = state.active?.let { favKey(it.id, item) in state.favorites } == true
+
+    val playFocus = remember { FocusRequester() }
+    LaunchedEffect(episodes != null) { if (tv && episodes != null) runCatching { playFocus.requestFocus() } }
+
+    val playEpisode: (Int) -> Unit = { index ->
+        PlayerActivity.start(
+            context = context,
+            items = seasonEpisodes.map { PlayItem("${item.name} · ${it.title}", it.url, it.image ?: fallbackImage) },
+            index = index,
+            isLive = false,
+            userAgent = state.active?.userAgent.orEmpty(),
+        )
+    }
+
+    val meta = listOfNotNull(
+        d.year,
+        d.rating?.let { "★ $it" },
+        if (seasons.size > 1) stringResource(R.string.seasons_count_fmt, seasons.size) else null,
+        episodes?.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.episodes_count_fmt, it.size) },
+    )
+
+    LazyColumn(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        contentPadding = PaddingValues(bottom = 40.dp),
     ) {
-        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-            }
-            Spacer(Modifier.width(8.dp))
-            AsyncImage(
-                model = item.logo,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(width = 70.dp, height = 105.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+        item {
+            DetailHero(
+                title = item.name,
+                poster = d.poster ?: item.logo,
+                backdrop = d.backdrop,
+                meta = meta,
+                genre = d.genre,
+                onBack = onBack,
             )
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(item.name, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (item.group.isNotBlank()) {
-                    Text(item.group, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        item {
+            Row(
+                Modifier.fillMaxWidth().padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Button(
+                    onClick = { if (seasonEpisodes.isNotEmpty()) playEpisode(0) },
+                    enabled = seasonEpisodes.isNotEmpty(),
+                    modifier = Modifier.weight(1f).height(52.dp).focusRequester(playFocus),
+                ) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    val first = seasonEpisodes.firstOrNull()
+                    Text(
+                        if (first != null) stringResource(R.string.play_episode_fmt, first.season, first.number)
+                        else stringResource(R.string.play),
+                        maxLines = 1,
+                    )
+                }
+                FilledTonalIconButton(
+                    onClick = {
+                        vm.toggleFavorite(item)
+                        Toast.makeText(
+                            context,
+                            if (favorite) R.string.fav_removed else R.string.fav_added,
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    },
+                    modifier = Modifier.size(52.dp),
+                ) {
+                    Icon(
+                        if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                        contentDescription = stringResource(R.string.tab_favorites),
+                        tint = if (favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    )
                 }
             }
         }
+        d.plot?.let { plot ->
+            item { InfoSection(stringResource(R.string.story), plot, collapsedLines = 4) }
+        }
+        d.cast?.let { cast ->
+            item { InfoSection(stringResource(R.string.cast), cast, collapsedLines = 2) }
+        }
 
         when {
-            error != null -> MessageBox(
-                title = stringResource(R.string.error_title),
-                body = error,
-                actionLabel = stringResource(R.string.retry),
-                onAction = { attempt++ },
-            )
-            episodes == null -> LoadingBox(stringResource(R.string.loading))
-            episodes.isNullOrEmpty() -> MessageBox(title = stringResource(R.string.empty))
-            else -> {
-                if (seasons.size > 1) {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        items(seasons) { s ->
-                            FilterChip(
-                                selected = s == season,
-                                onClick = { season = s },
-                                label = { Text(stringResource(R.string.season_fmt, s)) },
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
+            error != null -> item {
+                MessageBox(
+                    title = stringResource(R.string.error_title),
+                    body = error,
+                    actionLabel = stringResource(R.string.retry),
+                    onAction = { attempt++ },
+                    modifier = Modifier.height(260.dp),
+                )
+            }
+            info == null -> item {
+                Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
                 }
-                LazyColumn(
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    itemsIndexed(seasonEpisodes) { i, ep ->
-                        FocusCard(
-                            onClick = {
-                                PlayerActivity.start(
-                                    context = context,
-                                    items = seasonEpisodes.map { PlayItem("${item.name} · ${it.title}", it.url, it.image ?: item.logo) },
-                                    index = i,
-                                    isLive = false,
-                                    userAgent = userAgent,
-                                )
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            focusedScale = 1.02f,
+            }
+            episodes.isNullOrEmpty() -> item {
+                MessageBox(title = stringResource(R.string.empty), modifier = Modifier.height(200.dp))
+            }
+            else -> {
+                item {
+                    Text(
+                        stringResource(R.string.episodes),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
+                    )
+                }
+                if (seasons.size > 1) {
+                    item {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(bottom = 8.dp),
                         ) {
-                            Row(
-                                Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                Spacer(Modifier.width(12.dp))
-                                Text(
-                                    stringResource(R.string.episode_fmt, ep.number, ep.title),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
+                            items(seasons) { s ->
+                                FilterChip(
+                                    selected = s == season,
+                                    onClick = { season = s },
+                                    label = { Text(stringResource(R.string.season_fmt, s)) },
                                 )
                             }
                         }
                     }
+                }
+                itemsIndexed(seasonEpisodes) { i, ep ->
+                    EpisodeRow(
+                        ep = ep,
+                        fallbackImage = fallbackImage,
+                        progress = progress[ep.url],
+                        onClick = { playEpisode(i) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EpisodeRow(ep: Episode, fallbackImage: String?, progress: Float?, onClick: () -> Unit) {
+    FocusCard(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
+        focusedScale = 1.02f,
+    ) {
+        Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.Top) {
+            Box(
+                Modifier
+                    .width(150.dp)
+                    .aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center,
+            ) {
+                AsyncImage(
+                    model = ep.image ?: fallbackImage,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(
+                    Modifier.size(34.dp).background(Color.Black.copy(alpha = 0.55f), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                }
+                if (!ep.duration.isNullOrBlank()) {
+                    Text(
+                        ep.duration,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(5.dp)
+                            .background(Color.Black.copy(alpha = 0.65f), RoundedCornerShape(4.dp))
+                            .padding(horizontal = 5.dp, vertical = 1.dp),
+                    )
+                }
+                if (progress != null && progress > 0f) {
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = Color.Black.copy(alpha = 0.4f),
+                    )
+                }
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.episode_fmt, ep.number, ep.title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (!ep.rating.isNullOrBlank()) {
+                    Text(
+                        "★ ${ep.rating}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.secondary,
+                    )
+                }
+                if (!ep.plot.isNullOrBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        ep.plot,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

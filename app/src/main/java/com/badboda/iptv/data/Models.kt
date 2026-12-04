@@ -54,7 +54,27 @@ data class Episode(
     val number: Int,
     val url: String,
     val image: String?,
+    val plot: String? = null,
+    val duration: String? = null,
+    val rating: String? = null,
 )
+
+/** Info shown on a movie / series page. Every field is optional: providers fill them unevenly. */
+data class Details(
+    val title: String? = null,
+    val plot: String? = null,
+    val cast: String? = null,
+    val director: String? = null,
+    val genre: String? = null,
+    val year: String? = null,
+    val duration: String? = null,
+    val rating: String? = null,
+    val poster: String? = null,
+    val backdrop: String? = null,
+    val trailer: String? = null,
+)
+
+data class SeriesInfo(val details: Details, val episodes: List<Episode>)
 
 class LoginFailedException : Exception("Login failed")
 

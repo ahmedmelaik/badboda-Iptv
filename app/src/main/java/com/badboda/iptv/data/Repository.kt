@@ -23,7 +23,8 @@ class Repository(
 ) {
     private val xtream = XtreamApi(http, json)
     private val memory = ConcurrentHashMap<String, Library>()
-    private val episodeCache = ConcurrentHashMap<String, List<Episode>>()
+    private val seriesCache = ConcurrentHashMap<String, SeriesInfo>()
+    private val movieCache = ConcurrentHashMap<String, Details>()
 
     private fun cacheFile(id: String) = File(context.filesDir, "library_$id.json")
 
@@ -34,7 +35,8 @@ class Repository(
     fun invalidate(sourceId: String) {
         memory.remove(sourceId)
         cacheFile(sourceId).delete()
-        episodeCache.keys.removeAll { it.startsWith("$sourceId|") }
+        seriesCache.keys.removeAll { it.startsWith("$sourceId|") }
+        movieCache.keys.removeAll { it.startsWith("$sourceId|") }
     }
 
     suspend fun library(source: Source, force: Boolean): Library = withContext(Dispatchers.IO) {
@@ -56,10 +58,20 @@ class Repository(
         }
     }
 
-    suspend fun episodes(source: Source, seriesId: String): List<Episode> {
+    suspend fun seriesInfo(source: Source, seriesId: String): SeriesInfo {
         val key = "${source.id}|$seriesId"
-        episodeCache[key]?.let { return it }
-        return xtream.episodes(source, seriesId).also { episodeCache[key] = it }
+        seriesCache[key]?.let { return it }
+        return xtream.seriesInfo(source, seriesId).also { seriesCache[key] = it }
+    }
+
+    suspend fun episodes(source: Source, seriesId: String): List<Episode> = seriesInfo(source, seriesId).episodes
+
+    /** Movie page info. Only Xtream has it; M3U movies get an empty Details. */
+    suspend fun movieDetails(source: Source, item: Item): Details {
+        if (source.type != SourceType.XTREAM || !item.id.startsWith("vod_")) return Details()
+        val key = "${source.id}|${item.id}"
+        movieCache[key]?.let { return it }
+        return xtream.movieDetails(source, item.id.removePrefix("vod_")).also { movieCache[key] = it }
     }
 
     private suspend fun fetchAndStore(source: Source): Library {

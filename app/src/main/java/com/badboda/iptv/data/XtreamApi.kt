@@ -106,8 +106,19 @@ class XtreamApi(private val http: OkHttpClient, private val json: Json) {
         }
     }
 
-    suspend fun episodes(s: Source, seriesId: String): List<Episode> {
-        val root = get(s, "get_series_info", "&series_id=${enc(seriesId)}").obj() ?: return emptyList()
+    /** Plot, cast, director… for one movie ("get_vod_info"). */
+    suspend fun movieDetails(s: Source, vodId: String): Details {
+        val root = get(s, "get_vod_info", "&vod_id=${enc(vodId)}").obj() ?: return Details()
+        val info = root["info"].obj() ?: return Details()
+        val data = root["movie_data"].obj()
+        return info.toDetails().let { d -> if (d.title == null) d.copy(title = data?.str("name")) else d }
+    }
+
+    /** Series info plus every episode, with each episode's plot, picture and duration. */
+    suspend fun seriesInfo(s: Source, seriesId: String): SeriesInfo {
+        val root = get(s, "get_series_info", "&series_id=${enc(seriesId)}").obj()
+            ?: return SeriesInfo(Details(), emptyList())
+        val details = root["info"].obj()?.toDetails() ?: Details()
         val base = "${base(s)}/series/${enc(s.username)}/${enc(s.password)}"
         // "episodes" is usually {"1":[...],"2":[...]} but some panels send an array.
         val seasons: List<Pair<String, JsonArray>> = when (val eps = root["episodes"]) {
@@ -117,21 +128,54 @@ class XtreamApi(private val http: OkHttpClient, private val json: Json) {
                 else listOf("1" to eps)
             else -> emptyList()
         }
-        return seasons.flatMap { (seasonKey, list) ->
+        val episodes = seasons.flatMap { (seasonKey, list) ->
             list.mapNotNull { el ->
                 val e = el.obj() ?: return@mapNotNull null
                 val id = e.str("id") ?: return@mapNotNull null
                 val ext = e.str("container_extension") ?: "mp4"
+                val info = e["info"].obj()
                 Episode(
                     id = id,
                     title = e.str("title") ?: "Episode",
                     season = e.str("season")?.toIntOrNull() ?: seasonKey.toIntOrNull() ?: 1,
                     number = e.str("episode_num")?.toIntOrNull() ?: 0,
                     url = "$base/$id.$ext",
-                    image = e["info"].obj()?.str("movie_image"),
+                    image = info?.str("movie_image") ?: info?.str("cover_big"),
+                    plot = info?.str("plot") ?: info?.str("overview") ?: info?.str("description"),
+                    duration = info?.str("duration") ?: info?.str("duration_secs")?.toLongOrNull()?.let { formatSeconds(it) },
+                    rating = info?.str("rating")?.takeIf { it != "0" && it != "0.0" },
                 )
             }
         }.sortedWith(compareBy({ it.season }, { it.number }))
+        return SeriesInfo(details, episodes)
+    }
+
+    private fun JsonObject.toDetails(): Details {
+        val backdrop = when (val b = this["backdrop_path"]) {
+            is JsonArray -> (b.firstOrNull() as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
+            is JsonPrimitive -> if (b is JsonNull) null else b.content
+            else -> null
+        }?.takeIf { it.isNotBlank() }
+        val release = str("releasedate") ?: str("releaseDate") ?: str("release_date") ?: str("year")
+        return Details(
+            title = str("name") ?: str("o_name"),
+            plot = str("plot") ?: str("description"),
+            cast = str("cast") ?: str("actors"),
+            director = str("director"),
+            genre = str("genre"),
+            year = release?.take(4)?.takeIf { y -> y.all { it.isDigit() } },
+            duration = str("duration") ?: str("duration_secs")?.toLongOrNull()?.let { formatSeconds(it) },
+            rating = (str("rating") ?: str("rating_5based"))?.takeIf { it != "0" && it != "0.0" },
+            poster = str("movie_image") ?: str("cover_big") ?: str("cover"),
+            backdrop = backdrop,
+            trailer = str("youtube_trailer"),
+        )
+    }
+
+    private fun formatSeconds(sec: Long): String {
+        val h = sec / 3600
+        val m = (sec % 3600) / 60
+        return if (h > 0) "%d:%02d:00".format(h, m) else "%02d:%02d".format(m, sec % 60)
     }
 }
 

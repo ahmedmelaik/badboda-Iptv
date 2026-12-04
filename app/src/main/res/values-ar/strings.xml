@@ -65,4 +65,14 @@
     <string name="search_in_fmt">ابحث في %1$s…</string>
     <string name="in_catalogue_fmt">%1$,d عنصر</string>
     <string name="shown_of_fmt">%1$,d من %2$,d</string>
+    <string name="play">تشغيل</string>
+    <string name="resume_from_fmt">متابعة من %1$s</string>
+    <string name="play_episode_fmt">تشغيل م%1$d · ح%2$d</string>
+    <string name="trailer">مشاهدة الإعلان</string>
+    <string name="story">القصة</string>
+    <string name="cast">الممثلون</string>
+    <string name="director">الإخراج</string>
+    <string name="episodes">الحلقات</string>
+    <string name="seasons_count_fmt">%1$d مواسم</string>
+    <string name="episodes_count_fmt">%1$d حلقة</string>
 </resources>

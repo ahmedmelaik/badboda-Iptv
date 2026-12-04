@@ -22,6 +22,7 @@ import androidx.navigation.navArgument
 import com.badboda.iptv.ui.MainViewModel
 import com.badboda.iptv.ui.screens.AddSourceScreen
 import com.badboda.iptv.ui.screens.HomeScreen
+import com.badboda.iptv.ui.screens.MovieScreen
 import com.badboda.iptv.ui.screens.SeriesScreen
 import com.badboda.iptv.ui.screens.SourcesScreen
 import com.badboda.iptv.ui.theme.BadbodaTheme
@@ -61,6 +62,10 @@ fun AppNavigation(vm: MainViewModel = viewModel()) {
                     vm.openSeries(item)
                     nav.navigate("series")
                 },
+                onOpenMovie = { item ->
+                    vm.openMovie(item)
+                    nav.navigate("movie")
+                },
             )
         }
         composable("sources") {
@@ -90,6 +95,9 @@ fun AppNavigation(vm: MainViewModel = viewModel()) {
                 onBack = { nav.popBackStack() },
                 onSave = { source, done -> vm.saveSource(source, done) },
             )
+        }
+        composable("movie") {
+            MovieScreen(item = vm.selectedMovie, vm = vm, onBack = { nav.popBackStack() })
         }
         composable("series") {
             SeriesScreen(item = vm.selectedSeries, vm = vm, onBack = { nav.popBackStack() })

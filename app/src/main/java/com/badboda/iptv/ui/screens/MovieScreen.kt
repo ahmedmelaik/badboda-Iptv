@@ -1,0 +1,179 @@
+package com.badboda.iptv.ui.screens
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.badboda.iptv.R
+import com.badboda.iptv.data.Details
+import com.badboda.iptv.data.Item
+import com.badboda.iptv.data.favKey
+import com.badboda.iptv.player.PlayItem
+import com.badboda.iptv.player.PlayerActivity
+import com.badboda.iptv.ui.MainViewModel
+import com.badboda.iptv.ui.isTv
+import kotlin.coroutines.cancellation.CancellationException
+
+/** Movie page: backdrop, poster, year / duration / rating, Play button, story, cast, director. */
+@Composable
+fun MovieScreen(item: Item?, vm: MainViewModel, onBack: () -> Unit) {
+    if (item == null) {
+        LaunchedEffect(Unit) { onBack() }
+        return
+    }
+    val context = LocalContext.current
+    val tv = remember { context.isTv() }
+    val state by vm.state.collectAsStateWithLifecycle()
+
+    var details by remember(item.id) { mutableStateOf<Details?>(null) }
+    LaunchedEffect(item.id) {
+        details = try {
+            vm.movieDetails(item)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Details()
+        }
+    }
+
+    val resumePrefs = remember { context.getSharedPreferences("resume_positions", Context.MODE_PRIVATE) }
+    var resumeAt by remember { mutableLongStateOf(0L) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumeAt = resumePrefs.getLong(item.url, 0L) }
+
+    val favorite = state.active?.let { favKey(it.id, item) in state.favorites } == true
+    val playFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { if (tv) runCatching { playFocus.requestFocus() } }
+
+    val d = details ?: Details()
+    val meta = listOfNotNull(d.year, d.duration, d.rating?.let { "★ $it" })
+
+    LazyColumn(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        contentPadding = PaddingValues(bottom = 40.dp),
+    ) {
+        item {
+            DetailHero(
+                title = item.name,
+                poster = d.poster ?: item.logo,
+                backdrop = d.backdrop,
+                meta = meta,
+                genre = d.genre,
+                onBack = onBack,
+            )
+        }
+        item {
+            Row(
+                Modifier.fillMaxWidth().padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Button(
+                    onClick = {
+                        PlayerActivity.start(
+                            context = context,
+                            items = listOf(PlayItem(item.name, item.url, d.poster ?: item.logo)),
+                            index = 0,
+                            isLive = false,
+                            userAgent = state.active?.userAgent.orEmpty(),
+                        )
+                    },
+                    modifier = Modifier.weight(1f).height(52.dp).focusRequester(playFocus),
+                ) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        if (resumeAt > 0) stringResource(R.string.resume_from_fmt, formatMs(resumeAt))
+                        else stringResource(R.string.play),
+                        maxLines = 1,
+                    )
+                }
+                FilledTonalIconButton(
+                    onClick = {
+                        vm.toggleFavorite(item)
+                        Toast.makeText(
+                            context,
+                            if (favorite) R.string.fav_removed else R.string.fav_added,
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    },
+                    modifier = Modifier.size(52.dp),
+                ) {
+                    Icon(
+                        if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                        contentDescription = stringResource(R.string.tab_favorites),
+                        tint = if (favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        }
+        val trailer = d.trailer
+        if (trailer != null) {
+            item {
+                OutlinedButton(
+                    onClick = {
+                        val url = if (trailer.startsWith("http")) trailer else "https://www.youtube.com/watch?v=$trailer"
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                    },
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                ) {
+                    Text(stringResource(R.string.trailer))
+                }
+            }
+        }
+        if (details == null) {
+            item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp)) }
+        }
+        d.plot?.let { plot ->
+            item { InfoSection(stringResource(R.string.story), plot, collapsedLines = 5) }
+        }
+        d.cast?.let { cast ->
+            item { InfoSection(stringResource(R.string.cast), cast) }
+        }
+        d.director?.let { director ->
+            item { InfoSection(stringResource(R.string.director), director) }
+        }
+        if (item.group.isNotBlank()) {
+            item { InfoSection(stringResource(R.string.category), item.group) }
+        }
+    }
+}

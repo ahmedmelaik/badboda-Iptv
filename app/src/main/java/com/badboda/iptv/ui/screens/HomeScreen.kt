@@ -93,6 +93,7 @@ fun HomeScreen(
     onAddSource: () -> Unit,
     onManageSources: () -> Unit,
     onOpenSeries: (Item) -> Unit,
+    onOpenMovie: (Item) -> Unit,
 ) {
     if (!state.initialized) {
         LoadingBox(stringResource(R.string.loading))
@@ -153,6 +154,8 @@ fun HomeScreen(
         val item = list[i]
         if (item.url.isEmpty() && item.seriesId != null) {
             onOpenSeries(item)
+        } else if (item.kind == ContentKind.MOVIE) {
+            onOpenMovie(item)
         } else {
             val live = item.kind == ContentKind.LIVE
             // Live: queue the whole visible list so channel up/down works. VOD: just this item.
