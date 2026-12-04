@@ -150,7 +150,35 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun load(source: Source, force: Boolean) {
         loadedFor = source.id
         loadJob?.cancel()
-        loadJob = viewModelScope.launch {
+        if (!force) {
+            loadJob = viewModelScope.launch {
+                val cached = repo.cachedLibrary(source)
+                if (cached == null) {
+                    fetch(source, force = false)
+                    return@launch
+                }
+                // Instant start from the saved list; a day-old list is refreshed quietly behind it.
+                _state.update { it.copy(library = cached, loading = false, error = null) }
+                if (repo.isStale(cached)) {
+                    _state.update { it.copy(loading = true) }
+                    try {
+                        val fresh = repo.library(source, force = true)
+                        _state.update { it.copy(library = fresh, loading = false) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        // Keep showing the saved list; the next start will try again.
+                        _state.update { it.copy(loading = false) }
+                    }
+                }
+            }
+            return
+        }
+        loadJob = viewModelScope.launch { fetch(source, force = true) }
+    }
+
+    private suspend fun fetch(source: Source, force: Boolean) {
+        run {
             _state.update {
                 it.copy(
                     loading = true,

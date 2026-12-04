@@ -27,7 +27,13 @@ class Repository(
     private val seriesCache = ConcurrentHashMap<String, SeriesInfo>()
     private val movieCache = ConcurrentHashMap<String, Details>()
 
-    private fun cacheFile(id: String) = File(context.filesDir, "library_$id.json")
+    private fun cacheFile(id: String) = File(context.filesDir, "library_$id.bin")
+
+    init {
+        // Old JSON caches from earlier versions: replaced by the faster binary file.
+        context.filesDir.listFiles()?.filter { it.name.startsWith("library_") && it.name.endsWith(".json") }
+            ?.forEach { it.delete() }
+    }
 
     suspend fun verify(source: Source) {
         if (source.type == SourceType.XTREAM) xtream.login(source)
@@ -39,6 +45,14 @@ class Repository(
         seriesCache.keys.removeAll { it.startsWith("$sourceId|") }
         movieCache.keys.removeAll { it.startsWith("$sourceId|") }
     }
+
+    /** The saved library, however old, for an instant start (null if there is none yet). */
+    suspend fun cachedLibrary(source: Source): Library? = withContext(Dispatchers.IO) {
+        memory[source.id] ?: readCache(source.id)?.also { memory[source.id] = it }
+    }
+
+    /** True when the saved library is old enough to refresh quietly in the background. */
+    fun isStale(lib: Library): Boolean = System.currentTimeMillis() - lib.updatedAt > MAX_CACHE_AGE_MS
 
     suspend fun library(source: Source, force: Boolean): Library = withContext(Dispatchers.IO) {
         if (force) return@withContext fetchAndStore(source)
@@ -208,14 +222,11 @@ class Repository(
     private suspend fun fetchAndStore(source: Source): Library {
         val lib = fetch(source)
         memory[source.id] = lib
-        runCatching { cacheFile(source.id).writeText(json.encodeToString(lib)) }
+        runCatching { LibraryCache.write(cacheFile(source.id), lib) }
         return lib
     }
 
-    private fun readCache(id: String): Library? = runCatching {
-        val f = cacheFile(id)
-        if (f.exists()) json.decodeFromString<Library>(f.readText()) else null
-    }.getOrNull()
+    private fun readCache(id: String): Library? = LibraryCache.read(cacheFile(id))
 
     private suspend fun fetch(source: Source): Library = when (source.type) {
         SourceType.M3U -> {
@@ -258,6 +269,7 @@ class Repository(
     }
 
     companion object {
-        private const val MAX_CACHE_AGE_MS = 12L * 60 * 60 * 1000
+        /** Refresh from the server at most once a day (also kinder to providers' rate limits). */
+        private const val MAX_CACHE_AGE_MS = 24L * 60 * 60 * 1000
     }
 }
