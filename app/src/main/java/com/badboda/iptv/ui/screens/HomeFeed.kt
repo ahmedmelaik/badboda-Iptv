@@ -1,5 +1,21 @@
 package com.badboda.iptv.ui.screens
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.lerp
+import com.badboda.iptv.ui.theme.LocalAppStyle
+import com.badboda.iptv.ui.theme.softCard
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -240,8 +256,7 @@ private fun PosterTile(item: Item, onClick: () -> Unit) {
     Column(
         Modifier
             .width(128.dp)
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surface)
+            .softCard(shape, 16.dp)
             .clickable(onClick = onClick),
     ) {
         Box(
@@ -351,8 +366,7 @@ private fun ResumeCard(e: ResumeEntry, onClick: () -> Unit, onRemove: () -> Unit
     Column(
         Modifier
             .width(150.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surface)
+            .softCard(RoundedCornerShape(16.dp), 16.dp)
             .clickable(onClick = onClick),
     ) {
         Box(
@@ -424,100 +438,93 @@ private fun ResumeCard(e: ResumeEntry, onClick: () -> Unit, onRemove: () -> Unit
     }
 }
 
-/** Movie-app bottom bar: Home · Live · [Search] · Movies · Series. */
+/**
+ * Floating bottom bar: Home · Live · [Search] · Movies · Series.
+ * Like NoteMe's bar, each icon is an outline that fills in from the middle and bounces when chosen.
+ */
 @Composable
 fun BottomBar(tab: Tab, onTab: (Tab) -> Unit, onSearch: () -> Unit, modifier: Modifier = Modifier) {
+    val style = LocalAppStyle.current
     Box(
         modifier
             .fillMaxWidth()
             .background(
-                Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.background)),
+                Brush.verticalGradient(listOf(Color.Transparent, style.base.copy(alpha = 0.9f))),
             )
             .navigationBarsPadding()
-            .padding(horizontal = 14.dp)
+            .padding(horizontal = 16.dp)
             .padding(bottom = 10.dp)
-            .height(82.dp),
+            .height(88.dp),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(66.dp)
-                .graphicsLayer { shadowElevation = 12.dp.toPx(); shape = RoundedCornerShape(30.dp); clip = true }
-                .background(MaterialTheme.colorScheme.surface),
+                .height(68.dp)
+                .softCard(RoundedCornerShape(34.dp), 34.dp, style.bar),
         )
         Row(
-            Modifier.fillMaxWidth().height(82.dp),
+            Modifier.fillMaxWidth().height(88.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.Bottom,
         ) {
-            NavItem(Icons.Filled.Home, R.string.home, tab == Tab.HOME) { onTab(Tab.HOME) }
-            NavItem(AppIcons.LiveTv, R.string.tab_live, tab == Tab.LIVE) { onTab(Tab.LIVE) }
+            NavItem(0, R.string.home, tab == Tab.HOME) { onTab(Tab.HOME) }
+            NavItem(1, R.string.tab_live, tab == Tab.LIVE) { onTab(Tab.LIVE) }
             SearchButton(onSearch)
-            NavItem(AppIcons.Movie, R.string.tab_movies, tab == Tab.MOVIES) { onTab(Tab.MOVIES) }
-            NavItem(AppIcons.Series, R.string.tab_series, tab == Tab.SERIES) { onTab(Tab.SERIES) }
+            NavItem(2, R.string.tab_movies, tab == Tab.MOVIES) { onTab(Tab.MOVIES) }
+            NavItem(3, R.string.tab_series, tab == Tab.SERIES) { onTab(Tab.SERIES) }
         }
     }
 }
 
 @Composable
-private fun NavItem(icon: ImageVector, label: Int, selected: Boolean, onClick: () -> Unit) {
-    val bounce = remember { Animatable(1f) }
-    LaunchedEffect(selected) {
-        if (selected) {
-            bounce.snapTo(0.72f)
-            bounce.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = Spring.StiffnessMediumLow))
-        }
-    }
+private fun NavItem(icon: Int, label: Int, selected: Boolean, onClick: () -> Unit) {
     val tint by animateColorAsState(
         if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         label = "tint",
     )
     Column(
         Modifier
-            .height(66.dp)
+            .height(68.dp)
             .clip(RoundedCornerShape(16.dp))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(
-            icon,
-            contentDescription = stringResource(label),
-            tint = tint,
-            modifier = Modifier.size(26.dp).graphicsLayer { scaleX = bounce.value; scaleY = bounce.value },
-        )
-        Box(
-            Modifier
-                .padding(top = 5.dp)
-                .size(width = if (selected) 14.dp else 0.dp, height = 3.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary),
+        NavIcon(icon, selected, tint)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(label),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = tint,
+            maxLines = 1,
         )
     }
 }
 
 @Composable
 private fun SearchButton(onClick: () -> Unit) {
-    val primary = MaterialTheme.colorScheme.primary
+    val style = LocalAppStyle.current
     val bounce = remember { Animatable(1f) }
     val scope = rememberCoroutineScope()
+    val glow = style.accentEnd
     Box(
         Modifier
-            .padding(bottom = 26.dp)
-            .size(60.dp)
+            .padding(bottom = 30.dp)
+            .size(58.dp)
             .graphicsLayer {
                 scaleX = bounce.value
                 scaleY = bounce.value
-                shadowElevation = 20.dp.toPx()
-                shape = RoundedCornerShape(22.dp)
-                ambientShadowColor = primary
-                spotShadowColor = primary
+                shadowElevation = 18.dp.toPx()
+                shape = CircleShape
+                ambientShadowColor = glow
+                spotShadowColor = glow
             }
-            .clip(RoundedCornerShape(22.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFFFF7A50), primary)))
-            .border(3.dp, MaterialTheme.colorScheme.surface, RoundedCornerShape(22.dp))
+            .clip(CircleShape)
+            .background(style.accent)
+            .border(3.dp, if (style.dark) Color.White.copy(alpha = 0.18f) else Color.White, CircleShape)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                 scope.launch {
                     bounce.snapTo(0.78f)
@@ -527,6 +534,87 @@ private fun SearchButton(onClick: () -> Unit) {
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.Filled.Search, stringResource(R.string.search), tint = Color.White, modifier = Modifier.size(28.dp))
+        Icon(
+            Icons.Filled.Search,
+            stringResource(R.string.search),
+            tint = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.size(28.dp),
+        )
     }
+}
+
+/**
+ * Bottom-bar icons drawn on a 24×24 grid (0 home, 1 live TV, 2 movies, 3 series).
+ * Outline always; when selected the shape fills from its middle, details flip to the bar colour,
+ * and the icon bounces.
+ */
+@Composable
+private fun NavIcon(index: Int, selected: Boolean, tint: Color) {
+    val fill by animateFloatAsState(
+        if (selected) 1f else 0f,
+        tween(280, easing = FastOutSlowInEasing),
+        label = "fill",
+    )
+    val bounce = remember { Animatable(1f) }
+    LaunchedEffect(selected) {
+        if (selected) {
+            bounce.snapTo(0.7f)
+            bounce.animateTo(1f, spring(dampingRatio = 0.3f, stiffness = Spring.StiffnessMediumLow))
+        }
+    }
+    val barColor = LocalAppStyle.current.let { if (it.dark) Color(0xFF1A1530) else it.bar }
+    Canvas(Modifier.size(24.dp).graphicsLayer { scaleX = bounce.value; scaleY = bounce.value }) {
+        val u = size.width / 24f
+        val line = Stroke(width = 1.8f * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val detail = lerp(tint, barColor, fill)
+        fun o(x: Float, y: Float) = Offset(x * u, y * u)
+        fun rr(l: Float, t: Float, r: Float, b: Float, rad: Float) =
+            Path().apply { addRoundRect(RoundRect(l * u, t * u, r * u, b * u, CornerRadius(rad * u))) }
+        fun triangle(x: Float, y: Float, w: Float, h: Float) = Path().apply {
+            moveTo(x * u, y * u); lineTo((x + w) * u, (y + h / 2) * u); lineTo(x * u, (y + h) * u); close()
+        }
+
+        when (index) {
+            0 -> { // house with a door
+                val house = Path().apply {
+                    moveTo(4f * u, 10.4f * u)
+                    lineTo(12f * u, 3.8f * u)
+                    lineTo(20f * u, 10.4f * u)
+                    lineTo(20f * u, 18.6f * u)
+                    quadraticTo(20f * u, 20.5f * u, 18.1f * u, 20.5f * u)
+                    lineTo(5.9f * u, 20.5f * u)
+                    quadraticTo(4f * u, 20.5f * u, 4f * u, 18.6f * u)
+                    close()
+                }
+                drawBody(house, tint, line, fill, o(12f, 13f))
+                drawPath(rr(10f, 14.2f, 14f, 20.5f, 1.2f), detail)
+            }
+            1 -> { // TV with antenna and a play mark
+                drawLine(tint, o(8.5f, 2.8f), o(12f, 6.2f), 1.8f * u, StrokeCap.Round)
+                drawLine(tint, o(15.5f, 2.8f), o(12f, 6.2f), 1.8f * u, StrokeCap.Round)
+                drawBody(rr(2.5f, 6.2f, 21.5f, 19.8f, 2.8f), tint, line, fill, o(12f, 13f))
+                drawPath(triangle(10.3f, 10.2f, 4.4f, 5.6f), detail)
+            }
+            2 -> { // film frame with sprocket holes
+                drawBody(rr(3.5f, 3.5f, 20.5f, 20.5f, 2.6f), tint, line, fill, o(12f, 12f))
+                listOf(7f, 12f, 17f).forEach { y ->
+                    drawCircle(detail, 1.05f * u, o(6.6f, y))
+                    drawCircle(detail, 1.05f * u, o(17.4f, y))
+                }
+                drawLine(detail, o(9.6f, 5f), o(9.6f, 19f), 1.4f * u)
+                drawLine(detail, o(14.4f, 5f), o(14.4f, 19f), 1.4f * u)
+            }
+            3 -> { // stacked episodes
+                drawPath(rr(7f, 3f, 21f, 15f, 2.4f), tint, style = line)
+                drawBody(rr(3f, 7.5f, 17f, 20.5f, 2.4f), tint, line, fill, o(10f, 14f))
+                drawPath(triangle(8.4f, 11.3f, 4f, 5.4f), detail)
+            }
+        }
+    }
+}
+
+/** Outline always, plus the fill growing from [pivot]. */
+private fun DrawScope.drawBody(path: Path, tint: Color, line: Stroke, fill: Float, pivot: Offset) {
+    drawPath(path, tint, style = line)
+    if (fill > 0f) scale(fill, pivot = pivot) { drawPath(path, tint) }
 }

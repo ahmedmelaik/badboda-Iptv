@@ -1,0 +1,133 @@
+package com.badboda.iptv.ui.theme
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/**
+ * The look of the two themes.
+ * Dark ("Afterglow"): violet glow behind everything, glass cards with a thin light edge.
+ * Light (neumorphic): soft lavender-white page, cards lifted by a light and a dark shadow.
+ */
+@Immutable
+data class AppStyle(
+    val dark: Boolean,
+    val base: Color,
+    val glowA: Color,
+    val glowB: Color,
+    val card: Color,
+    val cardEdgeTop: Color,
+    val cardEdgeBottom: Color,
+    val shadowLight: Color,
+    val shadowDark: Color,
+    val accentStart: Color,
+    val accentEnd: Color,
+    val bar: Color,
+) {
+    val accent: Brush get() = Brush.linearGradient(listOf(accentStart, accentEnd))
+}
+
+val DarkStyle = AppStyle(
+    dark = true,
+    base = Color(0xFF0D0A19),
+    glowA = Color(0xFF6B3FD6),
+    glowB = Color(0xFF3C1F86),
+    card = Color(0x14FFFFFF),
+    cardEdgeTop = Color(0x33FFFFFF),
+    cardEdgeBottom = Color(0x0AFFFFFF),
+    shadowLight = Color.Transparent,
+    shadowDark = Color(0x66000000),
+    accentStart = Color(0xFFEDE6FF),
+    accentEnd = Color(0xFFB59CFF),
+    bar = Color(0xCC1A1530),
+)
+
+val LightStyle = AppStyle(
+    dark = false,
+    base = Color(0xFFECEEF6),
+    glowA = Color(0xFFDCD4FF),
+    glowB = Color(0xFFE9F0FF),
+    card = Color(0xFFF1F2F9),
+    cardEdgeTop = Color(0xCCFFFFFF),
+    cardEdgeBottom = Color(0x14000000),
+    shadowLight = Color(0xFFFFFFFF),
+    shadowDark = Color(0x33A3A9C7),
+    accentStart = Color(0xFFB4A7FF),
+    accentEnd = Color(0xFF8C7AF2),
+    bar = Color(0xFFF1F2F9),
+)
+
+val LocalAppStyle = staticCompositionLocalOf { DarkStyle }
+
+/** Full-screen page background: violet glow (dark) or soft lavender-white (light). */
+@Composable
+fun Modifier.appBackground(): Modifier {
+    val s = LocalAppStyle.current
+    return this.drawBehind {
+        drawRect(s.base)
+        val w = size.width
+        val h = size.height
+        drawRect(
+            Brush.radialGradient(
+                listOf(s.glowA.copy(alpha = if (s.dark) 0.55f else 0.7f), Color.Transparent),
+                center = Offset(w * 0.85f, h * 0.05f),
+                radius = maxOf(w, h) * 0.6f,
+            ),
+        )
+        drawRect(
+            Brush.radialGradient(
+                listOf(s.glowB.copy(alpha = if (s.dark) 0.45f else 0.8f), Color.Transparent),
+                center = Offset(w * 0.05f, h * 0.55f),
+                radius = maxOf(w, h) * 0.55f,
+            ),
+        )
+    }
+}
+
+/** Two soft shadows (light up-left, dark down-right) — the neumorphic "lifted" look. */
+fun Modifier.neuShadow(style: AppStyle, corner: Dp, distance: Dp = 6.dp, blur: Dp = 14.dp): Modifier =
+    if (style.dark) this else this.drawBehind {
+        val r = corner.toPx()
+        val d = distance.toPx()
+        val b = blur.toPx()
+        drawIntoCanvas { canvas ->
+            val paint = Paint().asFrameworkPaint().apply {
+                isAntiAlias = true
+                color = style.card.toArgb()
+            }
+            paint.setShadowLayer(b, d, d, style.shadowDark.toArgb())
+            canvas.nativeCanvas.drawRoundRect(0f, 0f, size.width, size.height, r, r, paint)
+            paint.setShadowLayer(b, -d, -d, style.shadowLight.toArgb())
+            canvas.nativeCanvas.drawRoundRect(0f, 0f, size.width, size.height, r, r, paint)
+        }
+    }
+
+/** A card: glass with a thin light edge (dark) or neumorphic (light). */
+@Composable
+fun Modifier.softCard(shape: Shape, corner: Dp, fill: Color? = null): Modifier {
+    val s = LocalAppStyle.current
+    return this
+        .neuShadow(s, corner)
+        .clip(shape)
+        .background(fill ?: s.card)
+        .border(
+            width = 1.dp,
+            brush = Brush.verticalGradient(listOf(s.cardEdgeTop, s.cardEdgeBottom)),
+            shape = shape,
+        )
+}

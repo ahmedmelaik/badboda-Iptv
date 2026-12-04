@@ -1,5 +1,6 @@
 package com.badboda.iptv.ui.screens
 
+import com.badboda.iptv.ui.theme.appBackground
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -85,7 +86,7 @@ fun AddSourceScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .appBackground()
             .statusBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState()),

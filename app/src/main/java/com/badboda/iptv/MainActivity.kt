@@ -1,5 +1,6 @@
 package com.badboda.iptv
 
+import com.badboda.iptv.ui.theme.appBackground
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -30,9 +31,10 @@ import com.badboda.iptv.ui.theme.BadbodaTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Status / navigation bar icons follow the phone's dark or light mode, like the app.
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
         )
         setContent {
             BadbodaTheme {
@@ -50,7 +52,7 @@ fun AppNavigation(vm: MainViewModel = viewModel()) {
     NavHost(
         navController = nav,
         startDestination = "home",
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        modifier = Modifier.fillMaxSize().appBackground(),
     ) {
         composable("home") {
             HomeScreen(

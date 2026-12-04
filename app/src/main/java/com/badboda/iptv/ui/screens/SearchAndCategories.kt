@@ -1,5 +1,7 @@
 package com.badboda.iptv.ui.screens
 
+import com.badboda.iptv.ui.theme.softCard
+import com.badboda.iptv.ui.theme.appBackground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -93,9 +95,7 @@ fun SectionHeader(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .clip(shape)
-                    .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, shape)
+                    .softCard(shape, 18.dp)
                     .clickable(onClick = onPickCategory)
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -222,8 +222,11 @@ private fun CategoryLine(label: String, count: Int, selected: Boolean, onClick: 
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
+            .softCard(
+                RoundedCornerShape(12.dp),
+                12.dp,
+                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else null,
+            )
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -268,7 +271,7 @@ fun GlobalSearchOverlay(
                 .take(500)
         }
     }
-    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+    Surface(color = androidx.compose.ui.graphics.Color.Transparent, modifier = Modifier.fillMaxSize().appBackground()) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Row(
                 Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 8.dp),

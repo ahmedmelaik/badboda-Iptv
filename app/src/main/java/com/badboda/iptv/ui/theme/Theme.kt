@@ -10,6 +10,8 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -20,21 +22,52 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import com.badboda.iptv.R
 
-val BadbodaColors = darkColorScheme(
-    primary = Color(0xFFFF5A36),
+/** Dark: "Afterglow" — deep violet night with lavender accents and glass cards. */
+val DarkColors = darkColorScheme(
+    primary = Color(0xFFC3B2FF),
+    onPrimary = Color(0xFF1B1340),
+    primaryContainer = Color(0xFF3A2C78),
+    onPrimaryContainer = Color(0xFFE9E2FF),
+    secondary = Color(0xFFE2A9FF),
+    onSecondary = Color(0xFF2A0F3A),
+    secondaryContainer = Color(0xFFDCD0FF),
+    onSecondaryContainer = Color(0xFF1E1640),
+    background = Color(0xFF0D0A19),
+    onBackground = Color(0xFFF2EEFF),
+    surface = Color(0xFF1B1630),
+    onSurface = Color(0xFFF2EEFF),
+    surfaceVariant = Color(0xFF2A2342),
+    onSurfaceVariant = Color(0xFFA9A1C8),
+    surfaceContainer = Color(0xFF1E1835),
+    surfaceContainerHigh = Color(0xFF241D3E),
+    surfaceContainerHighest = Color(0xFF2A2347),
+    outline = Color(0x2EFFFFFF),
+    outlineVariant = Color(0x1FFFFFFF),
+    error = Color(0xFFFF8A9A),
+)
+
+/** Light: soft neumorphic lavender-white, like the white reference screens. */
+val LightColors = lightColorScheme(
+    primary = Color(0xFF8C7AF2),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFF4A1E15),
-    onPrimaryContainer = Color(0xFFFFDAD0),
-    secondary = Color(0xFFFFB547),
-    onSecondary = Color(0xFF1F1500),
-    background = Color(0xFF1B1819),
-    onBackground = Color(0xFFF3EEEC),
-    surface = Color(0xFF242021),
-    onSurface = Color(0xFFF3EEEC),
-    surfaceVariant = Color(0xFF2E292A),
-    onSurfaceVariant = Color(0xFFA9A1A0),
-    outline = Color(0xFF3F3839),
-    error = Color(0xFFFF6B6B),
+    primaryContainer = Color(0xFFE4DEFF),
+    onPrimaryContainer = Color(0xFF2B1F6B),
+    secondary = Color(0xFFA46CF0),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFF8C7AF2),
+    onSecondaryContainer = Color.White,
+    background = Color(0xFFECEEF6),
+    onBackground = Color(0xFF1E2036),
+    surface = Color(0xFFF1F2F9),
+    onSurface = Color(0xFF1E2036),
+    surfaceVariant = Color(0xFFE3E5F0),
+    onSurfaceVariant = Color(0xFF777B95),
+    surfaceContainer = Color(0xFFF1F2F9),
+    surfaceContainerHigh = Color(0xFFF3F4FA),
+    surfaceContainerHighest = Color(0xFFF6F7FC),
+    outline = Color(0xFFD3D6E6),
+    outlineVariant = Color(0xFFE0E2EE),
+    error = Color(0xFFE5484D),
 )
 
 /**
@@ -126,14 +159,15 @@ private fun appTypography(f: AppFonts): Typography {
 }
 
 @Composable
-fun BadbodaTheme(content: @Composable () -> Unit) {
+fun BadbodaTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     val context = LocalContext.current
     val typography = remember { appTypography(AppFonts.get(context)) }
-    MaterialTheme(colorScheme = BadbodaColors, typography = typography) {
-        // Without a Surface the default text/icon color is black, which is unreadable on the dark
-        // background. Make light text the default everywhere.
+    val colors = if (dark) DarkColors else LightColors
+    MaterialTheme(colorScheme = colors, typography = typography) {
+        // No Surface at the root, so set the default text / icon colour here.
         CompositionLocalProvider(
-            LocalContentColor provides BadbodaColors.onBackground,
+            LocalAppStyle provides if (dark) DarkStyle else LightStyle,
+            LocalContentColor provides colors.onBackground,
             LocalTextStyle provides typography.bodyMedium,
             content = content,
         )

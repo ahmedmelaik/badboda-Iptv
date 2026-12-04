@@ -1,5 +1,6 @@
 package com.badboda.iptv.ui.screens
 
+import com.badboda.iptv.ui.theme.appBackground
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -141,7 +142,7 @@ fun SeriesScreen(item: Item?, vm: MainViewModel, onBack: () -> Unit) {
     )
 
     LazyColumn(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        Modifier.fillMaxSize().appBackground(),
         contentPadding = PaddingValues(bottom = 40.dp),
     ) {
         item {

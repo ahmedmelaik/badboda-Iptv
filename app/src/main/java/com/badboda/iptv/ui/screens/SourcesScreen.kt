@@ -1,5 +1,7 @@
 package com.badboda.iptv.ui.screens
 
+import com.badboda.iptv.ui.theme.softCard
+import com.badboda.iptv.ui.theme.appBackground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -56,7 +58,7 @@ fun SourcesScreen(
 ) {
     var toDelete by remember { mutableStateOf<Source?>(null) }
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().appBackground().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -142,7 +144,7 @@ private fun TmdbSettings(current: String, onSave: (String) -> Unit) {
         Modifier
             .fillMaxWidth()
             .padding(top = 16.dp)
-            .background(MaterialTheme.colorScheme.surface, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+            .softCard(androidx.compose.foundation.shape.RoundedCornerShape(18.dp), 18.dp)
             .padding(16.dp),
     ) {
         Text(stringResource(R.string.tmdb_title), style = MaterialTheme.typography.titleMedium)

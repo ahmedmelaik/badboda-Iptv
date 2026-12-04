@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window colour before the first frame in dark mode (light mode is in values/themes.xml). -->
+    <color name="bg">#0D0A19</color>
+</resources>

@@ -1,5 +1,6 @@
 package com.badboda.iptv.ui.screens
 
+import com.badboda.iptv.ui.theme.appBackground
 import android.widget.Toast
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
@@ -181,7 +182,7 @@ fun HomeScreen(
         ).show()
     }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(Modifier.fillMaxSize().appBackground()) {
     Column(
         Modifier
             .fillMaxSize()
@@ -421,7 +422,7 @@ private fun CategoryRow(label: String, selected: Boolean, onClick: () -> Unit) {
         onClick = onClick,
         selected = selected,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
+        corner = 12.dp,
         focusedScale = 1.02f,
     ) {
         Text(
@@ -622,7 +623,7 @@ private fun PosterCard(item: Item, favorite: Boolean, onClick: () -> Unit, onLon
 @Composable
 private fun WelcomeScreen(onAddSource: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(24.dp),
+        Modifier.fillMaxSize().appBackground().padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

@@ -1,5 +1,6 @@
 package com.badboda.iptv.ui.screens
 
+import com.badboda.iptv.ui.theme.appBackground
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -96,7 +97,7 @@ fun MovieScreen(item: Item?, vm: MainViewModel, onBack: () -> Unit) {
     val meta = listOfNotNull(d.year, d.duration, d.rating?.let { "★ $it" })
 
     LazyColumn(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        Modifier.fillMaxSize().appBackground(),
         contentPadding = PaddingValues(bottom = 40.dp),
     ) {
         item {

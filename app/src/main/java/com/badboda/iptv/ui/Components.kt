@@ -39,6 +39,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.compositeOver
+import com.badboda.iptv.ui.theme.LocalAppStyle
+import com.badboda.iptv.ui.theme.softCard
 
 fun Context.isTv(): Boolean {
     val ui = getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
@@ -57,7 +61,8 @@ fun FocusCard(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     selected: Boolean = false,
-    shape: Shape = RoundedCornerShape(14.dp),
+    corner: Dp = 18.dp,
+    shape: Shape = RoundedCornerShape(corner),
     focusedScale: Float = 1.04f,
     content: @Composable BoxScope.(focused: Boolean) -> Unit,
 ) {
@@ -65,10 +70,11 @@ fun FocusCard(
     val focused by interaction.collectIsFocusedAsState()
     val scale by animateFloatAsState(if (focused) focusedScale else 1f, label = "focusScale")
     val colors = MaterialTheme.colorScheme
-    val bg = when {
-        focused -> colors.primary.copy(alpha = 0.24f)
-        selected -> colors.primaryContainer
-        else -> colors.surface
+    val style = LocalAppStyle.current
+    val fill = when {
+        focused -> colors.primary.copy(alpha = if (style.dark) 0.26f else 0.18f)
+        selected -> colors.primary.copy(alpha = if (style.dark) 0.22f else 0.16f)
+        else -> null
     }
     Box(
         modifier
@@ -77,8 +83,7 @@ fun FocusCard(
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(shape)
-            .background(bg)
+            .softCard(shape, corner, fill?.let { if (style.dark) it else it.compositeOver(style.card) })
             .border(BorderStroke(2.dp, if (focused) colors.primary else Color.Transparent), shape)
             .combinedClickable(
                 interactionSource = interaction,
