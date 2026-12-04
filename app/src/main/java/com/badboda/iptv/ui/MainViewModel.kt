@@ -106,10 +106,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun saveSource(source: Source, onResult: (Throwable?) -> Unit) {
         viewModelScope.launch {
             try {
-                repo.verify(source)
-                repo.invalidate(source.id)
+                val checked = verifyWithUserAgents(source)
+                repo.invalidate(checked.id)
                 loadedFor = null
-                store.save(source)
+                store.save(checked)
                 onResult(null)
             } catch (e: CancellationException) {
                 throw e
@@ -117,6 +117,33 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 onResult(e)
             }
         }
+    }
+
+    /**
+     * Logs in with the playlist's own User-Agent (or the default). If the server refuses it with
+     * its own error code, tries the other well-known names and keeps the first one it accepts,
+     * so playback and downloads use it too. A wrong password is reported at once.
+     */
+    private suspend fun verifyWithUserAgents(source: Source): Source {
+        if (source.type != com.badboda.iptv.data.SourceType.XTREAM) return source
+        val candidates = (listOf(source.userAgent.ifBlank { com.badboda.iptv.data.DEFAULT_USER_AGENT }) +
+            com.badboda.iptv.data.FALLBACK_USER_AGENTS).distinct()
+        var firstError: Exception? = null
+        for (ua in candidates) {
+            val attempt = source.copy(userAgent = ua)
+            try {
+                repo.verify(attempt)
+                // Keep the field empty when the default works, so future default changes apply.
+                return if (ua == com.badboda.iptv.data.DEFAULT_USER_AGENT && source.userAgent.isBlank()) source else attempt
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: com.badboda.iptv.data.LoginFailedException) {
+                throw e
+            } catch (e: com.badboda.iptv.data.HttpStatusException) {
+                if (firstError == null) firstError = e
+            }
+        }
+        throw firstError ?: IllegalStateException("Login failed")
     }
 
     fun deleteSource(source: Source) {

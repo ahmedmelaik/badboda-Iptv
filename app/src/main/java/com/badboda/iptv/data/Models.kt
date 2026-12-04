@@ -96,9 +96,18 @@ class LoginFailedException : Exception("Login failed")
 class HttpStatusException(val code: Int) : java.io.IOException("HTTP $code")
 
 /**
- * Sent when the playlist has no User-Agent of its own. Many panels refuse the HTTP library's
- * default name, so identify as a well-known player instead.
+ * Sent when the playlist has no User-Agent of its own. Some panels only accept browsers,
+ * others only known players, so this is a mobile Chrome name and [FALLBACK_USER_AGENTS]
+ * are tried when a server refuses it.
  */
-const val DEFAULT_USER_AGENT = "VLC/3.0.20 LibVLC/3.0.20"
+const val DEFAULT_USER_AGENT =
+    "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+
+val FALLBACK_USER_AGENTS = listOf(
+    DEFAULT_USER_AGENT,
+    "VLC/3.0.20 LibVLC/3.0.20",
+    "IPTVSmartersPlayer",
+    "okhttp/4.12.0",
+)
 
 fun favKey(sourceId: String, item: Item): String = "$sourceId|${item.id}"
