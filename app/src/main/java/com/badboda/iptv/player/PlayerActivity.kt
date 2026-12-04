@@ -49,11 +49,16 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-data class PlayItem(val title: String, val url: String) {
+data class PlayItem(val title: String, val url: String, val image: String? = null) {
     fun toMediaItem(): MediaItem = MediaItem.Builder()
         .setMediaId(url)
         .setUri(url)
-        .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
+        .setMediaMetadata(
+            MediaMetadata.Builder()
+                .setTitle(title)
+                .apply { if (!image.isNullOrBlank()) setArtworkUri(android.net.Uri.parse(image)) }
+                .build(),
+        )
         .apply { if (url.contains(".m3u8", ignoreCase = true)) setMimeType(MimeTypes.APPLICATION_M3U8) }
         .build()
 }
@@ -220,9 +225,22 @@ class PlayerActivity : ComponentActivity() {
         val url = p.currentMediaItem?.mediaId ?: return
         val pos = p.currentPosition
         val dur = p.duration
+        val keep = dur > 0 && pos > 10_000 && pos < dur - 30_000
         resumePrefs.edit().apply {
-            if (dur > 0 && pos > 10_000 && pos < dur - 30_000) putLong(url, pos) else remove(url)
+            if (keep) putLong(url, pos) else remove(url)
         }.apply()
+        val meta = p.currentMediaItem?.mediaMetadata
+        if (keep) {
+            com.badboda.iptv.data.ResumeStore.save(
+                context = this,
+                url = url,
+                title = meta?.title?.toString().orEmpty(),
+                image = meta?.artworkUri?.toString(),
+                duration = dur,
+            )
+        } else {
+            com.badboda.iptv.data.ResumeStore.remove(this, url)
+        }
     }
 
     private fun showOverlay(title: String) {

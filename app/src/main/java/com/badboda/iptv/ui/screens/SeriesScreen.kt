@@ -140,7 +140,7 @@ fun SeriesScreen(item: Item?, vm: MainViewModel, onBack: () -> Unit) {
                             onClick = {
                                 PlayerActivity.start(
                                     context = context,
-                                    items = seasonEpisodes.map { PlayItem("${item.name} · ${it.title}", it.url) },
+                                    items = seasonEpisodes.map { PlayItem("${item.name} · ${it.title}", it.url, it.image ?: item.logo) },
                                     index = i,
                                     isLive = false,
                                     userAgent = userAgent,

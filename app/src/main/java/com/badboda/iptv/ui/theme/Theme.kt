@@ -18,19 +18,19 @@ import androidx.compose.ui.text.font.FontWeight
 import com.badboda.iptv.R
 
 val BadbodaColors = darkColorScheme(
-    primary = Color(0xFF8B6CFF),
+    primary = Color(0xFFFF5A36),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFF2E2560),
-    onPrimaryContainer = Color(0xFFE3DBFF),
+    primaryContainer = Color(0xFF4A1E15),
+    onPrimaryContainer = Color(0xFFFFDAD0),
     secondary = Color(0xFFFFB547),
     onSecondary = Color(0xFF1F1500),
-    background = Color(0xFF0D0E17),
-    onBackground = Color(0xFFECECF4),
-    surface = Color(0xFF161827),
-    onSurface = Color(0xFFECECF4),
-    surfaceVariant = Color(0xFF22253A),
-    onSurfaceVariant = Color(0xFFA6A8BF),
-    outline = Color(0xFF3A3D57),
+    background = Color(0xFF1B1819),
+    onBackground = Color(0xFFF3EEEC),
+    surface = Color(0xFF242021),
+    onSurface = Color(0xFFF3EEEC),
+    surfaceVariant = Color(0xFF2E292A),
+    onSurfaceVariant = Color(0xFFA9A1A0),
+    outline = Color(0xFF3F3839),
     error = Color(0xFFFF6B6B),
 )
 

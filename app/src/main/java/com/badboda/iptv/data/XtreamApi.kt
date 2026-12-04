@@ -84,6 +84,7 @@ class XtreamApi(private val http: OkHttpClient, private val json: Json) {
                 group = cats[o.str("category_id") ?: ""] ?: "",
                 url = "$root/$id.$ext",
                 kind = ContentKind.MOVIE,
+                added = o.str("added")?.toLongOrNull() ?: 0,
             )
         }
     }
@@ -100,6 +101,7 @@ class XtreamApi(private val http: OkHttpClient, private val json: Json) {
                 group = cats[o.str("category_id") ?: ""] ?: "",
                 kind = ContentKind.SERIES,
                 seriesId = id,
+                added = o.str("last_modified")?.toLongOrNull() ?: 0,
             )
         }
     }

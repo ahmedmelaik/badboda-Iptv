@@ -56,4 +56,7 @@
     <string name="episode_fmt">E%1$d · %2$s</string>
     <string name="channels_count">%1$d items</string>
     <string name="playback_error">Playback error: %1$s</string>
+    <string name="home">Home</string>
+    <string name="resume">Resume</string>
+    <string name="recently_added">Recently added</string>
 </resources>

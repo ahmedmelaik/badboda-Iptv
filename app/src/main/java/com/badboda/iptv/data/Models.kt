@@ -34,6 +34,8 @@ data class Item(
     val kind: ContentKind,
     val seriesId: String? = null,
     val number: Int? = null,
+    /** When the provider added it (unix seconds), 0 if unknown. */
+    val added: Long = 0,
 )
 
 @Serializable

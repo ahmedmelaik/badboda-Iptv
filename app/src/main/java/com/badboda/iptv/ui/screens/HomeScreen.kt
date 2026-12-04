@@ -1,6 +1,10 @@
 package com.badboda.iptv.ui.screens
 
 import android.widget.Toast
+import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.badboda.iptv.data.ResumeStore
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -75,6 +79,7 @@ import com.badboda.iptv.ui.UiState
 import com.badboda.iptv.ui.isTv
 
 enum class Tab(val label: Int) {
+    HOME(R.string.home),
     LIVE(R.string.tab_live),
     MOVIES(R.string.tab_movies),
     SERIES(R.string.tab_series),
@@ -102,7 +107,10 @@ fun HomeScreen(
     val tv = remember { context.isTv() }
     val wide = LocalConfiguration.current.screenWidthDp >= 720
 
-    var tab by rememberSaveable { mutableStateOf(Tab.LIVE) }
+    val phone = !tv && !wide
+    var tab by rememberSaveable { mutableStateOf(if (tv || wide) Tab.LIVE else Tab.HOME) }
+    var resume by remember { mutableStateOf(ResumeStore.all(context)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resume = ResumeStore.all(context) }
     var category by rememberSaveable(tab) { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -110,6 +118,7 @@ fun HomeScreen(
     val lib = state.library
     val tabItems: List<Item> = remember(lib, tab, state.favorites) {
         when (tab) {
+            Tab.HOME -> lib?.let { it.live + it.movies + it.series }.orEmpty()
             Tab.LIVE -> lib?.live.orEmpty()
             Tab.MOVIES -> lib?.movies.orEmpty()
             Tab.SERIES -> lib?.series.orEmpty()
@@ -119,7 +128,7 @@ fun HomeScreen(
         }
     }
     val categories = remember(tabItems, tab) {
-        if (tab == Tab.FAVORITES) emptyList() else tabItems.asSequence().map { it.group }.distinct().toList()
+        if (tab == Tab.FAVORITES || tab == Tab.HOME) emptyList() else tabItems.asSequence().map { it.group }.distinct().toList()
     }
     val visible = remember(tabItems, category, query) {
         val q = query.trim()
@@ -129,10 +138,14 @@ fun HomeScreen(
         }
     }
 
+    BackHandler(enabled = phone && tab != Tab.HOME && !searching && query.isEmpty()) {
+        tab = Tab.HOME
+    }
     BackHandler(enabled = searching || query.isNotEmpty()) {
         query = ""
         searching = false
     }
+    val bottomInset = if (phone) 100.dp else 0.dp
 
     val play: (List<Item>, Int) -> Unit = { list, i ->
         val item = list[i]
@@ -162,10 +175,10 @@ fun HomeScreen(
         ).show()
     }
 
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding(),
     ) {
         TopBar(
@@ -177,8 +190,10 @@ fun HomeScreen(
             onCloseSearch = { query = ""; searching = false },
             onRefresh = vm::refresh,
             onSettings = onManageSources,
+            showSearch = !phone,
+            onFavorites = if (phone) ({ tab = Tab.FAVORITES }) else null,
         )
-        TabsRow(tab = tab, onTab = { tab = it }, requestInitialFocus = tv)
+        if (!phone) TabsRow(tab = tab, onTab = { tab = it }, requestInitialFocus = tv, includeHome = !tv)
 
         when {
             lib == null && state.loading -> LoadingBox(stringResource(R.string.loading))
@@ -188,6 +203,25 @@ fun HomeScreen(
                 actionLabel = stringResource(R.string.retry),
                 onAction = vm::refresh,
             )
+            tab == Tab.HOME && query.isBlank() -> {
+                if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                HomeFeed(
+                    lib = lib,
+                    resume = resume,
+                    bottomInset = bottomInset,
+                    onPlayItem = { item -> play(listOf(item), 0) },
+                    onResume = { e ->
+                        PlayerActivity.start(
+                            context = context,
+                            items = listOf(PlayItem(e.title, e.url, e.image)),
+                            index = 0,
+                            isLive = false,
+                            userAgent = state.active?.userAgent.orEmpty(),
+                        )
+                    },
+                    onTab = { tab = it },
+                )
+            }
             else -> {
                 if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
                 val showCategories = categories.size > 1 && query.isBlank()
@@ -201,16 +235,25 @@ fun HomeScreen(
                                 modifier = Modifier.width(250.dp).fillMaxHeight(),
                             )
                         }
-                        ContentArea(visible, tab, wide, state, play, toggleFav, Modifier.weight(1f))
+                        ContentArea(visible, tab, wide, state, play, toggleFav, Modifier.weight(1f), bottomInset)
                     }
                 } else {
                     Column(Modifier.fillMaxSize()) {
                         if (showCategories) CategoryChips(categories, category) { category = it }
-                        ContentArea(visible, tab, wide, state, play, toggleFav, Modifier.weight(1f))
+                        ContentArea(visible, tab, wide, state, play, toggleFav, Modifier.weight(1f), bottomInset)
                     }
                 }
             }
         }
+    }
+    if (phone) {
+        BottomBar(
+            tab = tab,
+            onTab = { tab = it; query = ""; searching = false },
+            onSearch = { searching = true },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
     }
 }
 
@@ -224,6 +267,8 @@ private fun TopBar(
     onCloseSearch: () -> Unit,
     onRefresh: () -> Unit,
     onSettings: () -> Unit,
+    showSearch: Boolean = true,
+    onFavorites: (() -> Unit)? = null,
 ) {
     val searchFocus = remember { FocusRequester() }
     LaunchedEffect(searching) {
@@ -259,8 +304,15 @@ private fun TopBar(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(onClick = onSearch) {
-                Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search))
+            if (showSearch) {
+                IconButton(onClick = onSearch) {
+                    Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search))
+                }
+            }
+            if (onFavorites != null) {
+                IconButton(onClick = onFavorites) {
+                    Icon(Icons.Filled.Favorite, contentDescription = stringResource(R.string.tab_favorites))
+                }
             }
         }
         IconButton(onClick = onRefresh) {
@@ -273,7 +325,7 @@ private fun TopBar(
 }
 
 @Composable
-private fun TabsRow(tab: Tab, onTab: (Tab) -> Unit, requestInitialFocus: Boolean) {
+private fun TabsRow(tab: Tab, onTab: (Tab) -> Unit, requestInitialFocus: Boolean, includeHome: Boolean) {
     val firstFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         if (requestInitialFocus) runCatching { firstFocus.requestFocus() }
@@ -282,7 +334,7 @@ private fun TabsRow(tab: Tab, onTab: (Tab) -> Unit, requestInitialFocus: Boolean
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Tab.entries.forEachIndexed { i, t ->
+        Tab.entries.filter { includeHome || it != Tab.HOME }.forEachIndexed { i, t ->
             FilterChip(
                 selected = t == tab,
                 onClick = { onTab(t) },
@@ -364,6 +416,7 @@ private fun ContentArea(
     onPlay: (List<Item>, Int) -> Unit,
     onLongPress: (Item) -> Unit,
     modifier: Modifier = Modifier,
+    bottomInset: Dp = 0.dp,
 ) {
     if (items.isEmpty()) {
         MessageBox(
@@ -375,7 +428,7 @@ private fun ContentArea(
     }
     val sourceId = state.active?.id.orEmpty()
     val posters = tab == Tab.MOVIES || tab == Tab.SERIES
-    val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp)
+    val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp + bottomInset)
 
     if (posters) {
         LazyVerticalGrid(
@@ -406,7 +459,7 @@ private fun ContentArea(
                 ChannelRow(
                     item = item,
                     favorite = favKey(sourceId, item) in state.favorites,
-                    showGroup = tab == Tab.FAVORITES,
+                    showGroup = tab == Tab.FAVORITES || tab == Tab.HOME,
                     onClick = { onPlay(items, i) },
                     onLongClick = { onLongPress(item) },
                 )

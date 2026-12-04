@@ -54,4 +54,7 @@
     <string name="episode_fmt">ح%1$d · %2$s</string>
     <string name="channels_count">%1$d عنصر</string>
     <string name="playback_error">خطأ في التشغيل: %1$s</string>
+    <string name="home">الرئيسية</string>
+    <string name="resume">كمّل المشاهدة</string>
+    <string name="recently_added">اتضاف حديثًا</string>
 </resources>

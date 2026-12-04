@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#0D0E17</color>
+    <color name="bg">#1B1819</color>
     <color name="ic_bg">#16122C</color>
 
     <style name="Theme.Badboda" parent="android:Theme.Material.NoActionBar">
