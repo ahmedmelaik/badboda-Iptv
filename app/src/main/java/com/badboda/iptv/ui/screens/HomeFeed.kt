@@ -125,6 +125,30 @@ object AppIcons {
 
 private fun lerpF(a: Float, b: Float, t: Float) = a + (b - a) * t
 
+/** Newest movies + series (by "added" date when the provider sends it). */
+internal fun recentItems(lib: Library?, count: Int = 15): List<Item> {
+    val all = lib?.let { it.movies + it.series }.orEmpty()
+    val sorted = if (all.any { it.added > 0 }) all.sortedByDescending { it.added } else all.asReversed()
+    return sorted.take(count)
+}
+
+/** Suggestions: more from the category of something the user watched recently. */
+internal fun becauseYouWatched(lib: Library?, resume: List<ResumeEntry>): Pair<String, List<Item>>? {
+    if (lib == null) return null
+    for (e in resume.take(6)) {
+        val seriesName = e.title.substringBefore(" · ")
+        val source = lib.movies.firstOrNull { it.url == e.url }
+            ?: lib.series.firstOrNull { it.name == seriesName }
+            ?: continue
+        if (source.group.isBlank()) continue
+        val pool = (if (source.kind == ContentKind.SERIES) lib.series else lib.movies)
+            .filter { it.group == source.group && it.id != source.id && !it.logo.isNullOrBlank() }
+        if (pool.isEmpty()) continue
+        return source.name to pool.shuffled(java.util.Random(source.id.hashCode().toLong())).take(15)
+    }
+    return null
+}
+
 /**
  * Home page, top to bottom: a small poster carousel, Continue watching, Favorites,
  * Recently added, then "Because you watched …" suggestions from the same category.
@@ -146,27 +170,8 @@ fun HomeFeed(
         val pool = withArt.ifEmpty { lib?.live?.filter { !it.logo.isNullOrBlank() }.orEmpty() }
         pool.shuffled(java.util.Random(day)).take(10)
     }
-    val recent = remember(lib) {
-        val all = lib?.let { it.movies + it.series }.orEmpty()
-        val sorted = if (all.any { it.added > 0 }) all.sortedByDescending { it.added } else all.asReversed()
-        sorted.take(15)
-    }
-    // Suggestions: more from the category of something the user watched recently.
-    val because: Pair<String, List<Item>>? = remember(lib, resume) {
-        if (lib == null) return@remember null
-        for (e in resume.take(6)) {
-            val seriesName = e.title.substringBefore(" · ")
-            val source = lib.movies.firstOrNull { it.url == e.url }
-                ?: lib.series.firstOrNull { it.name == seriesName }
-                ?: continue
-            if (source.group.isBlank()) continue
-            val pool = (if (source.kind == ContentKind.SERIES) lib.series else lib.movies)
-                .filter { it.group == source.group && it.id != source.id && !it.logo.isNullOrBlank() }
-            if (pool.isEmpty()) continue
-            return@remember source.name to pool.shuffled(java.util.Random(source.id.hashCode().toLong())).take(15)
-        }
-        null
-    }
+    val recent = remember(lib) { recentItems(lib) }
+    val because = remember(lib, resume) { becauseYouWatched(lib, resume) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -368,7 +373,7 @@ private fun PosterCarousel(picks: List<Item>, onPlay: (Item) -> Unit) {
 }
 
 @Composable
-private fun ResumeCard(e: ResumeEntry, onClick: () -> Unit, onRemove: () -> Unit) {
+internal fun ResumeCard(e: ResumeEntry, onClick: () -> Unit, onRemove: () -> Unit) {
     val seriesName = e.title.substringBefore(" · ", "")
     val episodeName = if (seriesName.isNotEmpty()) e.title.substringAfter(" · ") else e.title
     Column(
@@ -557,7 +562,7 @@ private fun SearchButton(onClick: () -> Unit) {
  * and the icon bounces.
  */
 @Composable
-private fun NavIcon(index: Int, selected: Boolean, tint: Color) {
+internal fun NavIcon(index: Int, selected: Boolean, tint: Color, iconSize: androidx.compose.ui.unit.Dp = 24.dp) {
     val fill by animateFloatAsState(
         if (selected) 1f else 0f,
         tween(280, easing = FastOutSlowInEasing),
@@ -571,7 +576,7 @@ private fun NavIcon(index: Int, selected: Boolean, tint: Color) {
         }
     }
     val barColor = LocalAppStyle.current.let { if (it.dark) Color(0xFF1A1530) else it.bar }
-    Canvas(Modifier.size(24.dp).graphicsLayer { scaleX = bounce.value; scaleY = bounce.value }) {
+    Canvas(Modifier.size(iconSize).graphicsLayer { scaleX = bounce.value; scaleY = bounce.value }) {
         val u = size.width / 24f
         val line = Stroke(width = 1.8f * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
         val detail = lerp(tint, barColor, fill)

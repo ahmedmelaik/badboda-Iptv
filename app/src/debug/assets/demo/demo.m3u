@@ -1,0 +1,81 @@
+#EXTM3U
+#EXTINF:-1 tvg-chno="1" tvg-logo="file:///android_asset/demo/l0.png" group-title="News",Badboda News
+https://demo.invalid/live/0.m3u8
+#EXTINF:-1 tvg-chno="2" tvg-logo="file:///android_asset/demo/l1.png" group-title="News",World Report
+https://demo.invalid/live/1.m3u8
+#EXTINF:-1 tvg-chno="3" tvg-logo="file:///android_asset/demo/l2.png" group-title="Sports",Sport One HD
+https://demo.invalid/live/2.m3u8
+#EXTINF:-1 tvg-chno="4" tvg-logo="file:///android_asset/demo/l3.png" group-title="Sports",Goal TV
+https://demo.invalid/live/3.m3u8
+#EXTINF:-1 tvg-chno="5" tvg-logo="file:///android_asset/demo/l4.png" group-title="Movies",Cinema Plus
+https://demo.invalid/live/4.m3u8
+#EXTINF:-1 tvg-chno="6" tvg-logo="file:///android_asset/demo/l5.png" group-title="Movies",Classic Films
+https://demo.invalid/live/5.m3u8
+#EXTINF:-1 tvg-chno="7" tvg-logo="file:///android_asset/demo/l6.png" group-title="Kids",Kids Planet
+https://demo.invalid/live/6.m3u8
+#EXTINF:-1 tvg-chno="8" tvg-logo="file:///android_asset/demo/l7.png" group-title="Kids",Toon Town
+https://demo.invalid/live/7.m3u8
+#EXTINF:-1 tvg-chno="9" tvg-logo="file:///android_asset/demo/l8.png" group-title="Music",Music Hits
+https://demo.invalid/live/8.m3u8
+#EXTINF:-1 tvg-chno="10" tvg-logo="file:///android_asset/demo/l9.png" group-title="Music",Oud FM
+https://demo.invalid/live/9.m3u8
+#EXTINF:-1 tvg-chno="11" tvg-logo="file:///android_asset/demo/l10.png" group-title="Documentary",Doc World
+https://demo.invalid/live/10.m3u8
+#EXTINF:-1 tvg-chno="12" tvg-logo="file:///android_asset/demo/l11.png" group-title="Documentary",Nature Wild
+https://demo.invalid/live/11.m3u8
+#EXTINF:-1 tvg-chno="13" tvg-logo="file:///android_asset/demo/l12.png" group-title="Drama",Nile Drama
+https://demo.invalid/live/12.m3u8
+#EXTINF:-1 tvg-chno="14" tvg-logo="file:///android_asset/demo/l13.png" group-title="Drama",Family Channel
+https://demo.invalid/live/13.m3u8
+#EXTINF:-1 tvg-chno="15" tvg-logo="file:///android_asset/demo/l14.png" group-title="Lifestyle",Cook Up
+https://demo.invalid/live/14.m3u8
+#EXTINF:-1 tvg-chno="16" tvg-logo="file:///android_asset/demo/l15.png" group-title="Lifestyle",Travel Now
+https://demo.invalid/live/15.m3u8
+#EXTINF:-1 tvg-logo="file:///android_asset/demo/m0.png" group-title="Action",Desert Run
+https://demo.invalid/movie/demo/0.mp4
+#EXTINF:-1 tvg-logo="file:///android_asset/demo/m1.png" group-title="Action",Neon Harbor
+https://demo.invalid/movie/demo/1.mp4
+#EXTINF:-1 tvg-logo="file:///android_asset/demo/m2.png" group-title="Drama",The Last Lighthouse
+https://demo.invalid/movie/demo/2.mp4
+#EXTINF:-1 tvg-logo="file:///android_asset/demo/m3.png" group-title="Drama",Glass Garden
+https://demo.invalid/movie/demo/3.mp4
+#EXTINF:-1 tvg-logo="file:///android_asset/demo/m4.png" group-title="Adventure",Copper Sky
+https://demo.invalid/movie/demo/4.mp4
+#EXTINF:-1 tvg-logo="file:///android_asset/demo/m5.png" group-title="Sci-Fi",Silent Orbit
+https://demo.invalid/movie/demo/5.mp4
+#EXTINF:-1 tvg-logo="file:///android_asset/demo/m6.png" group-title="Action",Velvet Storm
+https://demo.invalid/movie/demo/6.mp4
+#EXTINF:-1 tvg-logo="file:///android_asset/demo/m7.png" group-title="Comedy",Paper Kings
+https://demo.invalid/movie/demo/7.mp4
+#EXTINF:-1 tvg-logo="file:///android_asset/demo/m8.png" group-title="Drama",Northern Lights Motel
+https://demo.invalid/movie/demo/8.mp4
+#EXTINF:-1 tvg-logo="file:///android_asset/demo/m9.png" group-title="Adventure",Ocean of Sand
+https://demo.invalid/movie/demo/9.mp4
+#EXTINF:-1 tvg-logo="file:///android_asset/demo/m10.png" group-title="Sci-Fi",Iron Bloom
+https://demo.invalid/movie/demo/10.mp4
+#EXTINF:-1 tvg-logo="file:///android_asset/demo/m11.png" group-title="Thriller",Midnight Line
+https://demo.invalid/movie/demo/11.mp4
+#EXTINF:-1 tvg-logo="file:///android_asset/demo/m12.png" group-title="Arabic Movies",ليالي القاهرة
+https://demo.invalid/movie/demo/12.mp4
+#EXTINF:-1 tvg-logo="file:///android_asset/demo/m13.png" group-title="Arabic Movies",طريق الصحراء
+https://demo.invalid/movie/demo/13.mp4
+#EXTINF:-1 tvg-logo="file:///android_asset/demo/m14.png" group-title="Family",Summer at Lake Vera
+https://demo.invalid/movie/demo/14.mp4
+#EXTINF:-1 tvg-logo="file:///android_asset/demo/m15.png" group-title="Family",The Kite Makers
+https://demo.invalid/movie/demo/15.mp4
+#EXTINF:-1 tvg-logo="file:///android_asset/demo/s0.png" group-title="Drama Series",The Cartographers
+https://demo.invalid/series/demo/0.mp4
+#EXTINF:-1 tvg-logo="file:///android_asset/demo/s1.png" group-title="Drama Series",Harbor Street
+https://demo.invalid/series/demo/1.mp4
+#EXTINF:-1 tvg-logo="file:///android_asset/demo/s2.png" group-title="Sci-Fi Series",Signal Lost
+https://demo.invalid/series/demo/2.mp4
+#EXTINF:-1 tvg-logo="file:///android_asset/demo/s3.png" group-title="Drama Series",Blue Ridge
+https://demo.invalid/series/demo/3.mp4
+#EXTINF:-1 tvg-logo="file:///android_asset/demo/s4.png" group-title="Thriller Series",Station 9
+https://demo.invalid/series/demo/4.mp4
+#EXTINF:-1 tvg-logo="file:///android_asset/demo/s5.png" group-title="Sci-Fi Series",Starfall
+https://demo.invalid/series/demo/5.mp4
+#EXTINF:-1 tvg-logo="file:///android_asset/demo/s6.png" group-title="Arabic Series",بيت العيلة
+https://demo.invalid/series/demo/6.mp4
+#EXTINF:-1 tvg-logo="file:///android_asset/demo/s7.png" group-title="Arabic Series",حكايات الحارة
+https://demo.invalid/series/demo/7.mp4

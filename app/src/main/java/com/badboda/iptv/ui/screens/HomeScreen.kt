@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.badboda.iptv.data.ResumeStore
+import com.badboda.iptv.data.ResumeEntry
 import com.badboda.iptv.data.Downloads
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -114,7 +115,7 @@ fun HomeScreen(
     val wide = LocalConfiguration.current.screenWidthDp >= 720
 
     val phone = !tv && !wide
-    var tab by rememberSaveable { mutableStateOf(if (tv || wide) Tab.LIVE else Tab.HOME) }
+    var tab by rememberSaveable { mutableStateOf(com.badboda.iptv.ui.DemoLaunch.tab ?: Tab.HOME) }
     var resume by remember { mutableStateOf(ResumeStore.all(context)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resume = ResumeStore.all(context) }
     var category by rememberSaveable(tab) { mutableStateOf<String?>(null) }
@@ -146,7 +147,7 @@ fun HomeScreen(
         }
     }
 
-    BackHandler(enabled = phone && tab != Tab.HOME && !searching && query.isEmpty()) {
+    BackHandler(enabled = tab != Tab.HOME && !searching && query.isEmpty()) {
         tab = Tab.HOME
     }
     BackHandler(enabled = searching || query.isNotEmpty()) {
@@ -183,6 +184,49 @@ fun HomeScreen(
             if (wasFav) R.string.fav_removed else R.string.fav_added,
             Toast.LENGTH_SHORT,
         ).show()
+    }
+
+    val favoriteItems = remember(lib, state.favorites) {
+        lib?.let { l -> (l.movies + l.series + l.live).filter { favKey(l.sourceId, it) in state.favorites } }.orEmpty()
+    }
+    val removeResume: (ResumeEntry) -> Unit = { e ->
+        ResumeStore.remove(context, e.url)
+        resume = ResumeStore.all(context)
+    }
+    val playResume: (ResumeEntry) -> Unit = { e ->
+        PlayerActivity.start(
+            context = context,
+            items = listOf(PlayItem(e.title, e.url, e.image, Downloads.localUri(context, e.url))),
+            index = 0,
+            isLive = false,
+            userAgent = state.active?.userAgent.orEmpty(),
+        )
+    }
+
+    // TV, tablets and landscape: side rail + glowing cards.
+    if (!phone) {
+        TvLayout(
+            state = state,
+            tab = tab,
+            onTab = { tab = it; query = "" },
+            categories = categories,
+            category = category,
+            onCategory = { category = it },
+            visible = visible,
+            query = query,
+            onQuery = { query = it },
+            resume = resume,
+            favorites = favoriteItems,
+            onResume = playResume,
+            onRemoveResume = removeResume,
+            onPlay = play,
+            onLongPress = toggleFav,
+            onDownloads = onOpenDownloads,
+            onSettings = onManageSources,
+            onRefresh = { vm.refresh() },
+            requestInitialFocus = tv,
+        )
+        return
     }
 
     Box(Modifier.fillMaxSize().appBackground()) {

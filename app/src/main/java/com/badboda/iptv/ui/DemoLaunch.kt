@@ -1,0 +1,13 @@
+package com.badboda.iptv.ui
+
+import com.badboda.iptv.ui.screens.Tab
+
+/**
+ * Debug builds only: lets the screenshot workflow open the app straight on a tab or page
+ * with made-up demo content (adb: am start ... --ez demo true --es tab LIVE --es screen movie).
+ */
+object DemoLaunch {
+    var active = false
+    var tab: Tab? = null
+    var screen: String? = null
+}

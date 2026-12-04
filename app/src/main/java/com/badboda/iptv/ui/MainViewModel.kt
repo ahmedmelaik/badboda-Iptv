@@ -22,6 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.badboda.iptv.data.Programme
 import com.badboda.iptv.data.Source
+import com.badboda.iptv.data.SourceType
 import com.badboda.iptv.data.favKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -142,6 +143,32 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun openSeries(item: Item) {
         selectedSeries = item
+    }
+
+    /**
+     * Debug / screenshots: a made-up playlist bundled in the debug build's assets, plus a few
+     * favorites and "continue watching" entries so every home section shows up.
+     */
+    fun installDemo() {
+        viewModelScope.launch {
+            val demo = Source(id = "demo", name = "Demo", type = SourceType.M3U, url = "asset://demo/demo.m3u")
+            if (_state.value.sources.none { it.id == demo.id }) store.save(demo) else store.setActive(demo.id)
+            val lib = runCatching { repo.library(demo, force = false) }.getOrNull() ?: return@launch
+            // Made-up titles: never look them up online.
+            (lib.movies + lib.series).forEach { repo.setTmdbMatch(it, it.kind == ContentKind.SERIES, null) }
+            val favs = _state.value.favorites
+            (lib.movies.take(2) + lib.series.take(1) + lib.live.take(2)).forEach { item ->
+                val key = favKey(demo.id, item)
+                if (key !in favs) store.toggleFavorite(key)
+            }
+            val ctx = getApplication<Application>()
+            val positions = ctx.getSharedPreferences("resume_positions", android.content.Context.MODE_PRIVATE)
+            lib.movies.drop(3).take(3).forEachIndexed { i, m ->
+                val duration = 6_000_000L
+                positions.edit().putLong(m.url, duration * (i + 2) / 6).apply()
+                com.badboda.iptv.data.ResumeStore.save(ctx, m.url, m.name, m.logo, duration)
+            }
+        }
     }
 
     fun openMovie(item: Item) {

@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Runs inside the Android TV emulator job: installs the debug APK, opens each screen with the
+# made-up demo playlist (no real account), and saves a screenshot of it.
+set -x
+mkdir -p shots
+PKG=com.badboda.iptv.debug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb shell cmd uimode night yes || true
+adb shell settings put system screen_off_timeout 1800000 || true
+
+shot() { # $1 tab, $2 screen, $3 file name, $4 wait seconds
+  adb shell am force-stop "$PKG"
+  adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es tab "$1" --es screen "$2"
+  sleep "$4"
+  adb exec-out screencap -p > "shots/$3.png"
+}
+
+# First launch installs the demo playlist; give it time, then reopen so every section is filled.
+shot HOME none warmup 25
+shot HOME none tv-1-home 15
+# Move the focus onto the first card to show the focus glow.
+adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 2
+adb exec-out screencap -p > shots/tv-2-home-focus.png
+shot LIVE none tv-3-live 12
+shot MOVIES none tv-4-movies 12
+shot SERIES none tv-5-series 12
+shot FAVORITES none tv-6-favorites 12
+shot HOME movie tv-7-movie-page 14
+shot HOME downloads tv-8-downloads 10
+rm -f shots/warmup.png
+ls -la shots

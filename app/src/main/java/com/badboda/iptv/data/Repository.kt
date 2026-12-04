@@ -219,6 +219,10 @@ class Repository(
 
     private fun loadM3u(source: Source): List<Item> {
         val url = source.url.trim()
+        if (url.startsWith("asset://")) {
+            // Demo playlist bundled in the debug build.
+            return context.assets.open(url.removePrefix("asset://")).bufferedReader().use { M3uParser.parse(it) }
+        }
         if (url.startsWith("content://") || url.startsWith("file://")) {
             val stream = context.contentResolver.openInputStream(Uri.parse(url))
                 ?: throw IOException("Cannot open file")

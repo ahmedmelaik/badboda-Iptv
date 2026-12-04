@@ -21,6 +21,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.badboda.iptv.ui.MainViewModel
+import com.badboda.iptv.ui.DemoLaunch
+import com.badboda.iptv.ui.screens.Tab
+import androidx.compose.runtime.LaunchedEffect
 import com.badboda.iptv.ui.screens.AddSourceScreen
 import com.badboda.iptv.ui.screens.HomeScreen
 import com.badboda.iptv.ui.screens.PersonScreen
@@ -44,6 +47,11 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
         )
+        if (BuildConfig.DEBUG && intent?.getBooleanExtra("demo", false) == true) {
+            DemoLaunch.active = true
+            DemoLaunch.tab = intent.getStringExtra("tab")?.let { t -> Tab.entries.firstOrNull { it.name == t } }
+            DemoLaunch.screen = intent.getStringExtra("screen")?.takeIf { it.isNotBlank() && it != "none" }
+        }
         setContent {
             BadbodaTheme {
                 AppNavigation()
@@ -71,6 +79,19 @@ fun AppNavigation(vm: MainViewModel = viewModel()) {
     val openPerson: (Person) -> Unit = { person ->
         vm.openPerson(person)
         nav.navigate("person/${person.id}")
+    }
+
+    // Screenshot / demo mode (debug builds): install the demo playlist, then open the asked-for page.
+    LaunchedEffect(Unit) { if (DemoLaunch.active) vm.installDemo() }
+    LaunchedEffect(state.library) {
+        val lib = state.library ?: return@LaunchedEffect
+        when (DemoLaunch.screen) {
+            "movie" -> lib.movies.firstOrNull()?.let(openItem)
+            "series" -> lib.series.firstOrNull()?.let(openItem)
+            "downloads" -> nav.navigate("downloads")
+            "sources" -> nav.navigate("sources")
+        }
+        DemoLaunch.screen = null
     }
 
     NavHost(
