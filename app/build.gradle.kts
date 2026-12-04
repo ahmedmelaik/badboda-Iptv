@@ -8,6 +8,10 @@ plugins {
 // Release signing comes from environment variables (see README), so no secrets live in the repo.
 val releaseKeystore: String? = System.getenv("BADBODA_KEYSTORE")
 
+// TMDB read token for online movie / episode info: GitHub secret TMDB_TOKEN, or tmdb.token in
+// ~/.gradle/gradle.properties for local builds. It can also be pasted in the app's settings.
+val tmdbToken: String = System.getenv("TMDB_TOKEN") ?: (findProperty("tmdb.token") as String?) ?: ""
+
 android {
     namespace = "com.badboda.iptv"
     compileSdk = 35
@@ -16,8 +20,9 @@ android {
         applicationId = "com.badboda.iptv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
+        buildConfigField("String", "TMDB_TOKEN", "\"$tmdbToken\"")
     }
 
     signingConfigs {
@@ -52,6 +57,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

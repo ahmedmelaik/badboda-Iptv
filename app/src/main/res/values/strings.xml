@@ -77,4 +77,14 @@
     <string name="episodes">Episodes</string>
     <string name="seasons_count_fmt">%1$d seasons</string>
     <string name="episodes_count_fmt">%1$d episodes</string>
+    <string name="tmdb_title">Online movie and episode info (TMDB)</string>
+    <string name="tmdb_on">On: story, cast and pictures come from TMDB.</string>
+    <string name="tmdb_off">Off: paste your TMDB API Read Access Token to turn it on.</string>
+    <string name="tmdb_token">TMDB API Read Access Token</string>
+    <string name="saved">Saved</string>
+    <string name="tmdb_credit">This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
+    <string name="tmdb_wrong_movie">Not this movie? Pick the right one</string>
+    <string name="tmdb_wrong_series">Not this series? Pick the right one</string>
+    <string name="tmdb_pick_title">Pick the right title</string>
+    <string name="tmdb_none">No online info</string>
 </resources>

@@ -10,6 +10,7 @@ import com.badboda.iptv.BadbodaApp
 import com.badboda.iptv.data.Details
 import com.badboda.iptv.data.Episode
 import com.badboda.iptv.data.SeriesInfo
+import com.badboda.iptv.data.TmdbApi
 import com.badboda.iptv.data.Item
 import com.badboda.iptv.data.Library
 import com.badboda.iptv.data.Source
@@ -146,13 +147,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     suspend fun seriesInfo(item: Item): SeriesInfo {
         val source = _state.value.active ?: return SeriesInfo(Details(), emptyList())
-        val seriesId = item.seriesId ?: return SeriesInfo(Details(), emptyList())
-        return repo.seriesInfo(source, seriesId)
+        return repo.seriesInfo(source, item)
     }
 
-    suspend fun episodes(item: Item): List<Episode> {
-        val source = _state.value.active ?: return emptyList()
-        val seriesId = item.seriesId ?: return emptyList()
-        return repo.episodes(source, seriesId)
+    // --- TMDB (online movie / series info) ---
+
+    var tmdbToken by mutableStateOf(repo.tmdb.token)
+        private set
+
+    fun saveTmdbToken(token: String) {
+        repo.tmdb.token = token
+        tmdbToken = repo.tmdb.token
     }
+
+    suspend fun tmdbSearch(query: String, tv: Boolean): List<TmdbApi.Candidate> = repo.tmdbSearch(query, tv)
+
+    fun setTmdbMatch(item: Item, tv: Boolean, id: Int?) = repo.setTmdbMatch(item, tv, id)
 }

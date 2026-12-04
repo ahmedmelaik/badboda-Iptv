@@ -27,9 +27,11 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,7 +68,10 @@ fun MovieScreen(item: Item?, vm: MainViewModel, onBack: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
 
     var details by remember(item.id) { mutableStateOf<Details?>(null) }
-    LaunchedEffect(item.id) {
+    var reload by remember { mutableIntStateOf(0) }
+    var picking by remember { mutableStateOf(false) }
+    LaunchedEffect(item.id, reload) {
+        details = null
         details = try {
             vm.movieDetails(item)
         } catch (e: CancellationException) {
@@ -175,5 +180,29 @@ fun MovieScreen(item: Item?, vm: MainViewModel, onBack: () -> Unit) {
         if (item.group.isNotBlank()) {
             item { InfoSection(stringResource(R.string.category), item.group) }
         }
+        if (vm.tmdbToken.isNotBlank()) {
+            item {
+                androidx.compose.foundation.layout.Column {
+                    TextButton(onClick = { picking = true }, modifier = Modifier.padding(horizontal = 8.dp)) {
+                        Text(stringResource(R.string.tmdb_wrong_movie))
+                    }
+                    TmdbCredit()
+                }
+            }
+        }
+    }
+
+    if (picking) {
+        TmdbPickDialog(
+            initialQuery = item.name,
+            tv = false,
+            vm = vm,
+            onPick = { id ->
+                vm.setTmdbMatch(item, tv = false, id = id)
+                picking = false
+                reload++
+            },
+            onDismiss = { picking = false },
+        )
     }
 }

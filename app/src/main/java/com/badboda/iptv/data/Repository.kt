@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.decodeFromString
@@ -58,21 +59,102 @@ class Repository(
         }
     }
 
-    suspend fun seriesInfo(source: Source, seriesId: String): SeriesInfo {
-        val key = "${source.id}|$seriesId"
+    val tmdb = TmdbApi(context, http, json)
+
+    /** Series page data: the provider's episodes, with TMDB filling in names, stories and pictures. */
+    suspend fun seriesInfo(source: Source, item: Item): SeriesInfo {
+        val key = "${source.id}|${item.id}"
         seriesCache[key]?.let { return it }
-        return xtream.seriesInfo(source, seriesId).also { seriesCache[key] = it }
+        val base = item.seriesId?.takeIf { source.type == SourceType.XTREAM }
+            ?.let { xtream.seriesInfo(source, it) }
+            ?: SeriesInfo(Details(), emptyList())
+        val merged = runCatching { withTmdbSeries(item, base) }.getOrDefault(base)
+        seriesCache[key] = merged
+        return merged
     }
 
-    suspend fun episodes(source: Source, seriesId: String): List<Episode> = seriesInfo(source, seriesId).episodes
-
-    /** Movie page info. Only Xtream has it; M3U movies get an empty Details. */
+    /** Movie page data: provider info (Xtream) combined with TMDB. */
     suspend fun movieDetails(source: Source, item: Item): Details {
-        if (source.type != SourceType.XTREAM || !item.id.startsWith("vod_")) return Details()
         val key = "${source.id}|${item.id}"
         movieCache[key]?.let { return it }
-        return xtream.movieDetails(source, item.id.removePrefix("vod_")).also { movieCache[key] = it }
+        val provider = if (source.type == SourceType.XTREAM && item.id.startsWith("vod_")) {
+            runCatching { xtream.movieDetails(source, item.id.removePrefix("vod_")) }.getOrDefault(Details())
+        } else {
+            Details()
+        }
+        val merged = runCatching {
+            val match = tmdb.takeIf { it.enabled }?.match(item.name, tv = false)
+            val online = match?.let { tmdb.movie(it.id) }
+            when {
+                online == null -> provider
+                match?.confident == true -> merge(online, provider)
+                else -> merge(provider, online)
+            }
+        }.getOrDefault(provider)
+        movieCache[key] = merged
+        return merged
     }
+
+    suspend fun tmdbSearch(query: String, tv: Boolean): List<TmdbApi.Candidate> =
+        runCatching { tmdb.search(query, tv) }.getOrDefault(emptyList())
+
+    /** The user picked the right TMDB title (or none); forget what was shown before. */
+    fun setTmdbMatch(item: Item, tv: Boolean, id: Int?) {
+        tmdb.setMatch(item.name, tv, id)
+        movieCache.keys.removeAll { it.endsWith("|${item.id}") }
+        seriesCache.keys.removeAll { it.endsWith("|${item.id}") }
+    }
+
+    private suspend fun withTmdbSeries(item: Item, base: SeriesInfo): SeriesInfo {
+        if (!tmdb.enabled) return base
+        val match = tmdb.match(item.name, tv = true) ?: return base
+        val online = tmdb.tv(match.id)
+        val details = when {
+            online == null -> base.details
+            match.confident -> merge(online, base.details)
+            else -> merge(base.details, online)
+        }
+        val seasons = base.episodes.map { it.season }.distinct()
+        val tmdbSeasons = coroutineScope {
+            seasons.map { s -> async { s to runCatching { tmdb.season(match.id, s) }.getOrDefault(emptyMap()) } }
+                .awaitAll().toMap()
+        }
+        val episodes = base.episodes.map { ep ->
+            val t = tmdbSeasons[ep.season]?.get(ep.number) ?: return@map ep
+            if (match.confident) {
+                ep.copy(
+                    title = t.name ?: ep.title,
+                    plot = t.plot ?: ep.plot,
+                    image = t.still ?: ep.image,
+                    duration = ep.duration ?: t.runtime,
+                    rating = t.rating ?: ep.rating,
+                )
+            } else {
+                ep.copy(
+                    plot = ep.plot ?: t.plot,
+                    image = ep.image ?: t.still,
+                    duration = ep.duration ?: t.runtime,
+                    rating = ep.rating ?: t.rating,
+                )
+            }
+        }
+        return SeriesInfo(details, episodes)
+    }
+
+    /** Field by field: [first] wins, [second] fills the gaps. */
+    private fun merge(first: Details, second: Details) = Details(
+        title = first.title ?: second.title,
+        plot = first.plot ?: second.plot,
+        cast = first.cast ?: second.cast,
+        director = first.director ?: second.director,
+        genre = first.genre ?: second.genre,
+        year = first.year ?: second.year,
+        duration = first.duration ?: second.duration,
+        rating = first.rating ?: second.rating,
+        poster = first.poster ?: second.poster,
+        backdrop = first.backdrop ?: second.backdrop,
+        trailer = first.trailer ?: second.trailer,
+    )
 
     private suspend fun fetchAndStore(source: Source): Library {
         val lib = fetch(source)

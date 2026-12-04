@@ -79,6 +79,8 @@ fun AppNavigation(vm: MainViewModel = viewModel()) {
                     nav.popBackStack()
                 },
                 onDelete = { vm.deleteSource(it) },
+                tmdbToken = vm.tmdbToken,
+                onSaveTmdbToken = { vm.saveTmdbToken(it) },
             )
         }
         composable(

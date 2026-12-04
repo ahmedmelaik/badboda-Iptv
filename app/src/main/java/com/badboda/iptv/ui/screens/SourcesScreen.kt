@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -50,6 +51,8 @@ fun SourcesScreen(
     onEdit: (Source) -> Unit,
     onSelect: (Source) -> Unit,
     onDelete: (Source) -> Unit,
+    tmdbToken: String = "",
+    onSaveTmdbToken: (String) -> Unit = {},
 ) {
     var toDelete by remember { mutableStateOf<Source?>(null) }
 
@@ -110,6 +113,9 @@ fun SourcesScreen(
                     }
                 }
             }
+            item {
+                TmdbSettings(tmdbToken, onSaveTmdbToken)
+            }
         }
     }
 
@@ -123,6 +129,50 @@ fun SourcesScreen(
             dismissButton = {
                 TextButton(onClick = { toDelete = null }) { Text(stringResource(R.string.cancel)) }
             },
+        )
+    }
+}
+
+/** Where the user pastes the TMDB "API Read Access Token" used for online movie / episode info. */
+@Composable
+private fun TmdbSettings(current: String, onSave: (String) -> Unit) {
+    var text by remember(current) { mutableStateOf(current) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp)
+            .background(MaterialTheme.colorScheme.surface, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+            .padding(16.dp),
+    ) {
+        Text(stringResource(R.string.tmdb_title), style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(if (current.isNotBlank()) R.string.tmdb_on else R.string.tmdb_off),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (current.isNotBlank()) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(10.dp))
+        androidx.compose.material3.OutlinedTextField(
+            value = text,
+            onValueChange = { text = it },
+            label = { Text(stringResource(R.string.tmdb_token)) },
+            singleLine = true,
+            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(10.dp))
+        Button(onClick = {
+            onSave(text)
+            android.widget.Toast.makeText(context, R.string.saved, android.widget.Toast.LENGTH_SHORT).show()
+        }) {
+            Text(stringResource(R.string.save))
+        }
+        Spacer(Modifier.height(12.dp))
+        Text(
+            stringResource(R.string.tmdb_credit),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

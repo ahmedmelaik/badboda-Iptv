@@ -75,4 +75,14 @@
     <string name="episodes">الحلقات</string>
     <string name="seasons_count_fmt">%1$d مواسم</string>
     <string name="episodes_count_fmt">%1$d حلقة</string>
+    <string name="tmdb_title">بيانات الأفلام والحلقات أونلاين (TMDB)</string>
+    <string name="tmdb_on">مفعّل: القصة والممثلين والصور جاية من TMDB.</string>
+    <string name="tmdb_off">مش مفعّل: الصق الـ API Read Access Token بتاع TMDB عشان يشتغل.</string>
+    <string name="tmdb_token">TMDB API Read Access Token</string>
+    <string name="saved">اتحفظ</string>
+    <string name="tmdb_credit">This product uses the TMDB API but is not endorsed or certified by TMDB.\nيستخدم هذا التطبيق واجهة TMDB، لكنه غير معتمد أو موثّق من TMDB.</string>
+    <string name="tmdb_wrong_movie">مش ده الفيلم؟ اختار الصح</string>
+    <string name="tmdb_wrong_series">مش ده المسلسل؟ اختار الصح</string>
+    <string name="tmdb_pick_title">اختار العنوان الصح</string>
+    <string name="tmdb_none">من غير بيانات أونلاين</string>
 </resources>

@@ -33,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -84,8 +85,10 @@ fun SeriesScreen(item: Item?, vm: MainViewModel, onBack: () -> Unit) {
     var info by remember(item.id) { mutableStateOf<SeriesInfo?>(null) }
     var error by remember(item.id) { mutableStateOf<String?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
+    var picking by remember { mutableStateOf(false) }
     LaunchedEffect(item.id, attempt) {
         error = null
+        info = null
         try {
             info = vm.seriesInfo(item)
         } catch (e: CancellationException) {
@@ -241,6 +244,30 @@ fun SeriesScreen(item: Item?, vm: MainViewModel, onBack: () -> Unit) {
                 }
             }
         }
+        if (vm.tmdbToken.isNotBlank()) {
+            item {
+                androidx.compose.foundation.layout.Column {
+                    TextButton(onClick = { picking = true }, modifier = Modifier.padding(horizontal = 8.dp)) {
+                        Text(stringResource(R.string.tmdb_wrong_series))
+                    }
+                    TmdbCredit()
+                }
+            }
+        }
+    }
+
+    if (picking) {
+        TmdbPickDialog(
+            initialQuery = item.name,
+            tv = true,
+            vm = vm,
+            onPick = { id ->
+                vm.setTmdbMatch(item, tv = true, id = id)
+                picking = false
+                attempt++
+            },
+            onDismiss = { picking = false },
+        )
     }
 }
 
