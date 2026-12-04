@@ -30,12 +30,12 @@ class XtreamApi(private val http: OkHttpClient, private val json: Json) {
             if (action != null) append("&action=").append(action)
             append(extra)
         }
-        val request = Request.Builder().url(url).apply {
-            if (s.userAgent.isNotBlank()) header("User-Agent", s.userAgent)
-        }.build()
+        val request = Request.Builder().url(url)
+            .header("User-Agent", s.userAgent.ifBlank { DEFAULT_USER_AGENT })
+            .build()
         http.newCall(request).execute().use { resp ->
-            if (resp.code == 401 || resp.code == 403) throw LoginFailedException()
-            if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
+            if (resp.code == 401) throw LoginFailedException()
+            if (!resp.isSuccessful) throw HttpStatusException(resp.code)
             val body = resp.body?.string().orEmpty().trim()
             if (body.isEmpty()) JsonNull else json.parseToJsonElement(body)
         }
@@ -148,30 +148,6 @@ class XtreamApi(private val http: OkHttpClient, private val json: Json) {
             }
         }.sortedWith(compareBy({ it.season }, { it.number }))
         return SeriesInfo(details, episodes)
-    }
-
-    /** Programme guide for one live channel: what's on now and the next [limit] - 1 shows. */
-    suspend fun shortEpg(s: Source, streamId: String, limit: Int): List<Programme> {
-        val root = get(s, "get_short_epg", "&stream_id=${enc(streamId)}&limit=$limit").obj() ?: return emptyList()
-        return root["epg_listings"].arr().orEmpty().mapNotNull { it.obj() }.mapNotNull { o ->
-            val start = o.str("start_timestamp")?.toLongOrNull() ?: return@mapNotNull null
-            val end = (o.str("stop_timestamp") ?: o.str("end_timestamp"))?.toLongOrNull() ?: return@mapNotNull null
-            Programme(
-                title = base64(o.str("title")) ?: "",
-                description = base64(o.str("description")),
-                start = start * 1000,
-                end = end * 1000,
-            )
-        }.sortedBy { it.start }
-    }
-
-    /** Xtream sends guide text base64-encoded; fall back to the raw text if it isn't. */
-    private fun base64(v: String?): String? {
-        if (v.isNullOrBlank()) return null
-        val decoded = runCatching {
-            String(android.util.Base64.decode(v, android.util.Base64.DEFAULT), Charsets.UTF_8)
-        }.getOrNull()
-        return (decoded ?: v).trim().takeIf { it.isNotEmpty() }
     }
 
     private fun JsonObject.toDetails(): Details {

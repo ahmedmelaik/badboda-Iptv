@@ -42,7 +42,7 @@ object Downloads {
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setAllowedOverMetered(true)
             .setAllowedOverRoaming(true)
-        if (userAgent.isNotBlank()) request.addRequestHeader("User-Agent", userAgent)
+        request.addRequestHeader("User-Agent", userAgent.ifBlank { DEFAULT_USER_AGENT })
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Badboda IPTV/$fileName")
         } else {

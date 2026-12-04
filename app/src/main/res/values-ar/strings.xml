@@ -117,10 +117,6 @@
     <string name="skip_intro">تخطي المقدمة</string>
     <string name="next_episode_in_fmt">الحلقة الجاية خلال %1$d ثانية</string>
     <string name="play_now">شغّل دلوقتي</string>
-    <string name="epg_now_fmt">الآن: %1$s</string>
-    <string name="epg_next_fmt">بعده %1$s · %2$s</string>
-    <string name="epg_schedule">دليل البرامج</string>
-    <string name="epg_none">مفيش دليل برامج للقناة دي.</string>
     <string name="downloads">التحميلات</string>
     <string name="downloads_summary_fmt">%1$d عنصر · %2$s</string>
     <string name="downloads_empty">مفيش تحميلات لسه</string>
@@ -131,4 +127,13 @@
     <string name="works_in_library">أعماله الموجودة عندك</string>
     <string name="works_in_library_fmt">أعماله الموجودة عندك (%1$d)</string>
     <string name="works_none">مفيش أفلام أو مسلسلات ليه في اشتراكك.</string>
+    <string name="err_blocked_fmt">السيرفر رفض الطلب (كود %1$d). غالبًا الاشتراك محظور مؤقتًا، أو منتهي، أو شغّال على أقصى عدد أجهزة. استنى شوية أو كلّم مزود الخدمة.</string>
+    <string name="err_forbidden_fmt">السيرفر منع الدخول (كود %1$d). راجع الاشتراك مع مزود الخدمة.</string>
+    <string name="err_not_found">عنوان السيرفر شكله غلط. راجع رابط السيرفر.</string>
+    <string name="err_server_fmt">السيرفر فيه مشكلة دلوقتي (كود %1$d). جرّب بعدين.</string>
+    <string name="err_http_fmt">السيرفر رد بخطأ (كود %1$d).</string>
+    <string name="err_no_host">مش لاقي السيرفر. راجع الرابط والنت.</string>
+    <string name="err_timeout">السيرفر مش بيرد. جرّب كمان شوية.</string>
+    <string name="err_connect">مش قادر يتصل بالسيرفر. راجع الرابط ورقم البورت.</string>
+    <string name="err_ssl">الاتصال الآمن فشل. جرّب http:// بدل https://.</string>
 </resources>

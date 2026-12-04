@@ -211,7 +211,7 @@ fun AddSourceScreen(
                     onSave(source) { e ->
                         busy = false
                         if (e == null) onBack()
-                        else error = if (e is LoginFailedException) loginFailed else (e.message ?: e.javaClass.simpleName)
+                        else error = com.badboda.iptv.ui.describeError(context, e)
                     }
                 },
                 modifier = Modifier.fillMaxWidth().height(52.dp),

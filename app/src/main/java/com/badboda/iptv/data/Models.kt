@@ -90,9 +90,15 @@ data class TitleRef(val title: String, val original: String?, val tv: Boolean)
 
 data class SeriesInfo(val details: Details, val episodes: List<Episode>)
 
-/** One TV programme from the guide (times in ms). */
-data class Programme(val title: String, val description: String?, val start: Long, val end: Long)
-
 class LoginFailedException : Exception("Login failed")
+
+/** The server answered with an error status (some IPTV panels use their own codes, e.g. 469). */
+class HttpStatusException(val code: Int) : java.io.IOException("HTTP $code")
+
+/**
+ * Sent when the playlist has no User-Agent of its own. Many panels refuse the HTTP library's
+ * default name, so identify as a well-known player instead.
+ */
+const val DEFAULT_USER_AGENT = "VLC/3.0.20 LibVLC/3.0.20"
 
 fun favKey(sourceId: String, item: Item): String = "$sourceId|${item.id}"

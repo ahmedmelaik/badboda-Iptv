@@ -503,9 +503,7 @@ internal fun GlowCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (live) {
-                    NowNext(item)
-                } else if (item.group.isNotBlank()) {
+                if (item.group.isNotBlank()) {
                     Text(
                         item.group,
                         style = MaterialTheme.typography.labelSmall,

@@ -119,10 +119,6 @@
     <string name="skip_intro">Skip intro</string>
     <string name="next_episode_in_fmt">Next episode in %1$d s</string>
     <string name="play_now">Play now</string>
-    <string name="epg_now_fmt">Now: %1$s</string>
-    <string name="epg_next_fmt">Next %1$s · %2$s</string>
-    <string name="epg_schedule">TV guide</string>
-    <string name="epg_none">No guide for this channel.</string>
     <string name="downloads">Downloads</string>
     <string name="downloads_summary_fmt">%1$d items · %2$s</string>
     <string name="downloads_empty">No downloads yet</string>
@@ -133,4 +129,13 @@
     <string name="works_in_library">Their titles in your subscription</string>
     <string name="works_in_library_fmt">Their titles in your subscription (%1$d)</string>
     <string name="works_none">None of their movies or series are in your subscription.</string>
+    <string name="err_blocked_fmt">The server refused the request (code %1$d). Your subscription may be temporarily blocked, expired, or already in use on its maximum number of devices. Wait a while or contact your provider.</string>
+    <string name="err_forbidden_fmt">The server denied access (code %1$d). Check the subscription with your provider.</string>
+    <string name="err_not_found">The server address looks wrong (not found). Check the server URL.</string>
+    <string name="err_server_fmt">The server has a problem right now (code %1$d). Try again later.</string>
+    <string name="err_http_fmt">The server answered with an error (code %1$d).</string>
+    <string name="err_no_host">Can\'t find the server. Check the URL and your internet connection.</string>
+    <string name="err_timeout">The server isn\'t answering. Try again in a moment.</string>
+    <string name="err_connect">Can\'t connect to the server. Check the URL and port.</string>
+    <string name="err_ssl">Secure connection failed. Try http:// instead of https://.</string>
 </resources>

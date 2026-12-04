@@ -20,7 +20,6 @@ import com.badboda.iptv.data.TitleCleaner
 import com.badboda.iptv.data.TitleRef
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.badboda.iptv.data.Programme
 import com.badboda.iptv.data.Source
 import com.badboda.iptv.data.SourceType
 import com.badboda.iptv.data.favKey
@@ -94,7 +93,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(loading = false, error = e.message ?: e.javaClass.simpleName) }
+                _state.update { it.copy(loading = false, error = describeError(getApplication(), e)) }
             }
         }
     }
@@ -183,11 +182,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun seriesInfo(item: Item): SeriesInfo {
         val source = _state.value.active ?: return SeriesInfo(Details(), emptyList())
         return repo.seriesInfo(source, item)
-    }
-
-    suspend fun epg(item: Item, limit: Int): List<Programme> {
-        val source = _state.value.active ?: return emptyList()
-        return repo.epg(source, item, limit)
     }
 
     // --- TMDB (online movie / series info) ---

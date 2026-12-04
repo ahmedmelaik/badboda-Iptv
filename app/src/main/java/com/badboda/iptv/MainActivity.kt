@@ -32,7 +32,6 @@ import com.badboda.iptv.data.Person
 import android.net.Uri
 import androidx.compose.runtime.remember
 import com.badboda.iptv.ui.screens.DownloadsScreen
-import com.badboda.iptv.ui.screens.LocalEpgLoader
 import androidx.compose.runtime.CompositionLocalProvider
 import com.badboda.iptv.ui.screens.MovieScreen
 import com.badboda.iptv.ui.screens.SeriesScreen
@@ -100,7 +99,6 @@ fun AppNavigation(vm: MainViewModel = viewModel()) {
         modifier = Modifier.fillMaxSize().appBackground(),
     ) {
         composable("home") {
-            CompositionLocalProvider(LocalEpgLoader provides { item, limit -> vm.epg(item, limit) }) {
             HomeScreen(
                 state = state,
                 vm = vm,
@@ -110,7 +108,6 @@ fun AppNavigation(vm: MainViewModel = viewModel()) {
                 onOpenMovie = openItem,
                 onOpenDownloads = { nav.navigate("downloads") },
             )
-            }
         }
         composable("downloads") {
             DownloadsScreen(onBack = { nav.popBackStack() })

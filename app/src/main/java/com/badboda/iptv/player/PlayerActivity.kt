@@ -509,7 +509,7 @@ class PlayerActivity : ComponentActivity() {
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(15_000)
             .setReadTimeoutMs(30_000)
-        if (q.userAgent.isNotBlank()) httpFactory.setUserAgent(q.userAgent)
+        httpFactory.setUserAgent(q.userAgent.ifBlank { com.badboda.iptv.data.DEFAULT_USER_AGENT })
 
         // EXTENSION_RENDERER_MODE_ON: the phone's own decoders first, then the bundled FFmpeg
         // audio decoder for AC3 / E-AC3 / DTS that many phones can't play.

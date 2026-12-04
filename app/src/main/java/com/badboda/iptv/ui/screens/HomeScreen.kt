@@ -583,8 +583,6 @@ private fun ChannelRow(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
-    var schedule by remember { mutableStateOf(false) }
-    val hasGuide = LocalEpgLoader.current != null && item.id.startsWith("live_")
     FocusCard(
         onClick = onClick,
         onLongClick = onLongClick,
@@ -628,7 +626,6 @@ private fun ChannelRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                NowNext(item)
             }
             if (favorite) {
                 Icon(
@@ -638,18 +635,8 @@ private fun ChannelRow(
                     modifier = Modifier.size(18.dp),
                 )
             }
-            if (hasGuide) {
-                IconButton(onClick = { schedule = true }) {
-                    Icon(
-                        Icons.Filled.DateRange,
-                        contentDescription = stringResource(R.string.epg_schedule),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
         }
     }
-    if (schedule) ScheduleDialog(item) { schedule = false }
 }
 
 @Composable
