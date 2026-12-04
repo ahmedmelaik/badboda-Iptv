@@ -21,9 +21,12 @@ android {
         applicationId = "com.badboda.iptv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 13
-        versionName = "1.8.3"
+        versionCode = 14
+        versionName = "1.9.0"
         buildConfigField("String", "TMDB_TOKEN", "\"$tmdbToken\"")
+        // In-app updates come from this repo's GitHub Releases (sideloaded builds only).
+        buildConfigField("String", "UPDATE_REPO", "\"ahmedmelaik/badboda-Iptv\"")
+        buildConfigField("boolean", "SELF_UPDATE", "false")
     }
 
     signingConfigs {
@@ -46,6 +49,7 @@ android {
         }
         debug {
             applicationIdSuffix = ".debug"
+            buildConfigField("boolean", "SELF_UPDATE", "true")
         }
     }
 
@@ -93,4 +97,7 @@ dependencies {
     implementation(libs.play.services.cast)
     implementation(libs.androidx.mediarouter)
     implementation(libs.androidx.appcompat)
+
+    // Android TV home screen "Play Next" row
+    implementation(libs.androidx.tvprovider)
 }

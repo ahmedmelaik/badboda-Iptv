@@ -56,10 +56,81 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var selectedMovie by mutableStateOf<Item?>(null)
         private set
 
+    // --- In-app updates (sideloaded build) ---
+
+    data class UpdateUi(
+        val release: com.badboda.iptv.data.Updater.Release? = null,
+        val downloadId: Long? = null,
+        val progress: Float? = null,
+        val checking: Boolean = false,
+        val message: String? = null,
+        val needsPermission: Boolean = false,
+    )
+
+    private val updater = (app as BadbodaApp).updater
+    val updatesEnabled: Boolean get() = updater.enabled
+    var update by mutableStateOf(UpdateUi())
+        private set
+
+    fun checkForUpdate(manual: Boolean) {
+        viewModelScope.launch {
+            update = update.copy(checking = true, message = null)
+            try {
+                val r = updater.check()
+                update = when {
+                    r == null -> update.copy(
+                        checking = false,
+                        message = if (manual) getApplication<Application>().getString(com.badboda.iptv.R.string.update_none) else null,
+                    )
+                    !manual && updater.skipped(r.versionCode) -> update.copy(checking = false)
+                    else -> update.copy(checking = false, release = r)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                update = update.copy(checking = false, message = if (manual) describeError(getApplication(), e) else null)
+            }
+        }
+    }
+
+    fun skipUpdate() {
+        update.release?.let { updater.skip(it.versionCode) }
+        update = UpdateUi()
+    }
+
+    fun dismissUpdate() {
+        update = UpdateUi(message = update.message)
+    }
+
+    /** Downloads the new APK, then opens Android's installer. */
+    fun startUpdate() {
+        val r = update.release ?: return
+        val id = updater.startDownload(r)
+        update = update.copy(downloadId = id, progress = 0f)
+        viewModelScope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(700)
+                val p = withContext(Dispatchers.IO) { updater.progress(id) }
+                update = update.copy(progress = p)
+                if (p == 1f) {
+                    update = update.copy(needsPermission = !updater.install(id))
+                    break
+                }
+                if (p == -1f) break
+            }
+        }
+    }
+
+    fun installDownloadedUpdate() {
+        val id = update.downloadId ?: return
+        update = update.copy(needsPermission = !updater.install(id))
+    }
+
     private var loadedFor: String? = null
     private var loadJob: Job? = null
 
     init {
+        if (updater.dueForCheck()) checkForUpdate(manual = false)
         viewModelScope.launch {
             combine(store.sources, store.activeId, store.favorites) { s, id, f -> Triple(s, id, f) }
                 .collect { (sources, id, favs) ->

@@ -27,4 +27,5 @@ class BadbodaApp : Application() {
 
     val store: SourceStore by lazy { SourceStore(this, json) }
     val repo: Repository by lazy { Repository(this, http, json) }
+    val updater: com.badboda.iptv.data.Updater by lazy { com.badboda.iptv.data.Updater(this, http, json) }
 }

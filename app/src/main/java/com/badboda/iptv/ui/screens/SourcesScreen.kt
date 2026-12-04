@@ -55,6 +55,10 @@ fun SourcesScreen(
     onDelete: (Source) -> Unit,
     tmdbToken: String = "",
     onSaveTmdbToken: (String) -> Unit = {},
+    updatesEnabled: Boolean = false,
+    updateChecking: Boolean = false,
+    updateMessage: String? = null,
+    onCheckUpdates: () -> Unit = {},
 ) {
     var toDelete by remember { mutableStateOf<Source?>(null) }
 
@@ -118,6 +122,9 @@ fun SourcesScreen(
             item {
                 TmdbSettings(tmdbToken, onSaveTmdbToken)
             }
+            item {
+                UpdatesCard(updatesEnabled, updateChecking, updateMessage, onCheckUpdates)
+            }
         }
     }
 
@@ -176,5 +183,35 @@ private fun TmdbSettings(current: String, onSave: (String) -> Unit) {
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+/** App version + "Check for updates" (sideloaded build). */
+@Composable
+private fun UpdatesCard(enabled: Boolean, checking: Boolean, message: String?, onCheck: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp)
+            .softCard(androidx.compose.foundation.shape.RoundedCornerShape(18.dp), 18.dp)
+            .padding(16.dp),
+    ) {
+        Text(stringResource(R.string.updates_title), style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(R.string.version_fmt, com.badboda.iptv.BuildConfig.VERSION_NAME),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (enabled) {
+            Spacer(Modifier.height(10.dp))
+            Button(onClick = onCheck, enabled = !checking) {
+                Text(stringResource(if (checking) R.string.checking else R.string.update_check))
+            }
+            if (message != null) {
+                Spacer(Modifier.height(6.dp))
+                Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+            }
+        }
     }
 }

@@ -21,6 +21,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.badboda.iptv.ui.MainViewModel
+import com.badboda.iptv.ui.UpdateDialog
 import com.badboda.iptv.ui.DemoLaunch
 import com.badboda.iptv.ui.screens.Tab
 import androidx.compose.runtime.LaunchedEffect
@@ -56,6 +57,31 @@ class MainActivity : ComponentActivity() {
                 AppNavigation()
             }
         }
+        handlePlayLink(intent)
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        handlePlayLink(intent)
+    }
+
+    /** badboda://play?url=…&title=… — from the TV home screen's "Play Next" row. */
+    private fun handlePlayLink(intent: android.content.Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme != "badboda" || data.host != "play") return
+        val url = data.getQueryParameter("url") ?: return
+        val title = data.getQueryParameter("title").orEmpty()
+        val image = data.getQueryParameter("image")
+        com.badboda.iptv.player.PlayerActivity.start(
+            context = this,
+            items = listOf(
+                com.badboda.iptv.player.PlayItem(title, url, image, com.badboda.iptv.data.Downloads.localUri(this, url)),
+            ),
+            index = 0,
+            isLive = false,
+            userAgent = "",
+        )
+        setIntent(android.content.Intent(this, MainActivity::class.java))
     }
 }
 
@@ -86,12 +112,17 @@ fun AppNavigation(vm: MainViewModel = viewModel()) {
         val lib = state.library ?: return@LaunchedEffect
         when (DemoLaunch.screen) {
             "movie" -> lib.movies.firstOrNull()?.let(openItem)
-            "series" -> lib.series.firstOrNull()?.let(openItem)
+            "series" -> lib.series.firstOrNull()?.let { s ->
+                vm.openSeries(s)
+                nav.navigate("series/${Uri.encode(s.id)}")
+            }
             "downloads" -> nav.navigate("downloads")
             "sources" -> nav.navigate("sources")
         }
         DemoLaunch.screen = null
     }
+
+    UpdateDialog(vm)
 
     NavHost(
         navController = nav,
@@ -125,6 +156,10 @@ fun AppNavigation(vm: MainViewModel = viewModel()) {
                 onDelete = { vm.deleteSource(it) },
                 tmdbToken = vm.tmdbToken,
                 onSaveTmdbToken = { vm.saveTmdbToken(it) },
+                updatesEnabled = vm.updatesEnabled,
+                updateChecking = vm.update.checking,
+                updateMessage = vm.update.message,
+                onCheckUpdates = { vm.checkForUpdate(manual = true) },
             )
         }
         composable(

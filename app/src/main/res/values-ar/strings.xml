@@ -136,4 +136,17 @@
     <string name="err_timeout">السيرفر مش بيرد. جرّب كمان شوية.</string>
     <string name="err_connect">مش قادر يتصل بالسيرفر. راجع الرابط ورقم البورت.</string>
     <string name="err_ssl">الاتصال الآمن فشل. جرّب http:// بدل https://.</string>
+    <string name="press_ok">اضغط OK</string>
+    <string name="remote_next_hint">OK: شغّل دلوقتي · رجوع: إلغاء</string>
+    <string name="update_title_fmt">نسخة جديدة: %1$s</string>
+    <string name="update_now">تحديث</string>
+    <string name="update_install">تثبيت</string>
+    <string name="update_installing">بيفتح شاشة التثبيت…</string>
+    <string name="update_allow_install">اسمح لـ Badboda بـ \"تثبيت تطبيقات غير معروفة\" في الصفحة اللي اتفتحت، وارجع دوس تثبيت.</string>
+    <string name="update_skip">تخطي النسخة دي</string>
+    <string name="later">بعدين</string>
+    <string name="update_none">عندك آخر نسخة.</string>
+    <string name="updates_title">التحديثات</string>
+    <string name="version_fmt">النسخة %1$s</string>
+    <string name="update_check">شيك على التحديثات</string>
 </resources>

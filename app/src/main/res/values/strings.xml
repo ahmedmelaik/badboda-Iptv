@@ -138,4 +138,17 @@
     <string name="err_timeout">The server isn\'t answering. Try again in a moment.</string>
     <string name="err_connect">Can\'t connect to the server. Check the URL and port.</string>
     <string name="err_ssl">Secure connection failed. Try http:// instead of https://.</string>
+    <string name="press_ok">press OK</string>
+    <string name="remote_next_hint">OK: play now · Back: cancel</string>
+    <string name="update_title_fmt">New version: %1$s</string>
+    <string name="update_now">Update</string>
+    <string name="update_install">Install</string>
+    <string name="update_installing">Opening the installer…</string>
+    <string name="update_allow_install">Allow \"Install unknown apps\" for Badboda in the page that opened, then come back and tap Install.</string>
+    <string name="update_skip">Skip this version</string>
+    <string name="later">Later</string>
+    <string name="update_none">You have the latest version.</string>
+    <string name="updates_title">Updates</string>
+    <string name="version_fmt">Version %1$s</string>
+    <string name="update_check">Check for updates</string>
 </resources>

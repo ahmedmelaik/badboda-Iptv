@@ -26,6 +26,10 @@ shot MOVIES none tv-4-movies 12
 shot SERIES none tv-5-series 12
 shot FAVORITES none tv-6-favorites 12
 shot HOME movie tv-7-movie-page 14
+shot HOME series tv-9-series-page 14
+adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 1; adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 1
+adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 2
+adb exec-out screencap -p > shots/tv-10-series-episodes.png
 shot HOME downloads tv-8-downloads 10
 rm -f shots/warmup.png
 ls -la shots

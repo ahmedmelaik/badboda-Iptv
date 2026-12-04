@@ -160,6 +160,21 @@ class PlayerActivity : ComponentActivity() {
 
     private val isEpisodeQueue get() = !PlaybackQueue.isLive && PlaybackQueue.items.size > 1
 
+    private fun skipIntroVisible(): Boolean =
+        isEpisodeQueue && position.longValue in 10_000L..150_000L && introSkippedFor.intValue != currentIndex.intValue
+
+    private fun countdownVisible(): Boolean {
+        val dur = duration.longValue
+        val remaining = dur - position.longValue
+        return isEpisodeQueue && player?.hasNextMediaItem() == true && dur > 60_000 &&
+            remaining in 1L..NEXT_COUNTDOWN_MS && countdownCancelledFor.intValue != currentIndex.intValue
+    }
+
+    private fun skipIntro() {
+        introSkippedFor.intValue = currentIndex.intValue
+        seekBy(INTRO_SKIP_MS, withHud = false)
+    }
+
     private val listener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             retries = 0
@@ -377,8 +392,7 @@ class PlayerActivity : ComponentActivity() {
 
     @Composable
     private fun androidx.compose.foundation.layout.BoxScope.SkipIntroButton() {
-        val pos = position.longValue
-        val show = isEpisodeQueue && pos in 10_000L..150_000L && introSkippedFor.intValue != currentIndex.intValue
+        val show = skipIntroVisible()
         AnimatedVisibility(
             visible = show,
             enter = fadeIn(),
@@ -386,25 +400,21 @@ class PlayerActivity : ComponentActivity() {
             modifier = Modifier.align(Alignment.BottomEnd).padding(end = 24.dp, bottom = 96.dp),
         ) {
             OutlinedButton(
-                onClick = {
-                    introSkippedFor.intValue = currentIndex.intValue
-                    seekBy(INTRO_SKIP_MS, withHud = false)
-                },
+                onClick = { skipIntro() },
                 modifier = Modifier.background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(50)),
             ) {
-                Text(getString(R.string.skip_intro), color = Color.White)
+                Text(
+                    getString(R.string.skip_intro) + if (isTvDevice) "  ·  " + getString(R.string.press_ok) else "",
+                    color = Color.White,
+                )
             }
         }
     }
 
     @Composable
     private fun androidx.compose.foundation.layout.BoxScope.NextEpisodeCountdown() {
-        val dur = duration.longValue
-        val remaining = dur - position.longValue
-        val p = player
-        val hasNext = p?.hasNextMediaItem() == true
-        val show = isEpisodeQueue && hasNext && dur > 60_000 && remaining in 1L..NEXT_COUNTDOWN_MS &&
-            countdownCancelledFor.intValue != currentIndex.intValue
+        val remaining = duration.longValue - position.longValue
+        val show = countdownVisible()
         AnimatedVisibility(
             visible = show,
             enter = fadeIn(),
@@ -431,6 +441,13 @@ class PlayerActivity : ComponentActivity() {
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.size(10.dp))
+                if (isTvDevice) {
+                    Text(
+                        getString(R.string.remote_next_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.7f),
+                    )
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { player?.seekToNextMediaItem() }) { Text(getString(R.string.play_now)) }
                     OutlinedButton(onClick = { countdownCancelledFor.intValue = currentIndex.intValue }) {
@@ -578,8 +595,18 @@ class PlayerActivity : ComponentActivity() {
                 image = meta?.artworkUri?.toString(),
                 duration = dur,
             )
+            WatchNext.update(
+                context = this,
+                url = url,
+                title = meta?.title?.toString().orEmpty(),
+                image = meta?.artworkUri?.toString(),
+                position = pos,
+                duration = dur,
+                episode = isEpisodeQueue,
+            )
         } else {
             ResumeStore.remove(this, url)
+            WatchNext.remove(this, url)
         }
     }
 
@@ -727,6 +754,26 @@ class PlayerActivity : ComponentActivity() {
             return super.dispatchKeyEvent(event)
         }
         val p = player
+        val controllerHidden = playerView?.isControllerFullyVisible != true
+        val okKey = event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER ||
+            event.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
+        if (event.action == KeyEvent.ACTION_DOWN && controllerHidden && p != null) {
+            if (okKey && countdownVisible()) {
+                p.seekToNextMediaItem()
+                swallowKeyUp = event.keyCode
+                return true
+            }
+            if (okKey && skipIntroVisible()) {
+                skipIntro()
+                swallowKeyUp = event.keyCode
+                return true
+            }
+            if (event.keyCode == KeyEvent.KEYCODE_BACK && countdownVisible()) {
+                countdownCancelledFor.intValue = currentIndex.intValue
+                swallowKeyUp = event.keyCode
+                return true
+            }
+        }
         if (event.action == KeyEvent.ACTION_UP && event.keyCode == swallowKeyUp) {
             swallowKeyUp = -1
             return true

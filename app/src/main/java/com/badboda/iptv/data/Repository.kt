@@ -67,7 +67,7 @@ class Repository(
         seriesCache[key]?.let { return it }
         val base = item.seriesId?.takeIf { source.type == SourceType.XTREAM }
             ?.let { xtream.seriesInfo(source, it) }
-            ?: SeriesInfo(Details(), emptyList())
+            ?: if (source.url.startsWith("asset://")) demoSeries(item) else SeriesInfo(Details(), emptyList())
         val merged = runCatching { withTmdbSeries(item, base) }.getOrDefault(base)
         seriesCache[key] = merged
         return merged
@@ -149,6 +149,42 @@ class Repository(
             }
         }
         return SeriesInfo(details, episodes)
+    }
+
+    /** Debug demo playlist only: made-up seasons and episodes so the series page can be shown. */
+    private fun demoSeries(item: Item): SeriesInfo {
+        val plots = listOf(
+            "A quiet morning turns into a race against time when an old map shows up at the door.",
+            "Old friends meet again, and not everyone is happy about it.",
+            "The storm cuts the town off. Someone inside is not who they seem.",
+            "A choice made years ago finally comes back to collect its price.",
+            "The truth about the lighthouse keeper comes out, one letter at a time.",
+            "Everything changes at the harbour festival.",
+        )
+        val episodes = (1..2).flatMap { season ->
+            (1..6).map { n ->
+                Episode(
+                    id = "${item.id}_s${season}e$n",
+                    title = "Chapter ${(season - 1) * 6 + n}",
+                    season = season,
+                    number = n,
+                    url = "${item.url}?s=$season&e=$n",
+                    image = item.logo,
+                    plot = plots[(n - 1) % plots.size],
+                    duration = "${40 + n}m",
+                    rating = "8.${n}",
+                )
+            }
+        }
+        return SeriesInfo(
+            Details(
+                plot = "A made-up series for screenshots: ${item.name} follows a small coastal town through two seasons.",
+                genre = item.group,
+                year = "2026",
+                rating = "8.4",
+            ),
+            episodes,
+        )
     }
 
     /** Field by field: [first] wins, [second] fills the gaps. */
