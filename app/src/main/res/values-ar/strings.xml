@@ -57,4 +57,12 @@
     <string name="home">الرئيسية</string>
     <string name="resume">كمّل المشاهدة</string>
     <string name="recently_added">اتضاف حديثًا</string>
+    <string name="category">القسم</string>
+    <string name="all_categories">كل الأقسام</string>
+    <string name="choose_category">اختار قسم</string>
+    <string name="search_categories">ابحث في الأقسام…</string>
+    <string name="source_order">ترتيب المصدر</string>
+    <string name="search_in_fmt">ابحث في %1$s…</string>
+    <string name="in_catalogue_fmt">%1$,d عنصر</string>
+    <string name="shown_of_fmt">%1$,d من %2$,d</string>
 </resources>

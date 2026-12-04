@@ -114,6 +114,8 @@ fun HomeScreen(
     var category by rememberSaveable(tab) { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var searching by rememberSaveable { mutableStateOf(false) }
+    var sectionQuery by rememberSaveable(tab) { mutableStateOf("") }
+    var pickCategory by rememberSaveable { mutableStateOf(false) }
 
     val lib = state.library
     val tabItems: List<Item> = remember(lib, tab, state.favorites) {
@@ -130,10 +132,10 @@ fun HomeScreen(
     val categories = remember(tabItems, tab) {
         if (tab == Tab.FAVORITES || tab == Tab.HOME) emptyList() else tabItems.asSequence().map { it.group }.distinct().toList()
     }
-    val visible = remember(tabItems, category, query) {
-        val q = query.trim()
+    val visible = remember(tabItems, category, query, sectionQuery, phone) {
+        val q = if (phone) sectionQuery.trim() else query.trim()
         tabItems.filter { item ->
-            val inCategory = q.isNotEmpty() || category == null || item.group == category
+            val inCategory = (!phone && q.isNotEmpty()) || category == null || item.group == category
             inCategory && (q.isEmpty() || item.name.contains(q, ignoreCase = true))
         }
     }
@@ -183,7 +185,7 @@ fun HomeScreen(
     ) {
         TopBar(
             sourceName = state.active?.name.orEmpty(),
-            searching = searching,
+            searching = searching && !phone,
             query = query,
             onQuery = { query = it },
             onSearch = { searching = true },
@@ -239,14 +241,48 @@ fun HomeScreen(
                     }
                 } else {
                     Column(Modifier.fillMaxSize()) {
-                        if (showCategories) CategoryChips(categories, category) { category = it }
+                        if (phone && tab != Tab.HOME) {
+                            SectionHeader(
+                                title = stringResource(tab.label),
+                                total = tabItems.size,
+                                category = category,
+                                showCategory = categories.size > 1,
+                                onPickCategory = { pickCategory = true },
+                                query = sectionQuery,
+                                onQuery = { sectionQuery = it },
+                                shown = visible.size,
+                            )
+                        } else if (showCategories) {
+                            CategoryChips(categories, category) { category = it }
+                        }
                         ContentArea(visible, tab, wide, state, play, toggleFav, Modifier.weight(1f), bottomInset)
                     }
                 }
             }
         }
     }
-    if (phone) {
+    if (pickCategory) {
+        CategoryPickerDialog(
+            categories = categories,
+            counts = remember(tabItems) { tabItems.groupingBy { it.group }.eachCount() },
+            total = tabItems.size,
+            selected = category,
+            onSelect = { category = it; pickCategory = false },
+            onDismiss = { pickCategory = false },
+        )
+    }
+    if (phone && searching) {
+        GlobalSearchOverlay(
+            lib = lib,
+            query = query,
+            onQuery = { query = it },
+            onClose = { query = ""; searching = false },
+            state = state,
+            onPlay = play,
+            onLongPress = toggleFav,
+        )
+    }
+    if (phone && !searching) {
         BottomBar(
             tab = tab,
             onTab = { tab = it; query = ""; searching = false },
@@ -408,7 +444,7 @@ private fun CategoryChips(categories: List<String>, selected: String?, onSelect:
 }
 
 @Composable
-private fun ContentArea(
+internal fun ContentArea(
     items: List<Item>,
     tab: Tab,
     wide: Boolean,

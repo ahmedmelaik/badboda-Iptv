@@ -59,4 +59,12 @@
     <string name="home">Home</string>
     <string name="resume">Resume</string>
     <string name="recently_added">Recently added</string>
+    <string name="category">Category</string>
+    <string name="all_categories">All categories</string>
+    <string name="choose_category">Choose a category</string>
+    <string name="search_categories">Search categories…</string>
+    <string name="source_order">Source order</string>
+    <string name="search_in_fmt">Search %1$s…</string>
+    <string name="in_catalogue_fmt">%1$,d in catalogue</string>
+    <string name="shown_of_fmt">%1$,d of %2$,d</string>
 </resources>
