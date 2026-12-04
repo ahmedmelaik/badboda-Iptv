@@ -24,25 +24,40 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # One fixed signing key (GitHub secrets) for every build, so updates install over the
+      # previous version. Without the secrets the build still works, signed with a throwaway key.
+      - name: Prepare signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/signing.jks"
+            {
+              echo "BADBODA_KEYSTORE=$RUNNER_TEMP/signing.jks"
+              echo "BADBODA_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "BADBODA_KEY_ALIAS=${KEY_ALIAS:-badboda}"
+              echo "BADBODA_KEY_PASSWORD=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+            } >> "$GITHUB_ENV"
+            echo "Signing with the fixed key."
+          else
+            echo "::warning::KEYSTORE_BASE64 secret not set: APKs get a throwaway key and won't update over each other."
+          fi
+
       - name: Build debug APK (install on phone / TV for testing)
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Build release AAB for Google Play (signed when secrets are set)
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          BADBODA_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          BADBODA_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          BADBODA_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
-            export BADBODA_KEYSTORE="$RUNNER_TEMP/upload.jks"
-          fi
-          ./gradlew bundleRelease
+      - name: Build release AAB for Google Play
+        run: ./gradlew bundleRelease
 
+      # Only builds signed with the fixed key are published: the app offers releases as
+      # updates, and a differently signed APK can't install over it.
       - name: Publish APK as a GitHub Release (easy download on phone / TV)
+        if: env.BADBODA_KEYSTORE != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

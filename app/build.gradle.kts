@@ -49,6 +49,8 @@ android {
         }
         debug {
             applicationIdSuffix = ".debug"
+            // Same key for every build, so a new APK installs over the old one (in-app updates).
+            if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
             buildConfigField("boolean", "SELF_UPDATE", "true")
         }
     }
