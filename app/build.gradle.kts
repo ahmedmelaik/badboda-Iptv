@@ -21,8 +21,8 @@ android {
         applicationId = "com.badboda.iptv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 16
-        versionName = "1.9.2"
+        versionCode = 17
+        versionName = "1.9.3"
         buildConfigField("String", "TMDB_TOKEN", "\"$tmdbToken\"")
         // In-app updates come from this repo's GitHub Releases (sideloaded builds only).
         buildConfigField("String", "UPDATE_REPO", "\"ahmedmelaik/badboda-Iptv\"")
