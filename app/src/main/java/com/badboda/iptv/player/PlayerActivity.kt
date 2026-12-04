@@ -49,17 +49,21 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-data class PlayItem(val title: String, val url: String, val image: String? = null) {
+/**
+ * [url] is the stream address and the key for the saved position; [localUri] is set when the
+ * item was downloaded, so it plays from the device instead.
+ */
+data class PlayItem(val title: String, val url: String, val image: String? = null, val localUri: String? = null) {
     fun toMediaItem(): MediaItem = MediaItem.Builder()
         .setMediaId(url)
-        .setUri(url)
+        .setUri(localUri ?: url)
         .setMediaMetadata(
             MediaMetadata.Builder()
                 .setTitle(title)
                 .apply { if (!image.isNullOrBlank()) setArtworkUri(android.net.Uri.parse(image)) }
                 .build(),
         )
-        .apply { if (url.contains(".m3u8", ignoreCase = true)) setMimeType(MimeTypes.APPLICATION_M3U8) }
+        .apply { if (localUri == null && url.contains(".m3u8", ignoreCase = true)) setMimeType(MimeTypes.APPLICATION_M3U8) }
         .build()
 }
 

@@ -48,6 +48,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.badboda.iptv.R
 import com.badboda.iptv.data.Details
+import com.badboda.iptv.data.Downloads
 import com.badboda.iptv.data.Item
 import com.badboda.iptv.data.favKey
 import com.badboda.iptv.player.PlayItem
@@ -116,7 +117,9 @@ fun MovieScreen(item: Item?, vm: MainViewModel, onBack: () -> Unit) {
                     onClick = {
                         PlayerActivity.start(
                             context = context,
-                            items = listOf(PlayItem(item.name, item.url, d.poster ?: item.logo)),
+                            items = listOf(
+                                PlayItem(item.name, item.url, d.poster ?: item.logo, Downloads.localUri(context, item.url)),
+                            ),
                             index = 0,
                             isLive = false,
                             userAgent = state.active?.userAgent.orEmpty(),
@@ -150,6 +153,15 @@ fun MovieScreen(item: Item?, vm: MainViewModel, onBack: () -> Unit) {
                     )
                 }
             }
+        }
+        item {
+            DownloadWideButton(
+                url = item.url,
+                title = item.name,
+                image = d.poster ?: item.logo,
+                userAgent = state.active?.userAgent.orEmpty(),
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp).height(48.dp),
+            )
         }
         val trailer = d.trailer
         if (trailer != null) {

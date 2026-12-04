@@ -85,4 +85,12 @@
     <string name="tmdb_wrong_series">مش ده المسلسل؟ اختار الصح</string>
     <string name="tmdb_pick_title">اختار العنوان الصح</string>
     <string name="tmdb_none">من غير بيانات أونلاين</string>
+    <string name="download">تحميل</string>
+    <string name="downloading">جاري التحميل…</string>
+    <string name="downloading_fmt">جاري التحميل %1$d%%</string>
+    <string name="downloaded">تم التحميل · يشتغل من غير نت</string>
+    <string name="download_failed">فشل التحميل، جرّب تاني</string>
+    <string name="download_cancel_q">إلغاء التحميل؟</string>
+    <string name="download_delete_q">حذف الملف المحمّل؟</string>
+    <string name="download_cancel">إلغاء التحميل</string>
 </resources>

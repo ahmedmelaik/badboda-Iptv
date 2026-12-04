@@ -58,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.badboda.iptv.R
 import com.badboda.iptv.data.Details
+import com.badboda.iptv.data.Downloads
 import com.badboda.iptv.data.Episode
 import com.badboda.iptv.data.Item
 import com.badboda.iptv.data.ResumeStore
@@ -117,7 +118,9 @@ fun SeriesScreen(item: Item?, vm: MainViewModel, onBack: () -> Unit) {
     val playEpisode: (Int) -> Unit = { index ->
         PlayerActivity.start(
             context = context,
-            items = seasonEpisodes.map { PlayItem("${item.name} · ${it.title}", it.url, it.image ?: fallbackImage) },
+            items = seasonEpisodes.map {
+                PlayItem("${item.name} · ${it.title}", it.url, it.image ?: fallbackImage, Downloads.localUri(context, it.url))
+            },
             index = index,
             isLive = false,
             userAgent = state.active?.userAgent.orEmpty(),
@@ -237,8 +240,10 @@ fun SeriesScreen(item: Item?, vm: MainViewModel, onBack: () -> Unit) {
                 itemsIndexed(seasonEpisodes) { i, ep ->
                     EpisodeRow(
                         ep = ep,
+                        seriesName = item.name,
                         fallbackImage = fallbackImage,
                         progress = progress[ep.url],
+                        userAgent = state.active?.userAgent.orEmpty(),
                         onClick = { playEpisode(i) },
                     )
                 }
@@ -272,7 +277,14 @@ fun SeriesScreen(item: Item?, vm: MainViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-private fun EpisodeRow(ep: Episode, fallbackImage: String?, progress: Float?, onClick: () -> Unit) {
+private fun EpisodeRow(
+    ep: Episode,
+    seriesName: String,
+    fallbackImage: String?,
+    progress: Float?,
+    userAgent: String,
+    onClick: () -> Unit,
+) {
     FocusCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
@@ -347,6 +359,12 @@ private fun EpisodeRow(ep: Episode, fallbackImage: String?, progress: Float?, on
                     )
                 }
             }
+            DownloadIconButton(
+                url = ep.url,
+                title = "$seriesName · ${ep.title}",
+                image = ep.image ?: fallbackImage,
+                userAgent = userAgent,
+            )
         }
     }
 }

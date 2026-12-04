@@ -87,4 +87,12 @@
     <string name="tmdb_wrong_series">Not this series? Pick the right one</string>
     <string name="tmdb_pick_title">Pick the right title</string>
     <string name="tmdb_none">No online info</string>
+    <string name="download">Download</string>
+    <string name="downloading">Downloading…</string>
+    <string name="downloading_fmt">Downloading %1$d%%</string>
+    <string name="downloaded">Downloaded · plays offline</string>
+    <string name="download_failed">Download failed, try again</string>
+    <string name="download_cancel_q">Cancel this download?</string>
+    <string name="download_delete_q">Delete the downloaded file?</string>
+    <string name="download_cancel">Cancel download</string>
 </resources>
