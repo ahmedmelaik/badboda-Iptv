@@ -62,7 +62,13 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /** Movie page: backdrop, poster, year / duration / rating, Play button, story, cast, director. */
 @Composable
-fun MovieScreen(item: Item?, vm: MainViewModel, onBack: () -> Unit) {
+fun MovieScreen(
+    item: Item?,
+    vm: MainViewModel,
+    onBack: () -> Unit,
+    onOpenPerson: (com.badboda.iptv.data.Person) -> Unit = {},
+    onOpenItem: (Item) -> Unit = {},
+) {
     if (item == null) {
         LaunchedEffect(Unit) { onBack() }
         return
@@ -211,14 +217,21 @@ fun MovieScreen(item: Item?, vm: MainViewModel, onBack: () -> Unit) {
         d.plot?.let { plot ->
             item { InfoSection(stringResource(R.string.story), plot, collapsedLines = 5) }
         }
-        d.cast?.let { cast ->
-            item { InfoSection(stringResource(R.string.cast), cast) }
+        if (d.people.isNotEmpty()) {
+            item { CastRow(d.people, onOpenPerson) }
+        } else {
+            d.cast?.let { cast ->
+                item { InfoSection(stringResource(R.string.cast), cast) }
+            }
         }
         d.director?.let { director ->
             item { InfoSection(stringResource(R.string.director), director) }
         }
         if (item.group.isNotBlank()) {
             item { InfoSection(stringResource(R.string.category), item.group) }
+        }
+        if (d.tmdbId != null) {
+            item { SimilarSection(d, item, vm, onOpenItem) }
         }
         if (vm.tmdbToken.isNotBlank()) {
             item {

@@ -130,6 +130,9 @@ class TmdbApi(context: Context, private val http: OkHttpClient, private val json
             poster = img(o.str("poster_path"), "w500"),
             backdrop = img(o.str("backdrop_path"), "w1280"),
             trailer = trailerOf(o),
+            people = peopleOf(credits),
+            tmdbId = id,
+            tmdbTv = false,
         )
     }
 
@@ -150,8 +153,54 @@ class TmdbApi(context: Context, private val http: OkHttpClient, private val json
             poster = img(o.str("poster_path"), "w500"),
             backdrop = img(o.str("backdrop_path"), "w1280"),
             trailer = trailerOf(o),
+            people = peopleOf(o["credits"].obj()),
+            tmdbId = id,
+            tmdbTv = true,
         )
     }
+
+    /** Titles TMDB recommends for this one (English and Arabic names, to match more playlists). */
+    suspend fun recommendations(id: Int, tv: Boolean): List<TitleRef> {
+        val kind = if (tv) "tv" else "movie"
+        return listOf("en-US", "ar-SA").flatMap { language ->
+            listOf("recommendations", "similar").flatMap { list ->
+                get("$kind/$id/$list", mapOf("language" to language))?.get("results").arr().orEmpty()
+                    .mapNotNull { it.obj()?.let { o -> titleRef(o, tv) } }
+            }
+        }
+    }
+
+    suspend fun person(id: Int): PersonInfo? {
+        val o = get("person/$id", mapOf("language" to lang)) ?: return null
+        val bio = o.str("biography") ?: if (arabic) get("person/$id", mapOf("language" to "en-US"))?.str("biography") else null
+        return PersonInfo(
+            name = o.str("name") ?: "",
+            photo = img(o.str("profile_path"), "w342"),
+            bio = bio,
+            known = o.str("known_for_department"),
+        )
+    }
+
+    /** Everything an actor appeared in (or directed), most popular first. */
+    suspend fun personCredits(id: Int): List<TitleRef> =
+        listOf("en-US", "ar-SA").flatMap { language ->
+            val o = get("person/$id/combined_credits", mapOf("language" to language)) ?: return@flatMap emptyList()
+            (o["cast"].arr().orEmpty() + o["crew"].arr().orEmpty().filter { it.obj()?.str("job") == "Director" })
+                .mapNotNull { it.obj() }
+                .sortedByDescending { it.str("popularity")?.toDoubleOrNull() ?: 0.0 }
+                .mapNotNull { o2 -> titleRef(o2, tv = o2.str("media_type") == "tv") }
+        }
+
+    private fun titleRef(o: JsonObject, tv: Boolean): TitleRef? {
+        val title = o.str(if (tv) "name" else "title") ?: return null
+        return TitleRef(title, o.str(if (tv) "original_name" else "original_title"), tv)
+    }
+
+    private fun peopleOf(credits: JsonObject?): List<Person> =
+        credits?.get("cast").arr().orEmpty().mapNotNull { it.obj() }.mapNotNull { c ->
+            val pid = c.str("id")?.toIntOrNull() ?: return@mapNotNull null
+            Person(pid, c.str("name") ?: return@mapNotNull null, c.str("character"), img(c.str("profile_path"), "w185"))
+        }.take(20)
 
     /** Episodes of one season by episode number, with English filling in untranslated names / stories. */
     suspend fun season(id: Int, season: Int): Map<Int, TmdbEpisode> {

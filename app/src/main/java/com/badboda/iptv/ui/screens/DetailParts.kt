@@ -267,3 +267,90 @@ internal fun TmdbPickDialog(
         },
     )
 }
+
+/** Cast with photos; tapping someone opens their page. */
+@Composable
+internal fun CastRow(people: List<com.badboda.iptv.data.Person>, onPerson: (com.badboda.iptv.data.Person) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Text(
+            stringResource(R.string.cast),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        Spacer(Modifier.height(10.dp))
+        androidx.compose.foundation.lazy.LazyRow(
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp),
+        ) {
+            items(people.size) { i ->
+                val p = people[i]
+                Column(
+                    Modifier
+                        .width(84.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { onPerson(p) }
+                        .padding(vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        Modifier
+                            .size(72.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Initials(p.name)
+                        AsyncImage(
+                            model = p.photo,
+                            contentDescription = p.name,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        p.name,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                    if (!p.role.isNullOrBlank()) {
+                        Text(
+                            p.role,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** "More like this — in your subscription": TMDB recommendations found in the library. */
+@Composable
+internal fun SimilarSection(
+    details: com.badboda.iptv.data.Details,
+    item: com.badboda.iptv.data.Item,
+    vm: com.badboda.iptv.ui.MainViewModel,
+    onOpen: (com.badboda.iptv.data.Item) -> Unit,
+) {
+    var similar by remember(details.tmdbId) { mutableStateOf<List<com.badboda.iptv.data.Item>>(emptyList()) }
+    androidx.compose.runtime.LaunchedEffect(details.tmdbId) {
+        if (details.tmdbId != null) similar = runCatching { vm.similarInLibrary(details, item) }.getOrDefault(emptyList())
+    }
+    if (similar.isEmpty()) return
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Text(
+            stringResource(R.string.similar_in_library),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        Spacer(Modifier.height(10.dp))
+        PosterRow(similar, onOpen)
+    }
+}

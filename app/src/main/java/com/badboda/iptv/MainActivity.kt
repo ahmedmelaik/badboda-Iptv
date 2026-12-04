@@ -23,6 +23,11 @@ import androidx.navigation.navArgument
 import com.badboda.iptv.ui.MainViewModel
 import com.badboda.iptv.ui.screens.AddSourceScreen
 import com.badboda.iptv.ui.screens.HomeScreen
+import com.badboda.iptv.ui.screens.PersonScreen
+import com.badboda.iptv.data.Item
+import com.badboda.iptv.data.Person
+import android.net.Uri
+import androidx.compose.runtime.remember
 import com.badboda.iptv.ui.screens.DownloadsScreen
 import com.badboda.iptv.ui.screens.LocalEpgLoader
 import androidx.compose.runtime.CompositionLocalProvider
@@ -52,6 +57,22 @@ fun AppNavigation(vm: MainViewModel = viewModel()) {
     val nav = rememberNavController()
     val state by vm.state.collectAsStateWithLifecycle()
 
+    // Movie / series / actor pages are addressed by id, so going from a movie to a similar
+    // one (or to an actor and back) keeps every page in the back stack showing the right item.
+    val openItem: (Item) -> Unit = { item ->
+        if (item.url.isEmpty() && item.seriesId != null) {
+            vm.openSeries(item)
+            nav.navigate("series/${Uri.encode(item.id)}")
+        } else {
+            vm.openMovie(item)
+            nav.navigate("movie/${Uri.encode(item.id)}")
+        }
+    }
+    val openPerson: (Person) -> Unit = { person ->
+        vm.openPerson(person)
+        nav.navigate("person/${person.id}")
+    }
+
     NavHost(
         navController = nav,
         startDestination = "home",
@@ -64,14 +85,8 @@ fun AppNavigation(vm: MainViewModel = viewModel()) {
                 vm = vm,
                 onAddSource = { nav.navigate("edit") },
                 onManageSources = { nav.navigate("sources") },
-                onOpenSeries = { item ->
-                    vm.openSeries(item)
-                    nav.navigate("series")
-                },
-                onOpenMovie = { item ->
-                    vm.openMovie(item)
-                    nav.navigate("movie")
-                },
+                onOpenSeries = openItem,
+                onOpenMovie = openItem,
                 onOpenDownloads = { nav.navigate("downloads") },
             )
             }
@@ -109,11 +124,37 @@ fun AppNavigation(vm: MainViewModel = viewModel()) {
                 onSave = { source, done -> vm.saveSource(source, done) },
             )
         }
-        composable("movie") {
-            MovieScreen(item = vm.selectedMovie, vm = vm, onBack = { nav.popBackStack() })
+        composable("movie/{id}") { entry ->
+            val id = entry.arguments?.getString("id")
+            val item = remember(id, state.library) {
+                state.library?.let { lib -> (lib.movies + lib.series).firstOrNull { it.id == id } }
+                    ?: vm.selectedMovie?.takeIf { it.id == id }
+            }
+            MovieScreen(
+                item = item,
+                vm = vm,
+                onBack = { nav.popBackStack() },
+                onOpenPerson = openPerson,
+                onOpenItem = openItem,
+            )
         }
-        composable("series") {
-            SeriesScreen(item = vm.selectedSeries, vm = vm, onBack = { nav.popBackStack() })
+        composable("series/{id}") { entry ->
+            val id = entry.arguments?.getString("id")
+            val item = remember(id, state.library) {
+                state.library?.series?.firstOrNull { it.id == id } ?: vm.selectedSeries?.takeIf { it.id == id }
+            }
+            SeriesScreen(
+                item = item,
+                vm = vm,
+                onBack = { nav.popBackStack() },
+                onOpenPerson = openPerson,
+                onOpenItem = openItem,
+            )
+        }
+        composable("person/{id}") { entry ->
+            val id = entry.arguments?.getString("id")?.toIntOrNull()
+            val person = vm.selectedPerson?.takeIf { it.id == id } ?: id?.let { Person(it, "") }
+            PersonScreen(person = person, vm = vm, onBack = { nav.popBackStack() }, onOpen = openItem)
         }
     }
 }

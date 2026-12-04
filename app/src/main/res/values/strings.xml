@@ -127,4 +127,10 @@
     <string name="downloads_summary_fmt">%1$d items · %2$s</string>
     <string name="downloads_empty">No downloads yet</string>
     <string name="downloads_empty_hint">Tap the download button on a movie or an episode to watch it offline.</string>
+    <string name="similar_in_library">More like this · in your subscription</string>
+    <string name="biography">Biography</string>
+    <string name="as_role_fmt">as %1$s</string>
+    <string name="works_in_library">Their titles in your subscription</string>
+    <string name="works_in_library_fmt">Their titles in your subscription (%1$d)</string>
+    <string name="works_none">None of their movies or series are in your subscription.</string>
 </resources>

@@ -72,7 +72,21 @@ data class Details(
     val poster: String? = null,
     val backdrop: String? = null,
     val trailer: String? = null,
+    /** Cast with photos (TMDB). */
+    val people: List<Person> = emptyList(),
+    /** TMDB id when matched, for "similar titles". */
+    val tmdbId: Int? = null,
+    val tmdbTv: Boolean = false,
 )
+
+/** An actor (TMDB person). */
+data class Person(val id: Int, val name: String, val role: String? = null, val photo: String? = null)
+
+/** Actor page header. */
+data class PersonInfo(val name: String, val photo: String?, val bio: String?, val known: String?)
+
+/** A title TMDB mentions (recommendation / filmography), used to find it in the user's library. */
+data class TitleRef(val title: String, val original: String?, val tv: Boolean)
 
 data class SeriesInfo(val details: Details, val episodes: List<Episode>)
 

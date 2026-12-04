@@ -125,4 +125,10 @@
     <string name="downloads_summary_fmt">%1$d عنصر · %2$s</string>
     <string name="downloads_empty">مفيش تحميلات لسه</string>
     <string name="downloads_empty_hint">دوس على زرار التحميل في أي فيلم أو حلقة عشان تتفرج عليها من غير نت.</string>
+    <string name="similar_in_library">مشابه وموجود في اشتراكك</string>
+    <string name="biography">نبذة</string>
+    <string name="as_role_fmt">في دور %1$s</string>
+    <string name="works_in_library">أعماله الموجودة عندك</string>
+    <string name="works_in_library_fmt">أعماله الموجودة عندك (%1$d)</string>
+    <string name="works_none">مفيش أفلام أو مسلسلات ليه في اشتراكك.</string>
 </resources>

@@ -13,6 +13,13 @@ import com.badboda.iptv.data.SeriesInfo
 import com.badboda.iptv.data.TmdbApi
 import com.badboda.iptv.data.Item
 import com.badboda.iptv.data.Library
+import com.badboda.iptv.data.ContentKind
+import com.badboda.iptv.data.Person
+import com.badboda.iptv.data.PersonInfo
+import com.badboda.iptv.data.TitleCleaner
+import com.badboda.iptv.data.TitleRef
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.badboda.iptv.data.Programme
 import com.badboda.iptv.data.Source
 import com.badboda.iptv.data.favKey
@@ -169,4 +176,53 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun tmdbSearch(query: String, tv: Boolean): List<TmdbApi.Candidate> = repo.tmdbSearch(query, tv)
 
     fun setTmdbMatch(item: Item, tv: Boolean, id: Int?) = repo.setTmdbMatch(item, tv, id)
+
+    // --- Finding TMDB titles in the user's own library ---
+
+    var selectedPerson by mutableStateOf<Person?>(null)
+        private set
+
+    fun openPerson(person: Person) {
+        selectedPerson = person
+    }
+
+    private var indexedLibrary: Library? = null
+    private var titleIndex: Map<String, List<Item>> = emptyMap()
+
+    /** Movies + series by cleaned, normalised name; rebuilt only when the library changes. */
+    private suspend fun titleIndex(lib: Library): Map<String, List<Item>> {
+        if (indexedLibrary === lib) return titleIndex
+        val index = withContext(Dispatchers.Default) {
+            (lib.movies + lib.series).groupBy { TmdbApi.norm(TitleCleaner.clean(it.name).first) }
+        }
+        titleIndex = index
+        indexedLibrary = lib
+        return index
+    }
+
+    private suspend fun findInLibrary(refs: List<TitleRef>, exclude: Item? = null): List<Item> {
+        val lib = _state.value.library ?: return emptyList()
+        val index = titleIndex(lib)
+        return withContext(Dispatchers.Default) {
+            refs.asSequence().flatMap { ref ->
+                listOfNotNull(ref.title, ref.original)
+                    .map { TmdbApi.norm(TitleCleaner.clean(it).first) }
+                    .filter { it.length >= 2 }
+                    .distinct()
+                    .flatMap { key -> index[key].orEmpty() }
+                    .filter { (it.kind == ContentKind.SERIES) == ref.tv }
+            }.filter { it.id != exclude?.id }.distinctBy { it.id }.take(30).toList()
+        }
+    }
+
+    /** "More like this" that the user can actually watch. */
+    suspend fun similarInLibrary(details: Details, item: Item): List<Item> =
+        findInLibrary(repo.recommendations(details), exclude = item)
+
+    /** Actor page: info + their movies / series found in the library. */
+    suspend fun personPage(person: Person): Pair<PersonInfo?, List<Item>> {
+        val info = repo.person(person.id)
+        val works = findInLibrary(repo.personCredits(person.id))
+        return info to works
+    }
 }

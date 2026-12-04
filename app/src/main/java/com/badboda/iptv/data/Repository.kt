@@ -112,6 +112,16 @@ class Repository(
         return merged
     }
 
+    suspend fun recommendations(details: Details): List<TitleRef> {
+        val id = details.tmdbId ?: return emptyList()
+        return runCatching { tmdb.recommendations(id, details.tmdbTv) }.getOrDefault(emptyList())
+    }
+
+    suspend fun person(id: Int): PersonInfo? = runCatching { tmdb.person(id) }.getOrNull()
+
+    suspend fun personCredits(id: Int): List<TitleRef> =
+        runCatching { tmdb.personCredits(id) }.getOrDefault(emptyList())
+
     suspend fun tmdbSearch(query: String, tv: Boolean): List<TmdbApi.Candidate> =
         runCatching { tmdb.search(query, tv) }.getOrDefault(emptyList())
 
@@ -171,6 +181,9 @@ class Repository(
         poster = first.poster ?: second.poster,
         backdrop = first.backdrop ?: second.backdrop,
         trailer = first.trailer ?: second.trailer,
+        people = first.people.ifEmpty { second.people },
+        tmdbId = first.tmdbId ?: second.tmdbId,
+        tmdbTv = if (first.tmdbId != null) first.tmdbTv else second.tmdbTv,
     )
 
     private suspend fun fetchAndStore(source: Source): Library {

@@ -81,7 +81,13 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /** Series page: hero, story and cast, season chips, then each episode with its picture, name and story. */
 @Composable
-fun SeriesScreen(item: Item?, vm: MainViewModel, onBack: () -> Unit) {
+fun SeriesScreen(
+    item: Item?,
+    vm: MainViewModel,
+    onBack: () -> Unit,
+    onOpenPerson: (com.badboda.iptv.data.Person) -> Unit = {},
+    onOpenItem: (Item) -> Unit = {},
+) {
     if (item == null) {
         LaunchedEffect(Unit) { onBack() }
         return
@@ -197,8 +203,12 @@ fun SeriesScreen(item: Item?, vm: MainViewModel, onBack: () -> Unit) {
         d.plot?.let { plot ->
             item { InfoSection(stringResource(R.string.story), plot, collapsedLines = 4) }
         }
-        d.cast?.let { cast ->
-            item { InfoSection(stringResource(R.string.cast), cast, collapsedLines = 2) }
+        if (d.people.isNotEmpty()) {
+            item { CastRow(d.people, onOpenPerson) }
+        } else {
+            d.cast?.let { cast ->
+                item { InfoSection(stringResource(R.string.cast), cast, collapsedLines = 2) }
+            }
         }
 
         when {
@@ -255,6 +265,9 @@ fun SeriesScreen(item: Item?, vm: MainViewModel, onBack: () -> Unit) {
                     )
                 }
             }
+        }
+        if (d.tmdbId != null) {
+            item { SimilarSection(d, item, vm, onOpenItem) }
         }
         if (vm.tmdbToken.isNotBlank()) {
             item {

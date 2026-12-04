@@ -249,7 +249,7 @@ private fun SectionHeader(title: String, trailing: String? = null, onTrailing: (
 }
 
 @Composable
-private fun PosterRow(list: List<Item>, onPlay: (Item) -> Unit) {
+internal fun PosterRow(list: List<Item>, onPlay: (Item) -> Unit) {
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -260,11 +260,10 @@ private fun PosterRow(list: List<Item>, onPlay: (Item) -> Unit) {
 
 /** Poster with a MOVIE / SERIES / LIVE badge and the name under it. */
 @Composable
-private fun PosterTile(item: Item, onClick: () -> Unit) {
+internal fun PosterTile(item: Item, modifier: Modifier = Modifier.width(128.dp), onClick: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     Column(
-        Modifier
-            .width(128.dp)
+        modifier
             .softCard(shape, 16.dp)
             .clickable(onClick = onClick),
     ) {
