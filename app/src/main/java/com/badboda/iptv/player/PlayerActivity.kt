@@ -1,8 +1,14 @@
 package com.badboda.iptv.player
 
+import android.app.PictureInPictureParams
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.media.AudioManager
+import android.os.Build
 import android.os.Bundle
+import android.util.Rational
 import android.view.KeyEvent
 import android.view.WindowManager
 import android.widget.Toast
@@ -12,17 +18,53 @@ import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
@@ -42,13 +84,16 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.badboda.iptv.R
-import com.badboda.iptv.ui.theme.BadbodaTheme
+import com.badboda.iptv.data.ResumeStore
 import com.badboda.iptv.ui.isTv
-import androidx.compose.runtime.getValue
+import com.badboda.iptv.ui.screens.AppIcons
+import com.badboda.iptv.ui.theme.BadbodaTheme
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -77,23 +122,48 @@ object PlaybackQueue {
     var userAgent: String = ""
 }
 
+/**
+ * Full-screen player.
+ * Touch: double-tap left / right = −10 s / +10 s, swipe up/down on the left = brightness,
+ * on the right = volume. Episodes get "Skip intro" and a "Next episode in…" countdown.
+ * Live: side channel list. Plus picture-in-picture, picture size, external player and Cast.
+ */
 @OptIn(UnstableApi::class)
 class PlayerActivity : ComponentActivity() {
 
     private var player: ExoPlayer? = null
     private var playerView: PlayerView? = null
+    private val isTvDevice by lazy { isTv() }
+    private val resumePrefs by lazy { getSharedPreferences("resume_positions", MODE_PRIVATE) }
+    private val audio by lazy { getSystemService(AUDIO_SERVICE) as AudioManager }
+
+    // UI state read by Compose.
     private val overlayTitle = mutableStateOf("")
     private val overlayVisible = mutableStateOf(false)
     private val controlsVisible = mutableStateOf(false)
-    private val isTvDevice by lazy { isTv() }
+    private val inPip = mutableStateOf(false)
+    private val channelListOpen = mutableStateOf(false)
+    private val hud = mutableStateOf<String?>(null)
+    private val position = mutableLongStateOf(0L)
+    private val duration = mutableLongStateOf(0L)
+    private val currentIndex = mutableIntStateOf(0)
+    private val countdownCancelledFor = mutableIntStateOf(-1)
+    private val introSkippedFor = mutableIntStateOf(-1)
+    private var resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+
     private var overlayJob: Job? = null
+    private var hudJob: Job? = null
+    private var tickJob: Job? = null
     private var retries = 0
     private var swallowKeyUp = -1
-    private val resumePrefs by lazy { getSharedPreferences("resume_positions", MODE_PRIVATE) }
+    private var volumeCarry = 0f
+
+    private val isEpisodeQueue get() = !PlaybackQueue.isLive && PlaybackQueue.items.size > 1
 
     private val listener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             retries = 0
+            currentIndex.intValue = player?.currentMediaItemIndex ?: 0
             mediaItem?.mediaMetadata?.title?.let { showOverlay(it.toString()) }
         }
 
@@ -137,75 +207,292 @@ class PlayerActivity : ComponentActivity() {
             hide(WindowInsetsCompat.Type.systemBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
+        setContent { BadbodaTheme(dark = true) { PlayerScreen() } }
+    }
 
-        setContent {
-            BadbodaTheme {
-                Box(Modifier.fillMaxSize().background(Color.Black)) {
-                    AndroidView(
-                        factory = { ctx ->
-                            PlayerView(ctx).apply {
-                                playerView = this
-                                player = this@PlayerActivity.player
-                                setShowNextButton(true)
-                                setShowPreviousButton(true)
-                                setShowSubtitleButton(true)
-                                controllerShowTimeoutMs = 4000
-                                keepScreenOn = true
-                                isFocusable = true
-                                setControllerVisibilityListener(
-                                    PlayerView.ControllerVisibilityListener { v ->
-                                        controlsVisible.value = v == android.view.View.VISIBLE
-                                    },
-                                )
-                                requestFocus()
-                            }
-                        },
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                    // "Open in player" / "Open on TV" next to the player controls (touch devices).
-                    AnimatedVisibility(
-                        visible = controlsVisible.value && !isTvDevice,
-                        enter = fadeIn(),
-                        exit = fadeOut(),
-                        modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
-                    ) {
-                        androidx.compose.foundation.layout.Row {
-                            androidx.compose.material3.IconButton(
-                                onClick = { openExternally() },
-                                modifier = Modifier.background(Color.Black.copy(alpha = 0.45f), androidx.compose.foundation.shape.CircleShape),
-                            ) {
-                                androidx.compose.material3.Icon(
-                                    com.badboda.iptv.ui.screens.AppIcons.OpenInNew,
-                                    contentDescription = getString(R.string.open_in_player),
-                                    tint = Color.White,
-                                )
-                            }
-                            androidx.compose.foundation.layout.Spacer(Modifier.padding(4.dp))
-                            androidx.compose.material3.IconButton(
-                                onClick = { castCurrent() },
-                                modifier = Modifier.background(Color.Black.copy(alpha = 0.45f), androidx.compose.foundation.shape.CircleShape),
-                            ) {
-                                androidx.compose.material3.Icon(
-                                    com.badboda.iptv.ui.screens.AppIcons.Cast,
-                                    contentDescription = getString(R.string.open_on_tv),
-                                    tint = Color.White,
-                                )
-                            }
-                        }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // A new video was chosen while this one was in picture-in-picture.
+        releasePlayer()
+        countdownCancelledFor.intValue = -1
+        introSkippedFor.intValue = -1
+        initPlayer()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (PlaybackQueue.items.isNotEmpty()) initPlayer()
+        startTicker()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        tickJob?.cancel()
+        releasePlayer()
+    }
+
+    // ---------------------------------------------------------------- UI
+
+    @Composable
+    private fun PlayerScreen() {
+        val touch = !isTvDevice
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            AndroidView(
+                factory = { ctx ->
+                    PlayerView(ctx).apply {
+                        playerView = this
+                        player = this@PlayerActivity.player
+                        setShowNextButton(true)
+                        setShowPreviousButton(true)
+                        setShowSubtitleButton(true)
+                        controllerShowTimeoutMs = 4000
+                        keepScreenOn = true
+                        isFocusable = true
+                        resizeMode = this@PlayerActivity.resizeMode
+                        setControllerVisibilityListener(
+                            PlayerView.ControllerVisibilityListener { v ->
+                                controlsVisible.value = v == android.view.View.VISIBLE
+                            },
+                        )
+                        requestFocus()
                     }
-                    AnimatedVisibility(
-                        visible = overlayVisible.value,
-                        enter = fadeIn(),
-                        exit = fadeOut(),
-                        modifier = Modifier.align(Alignment.TopStart).padding(24.dp),
-                    ) {
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+
+            // Gesture layer: only while the controls are hidden, so it never blocks their buttons.
+            if (touch && !controlsVisible.value && !channelListOpen.value && !inPip.value) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .pointerInput(Unit) {
+                            detectTapGestures(
+                                onTap = { playerView?.showController() },
+                                onDoubleTap = { offset ->
+                                    if (PlaybackQueue.isLive) {
+                                        playerView?.showController()
+                                    } else {
+                                        val back = offset.x < size.width / 2f
+                                        seekBy(if (back) -10_000L else 10_000L)
+                                    }
+                                },
+                            )
+                        }
+                        .pointerInput(Unit) {
+                            var leftSide = false
+                            detectVerticalDragGestures(
+                                onDragStart = { start -> leftSide = start.x < size.width / 2f },
+                                onVerticalDrag = { change, dragAmount ->
+                                    change.consume()
+                                    adjustBy(leftSide, -dragAmount / size.height)
+                                },
+                                onDragEnd = { hideHudSoon() },
+                            )
+                        },
+                )
+            }
+
+            if (!inPip.value) {
+                TopActions(touch)
+                TitleOverlay()
+                Hud()
+                SkipIntroButton()
+                NextEpisodeCountdown()
+                ChannelList()
+            }
+        }
+    }
+
+    @Composable
+    private fun androidx.compose.foundation.layout.BoxScope.TopActions(touch: Boolean) {
+        AnimatedVisibility(
+            visible = controlsVisible.value && touch,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (PlaybackQueue.isLive && PlaybackQueue.items.size > 1) {
+                    RoundAction(Icons.Filled.Menu, getString(R.string.channel_list)) {
+                        playerView?.hideController()
+                        channelListOpen.value = true
+                    }
+                }
+                RoundAction(AppIcons.AspectRatio, getString(R.string.picture_size)) { cycleResizeMode() }
+                if (pipSupported()) {
+                    RoundAction(AppIcons.Pip, getString(R.string.pip)) { enterPip() }
+                }
+                RoundAction(AppIcons.OpenInNew, getString(R.string.open_in_player)) { openExternally() }
+                RoundAction(AppIcons.Cast, getString(R.string.open_on_tv)) { castCurrent() }
+            }
+        }
+    }
+
+    @Composable
+    private fun RoundAction(icon: ImageVector, label: String, onClick: () -> Unit) {
+        IconButton(onClick = onClick, modifier = Modifier.background(Color.Black.copy(alpha = 0.45f), CircleShape)) {
+            Icon(icon, contentDescription = label, tint = Color.White)
+        }
+    }
+
+    @Composable
+    private fun androidx.compose.foundation.layout.BoxScope.TitleOverlay() {
+        AnimatedVisibility(
+            visible = overlayVisible.value,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.TopStart).padding(24.dp),
+        ) {
+            Text(
+                text = overlayTitle.value,
+                style = MaterialTheme.typography.titleLarge,
+                color = Color.White,
+                modifier = Modifier
+                    .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+            )
+        }
+    }
+
+    /** Brightness / volume / seek feedback in the middle of the screen. */
+    @Composable
+    private fun androidx.compose.foundation.layout.BoxScope.Hud() {
+        val text = hud.value
+        AnimatedVisibility(
+            visible = text != null,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.Center),
+        ) {
+            Text(
+                text.orEmpty(),
+                style = MaterialTheme.typography.headlineSmall,
+                color = Color.White,
+                modifier = Modifier
+                    .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+                    .padding(horizontal = 22.dp, vertical = 12.dp),
+            )
+        }
+    }
+
+    @Composable
+    private fun androidx.compose.foundation.layout.BoxScope.SkipIntroButton() {
+        val pos = position.longValue
+        val show = isEpisodeQueue && pos in 10_000L..150_000L && introSkippedFor.intValue != currentIndex.intValue
+        AnimatedVisibility(
+            visible = show,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 24.dp, bottom = 96.dp),
+        ) {
+            OutlinedButton(
+                onClick = {
+                    introSkippedFor.intValue = currentIndex.intValue
+                    seekBy(INTRO_SKIP_MS, withHud = false)
+                },
+                modifier = Modifier.background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(50)),
+            ) {
+                Text(getString(R.string.skip_intro), color = Color.White)
+            }
+        }
+    }
+
+    @Composable
+    private fun androidx.compose.foundation.layout.BoxScope.NextEpisodeCountdown() {
+        val dur = duration.longValue
+        val remaining = dur - position.longValue
+        val p = player
+        val hasNext = p?.hasNextMediaItem() == true
+        val show = isEpisodeQueue && hasNext && dur > 60_000 && remaining in 1L..NEXT_COUNTDOWN_MS &&
+            countdownCancelledFor.intValue != currentIndex.intValue
+        AnimatedVisibility(
+            visible = show,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 24.dp, bottom = 96.dp),
+        ) {
+            val nextTitle = PlaybackQueue.items.getOrNull(currentIndex.intValue + 1)?.title.orEmpty()
+            Column(
+                Modifier
+                    .width(300.dp)
+                    .background(Color.Black.copy(alpha = 0.75f), RoundedCornerShape(18.dp))
+                    .padding(16.dp),
+            ) {
+                Text(
+                    getString(R.string.next_episode_in_fmt, ((remaining + 999) / 1000).toInt()),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Color.White.copy(alpha = 0.8f),
+                )
+                Text(
+                    nextTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.size(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { player?.seekToNextMediaItem() }) { Text(getString(R.string.play_now)) }
+                    OutlinedButton(onClick = { countdownCancelledFor.intValue = currentIndex.intValue }) {
+                        Text(getString(R.string.cancel), color = Color.White)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Live: the channel list slides in from the side; pick a channel without leaving the player. */
+    @Composable
+    private fun androidx.compose.foundation.layout.BoxScope.ChannelList() {
+        AnimatedVisibility(
+            visible = channelListOpen.value,
+            enter = slideInHorizontally { it } + fadeIn(),
+            exit = slideOutHorizontally { it } + fadeOut(),
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+        ) {
+            val listState = rememberLazyListState(initialFirstVisibleItemIndex = (currentIndex.intValue - 3).coerceAtLeast(0))
+            val focus = remember { FocusRequester() }
+            LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+            Column(
+                Modifier
+                    .width(320.dp)
+                    .fillMaxHeight()
+                    .background(Color(0xE6120E22))
+                    .padding(top = 16.dp),
+            ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        getString(R.string.channel_list),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(onClick = { channelListOpen.value = false }) {
+                        Icon(Icons.Filled.Close, getString(R.string.close), tint = Color.White)
+                    }
+                }
+                LazyColumn(state = listState, contentPadding = PaddingValues(8.dp)) {
+                    itemsIndexed(PlaybackQueue.items) { i, item ->
+                        val current = i == currentIndex.intValue
                         Text(
-                            text = overlayTitle.value,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = Color.White,
+                            item.title,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (current) MaterialTheme.colorScheme.primary else Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
-                                .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
-                                .padding(horizontal = 18.dp, vertical = 10.dp),
+                                .fillMaxWidth()
+                                .then(if (current) Modifier.focusRequester(focus) else Modifier)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (current) Color.White.copy(alpha = 0.10f) else Color.Transparent)
+                                .clickable {
+                                    player?.let { p ->
+                                        p.seekToDefaultPosition(i)
+                                        if (p.playbackState == Player.STATE_IDLE) p.prepare()
+                                    }
+                                    channelListOpen.value = false
+                                }
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
                         )
                     }
                 }
@@ -213,15 +500,7 @@ class PlayerActivity : ComponentActivity() {
         }
     }
 
-    override fun onStart() {
-        super.onStart()
-        if (PlaybackQueue.items.isNotEmpty()) initPlayer()
-    }
-
-    override fun onStop() {
-        super.onStop()
-        releasePlayer()
-    }
+    // ---------------------------------------------------------------- player
 
     private fun initPlayer() {
         if (player != null) return
@@ -232,6 +511,8 @@ class PlayerActivity : ComponentActivity() {
             .setReadTimeoutMs(30_000)
         if (q.userAgent.isNotBlank()) httpFactory.setUserAgent(q.userAgent)
 
+        // EXTENSION_RENDERER_MODE_ON: the phone's own decoders first, then the bundled FFmpeg
+        // audio decoder for AC3 / E-AC3 / DTS that many phones can't play.
         val renderers = DefaultRenderersFactory(this)
             .setEnableDecoderFallback(true)
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
@@ -252,6 +533,7 @@ class PlayerActivity : ComponentActivity() {
 
         player = exo
         playerView?.player = exo
+        currentIndex.intValue = index
         showOverlay(q.items[index].title)
     }
 
@@ -265,6 +547,20 @@ class PlayerActivity : ComponentActivity() {
         playerView?.player = null
     }
 
+    /** Keeps position / duration fresh for the skip-intro button and the next-episode countdown. */
+    private fun startTicker() {
+        tickJob?.cancel()
+        tickJob = lifecycleScope.launch {
+            while (isActive) {
+                player?.let { p ->
+                    position.longValue = p.currentPosition
+                    duration.longValue = p.duration.takeIf { it != C.TIME_UNSET } ?: 0L
+                }
+                delay(500)
+            }
+        }
+    }
+
     private fun saveResume(p: Player) {
         val url = p.currentMediaItem?.mediaId ?: return
         val pos = p.currentPosition
@@ -275,7 +571,7 @@ class PlayerActivity : ComponentActivity() {
         }.apply()
         val meta = p.currentMediaItem?.mediaMetadata
         if (keep) {
-            com.badboda.iptv.data.ResumeStore.save(
+            ResumeStore.save(
                 context = this,
                 url = url,
                 title = meta?.title?.toString().orEmpty(),
@@ -283,7 +579,7 @@ class PlayerActivity : ComponentActivity() {
                 duration = dur,
             )
         } else {
-            com.badboda.iptv.data.ResumeStore.remove(this, url)
+            ResumeStore.remove(this, url)
         }
     }
 
@@ -296,6 +592,102 @@ class PlayerActivity : ComponentActivity() {
             overlayVisible.value = false
         }
     }
+
+    private fun showHud(text: String) {
+        hud.value = text
+        hideHudSoon()
+    }
+
+    private fun hideHudSoon() {
+        hudJob?.cancel()
+        hudJob = lifecycleScope.launch {
+            delay(700)
+            hud.value = null
+        }
+    }
+
+    private fun seekBy(ms: Long, withHud: Boolean = true) {
+        val p = player ?: return
+        val dur = p.duration.takeIf { it != C.TIME_UNSET && it > 0 }
+        val target = (p.currentPosition + ms).coerceAtLeast(0L).let { if (dur != null) it.coerceAtMost(dur) else it }
+        p.seekTo(target)
+        if (withHud) showHud(if (ms < 0) "⏪  ${-ms / 1000}" else "${ms / 1000}  ⏩")
+    }
+
+    /** Swipe on the left = brightness, on the right = volume. [fraction] is the share of the screen height moved. */
+    private fun adjustBy(leftSide: Boolean, fraction: Float) {
+        if (leftSide) {
+            val lp = window.attributes
+            val current = if (lp.screenBrightness < 0f) 0.5f else lp.screenBrightness
+            val next = (current + fraction).coerceIn(0.02f, 1f)
+            lp.screenBrightness = next
+            window.attributes = lp
+            hudJob?.cancel()
+            hud.value = "☀  ${(next * 100).toInt()}%"
+        } else {
+            val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            volumeCarry += fraction * max
+            val steps = volumeCarry.toInt()
+            if (steps != 0) {
+                volumeCarry -= steps
+                val vol = (audio.getStreamVolume(AudioManager.STREAM_MUSIC) + steps).coerceIn(0, max)
+                audio.setStreamVolume(AudioManager.STREAM_MUSIC, vol, 0)
+            }
+            val now = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+            hudJob?.cancel()
+            hud.value = "🔊  ${if (max > 0) now * 100 / max else 0}%"
+        }
+    }
+
+    private fun cycleResizeMode() {
+        val (mode, label) = when (resizeMode) {
+            AspectRatioFrameLayout.RESIZE_MODE_FIT -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM to R.string.size_zoom
+            AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_FILL to R.string.size_fill
+            else -> AspectRatioFrameLayout.RESIZE_MODE_FIT to R.string.size_fit
+        }
+        resizeMode = mode
+        playerView?.resizeMode = mode
+        showHud(getString(label))
+    }
+
+    // ---------------------------------------------------------------- picture-in-picture
+
+    private fun pipSupported(): Boolean =
+        !isTvDevice && packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+
+    private fun enterPip() {
+        if (!pipSupported()) return
+        val size = player?.videoSize
+        val ratio = if (size != null && size.width > 0 && size.height > 0) {
+            val r = size.width.toFloat() / size.height
+            when {
+                r > 2.39f -> Rational(239, 100)
+                r < 1 / 2.39f -> Rational(100, 239)
+                else -> Rational(size.width, size.height)
+            }
+        } else {
+            Rational(16, 9)
+        }
+        runCatching { enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(ratio).build()) }
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        // Pressing Home while something plays keeps it going in a small window.
+        if (player?.isPlaying == true) enterPip()
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        inPip.value = isInPictureInPictureMode
+        playerView?.useController = !isInPictureInPictureMode
+        if (isInPictureInPictureMode) {
+            playerView?.hideController()
+            channelListOpen.value = false
+        }
+    }
+
+    // ---------------------------------------------------------------- other apps
 
     private fun currentItem(): PlayItem? {
         val i = player?.currentMediaItemIndex ?: PlaybackQueue.index
@@ -314,6 +706,8 @@ class PlayerActivity : ComponentActivity() {
         CastHelper.cast(this, item.url, item.title, item.image, PlaybackQueue.isLive)
     }
 
+    // ---------------------------------------------------------------- remote control
+
     /** Next / previous channel with wrap-around. */
     private fun zap(p: Player, delta: Int) {
         val count = p.mediaItemCount
@@ -324,6 +718,14 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // While the channel list is open the remote moves through it (Compose handles the keys).
+        if (channelListOpen.value) {
+            if (event.keyCode == KeyEvent.KEYCODE_BACK) {
+                if (event.action == KeyEvent.ACTION_UP) channelListOpen.value = false
+                return true
+            }
+            return super.dispatchKeyEvent(event)
+        }
         val p = player
         if (event.action == KeyEvent.ACTION_UP && event.keyCode == swallowKeyUp) {
             swallowKeyUp = -1
@@ -331,7 +733,15 @@ class PlayerActivity : ComponentActivity() {
         }
         if (p != null && event.action == KeyEvent.ACTION_DOWN) {
             val controllerShown = playerView?.isControllerFullyVisible == true
-            val zapWithDpad = PlaybackQueue.isLive && !controllerShown
+            val live = PlaybackQueue.isLive
+            val zapWithDpad = live && !controllerShown
+            if (live && !controllerShown && PlaybackQueue.items.size > 1 &&
+                (event.keyCode == KeyEvent.KEYCODE_MENU || event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT)
+            ) {
+                channelListOpen.value = true
+                swallowKeyUp = event.keyCode
+                return true
+            }
             val delta = when (event.keyCode) {
                 KeyEvent.KEYCODE_CHANNEL_UP -> 1
                 KeyEvent.KEYCODE_CHANNEL_DOWN -> -1
@@ -349,13 +759,17 @@ class PlayerActivity : ComponentActivity() {
     }
 
     companion object {
+        /** Typical TV intro length; "Skip intro" jumps this far ahead. */
+        private const val INTRO_SKIP_MS = 85_000L
+        private const val NEXT_COUNTDOWN_MS = 15_000L
+
         fun start(context: Context, items: List<PlayItem>, index: Int, isLive: Boolean, userAgent: String) {
             if (items.isEmpty()) return
             PlaybackQueue.items = items
             PlaybackQueue.index = index
             PlaybackQueue.isLive = isLive
             PlaybackQueue.userAgent = userAgent
-            context.startActivity(Intent(context, PlayerActivity::class.java))
+            context.startActivity(Intent(context, PlayerActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
         }
     }
 }

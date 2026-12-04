@@ -76,6 +76,9 @@ data class Details(
 
 data class SeriesInfo(val details: Details, val episodes: List<Episode>)
 
+/** One TV programme from the guide (times in ms). */
+data class Programme(val title: String, val description: String?, val start: Long, val end: Long)
+
 class LoginFailedException : Exception("Login failed")
 
 fun favKey(sourceId: String, item: Item): String = "$sourceId|${item.id}"

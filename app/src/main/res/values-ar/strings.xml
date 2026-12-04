@@ -108,4 +108,21 @@
     <string name="cast_unavailable">العرض على التلفزيون مش متاح على الجهاز ده (محتاج خدمات Google Play).</string>
     <string name="casting_to_fmt">شغّال على %1$s</string>
     <string name="more_options">خيارات أكتر</string>
+    <string name="channel_list">القنوات</string>
+    <string name="picture_size">حجم الصورة</string>
+    <string name="pip">صورة داخل صورة</string>
+    <string name="size_fit">ملائمة</string>
+    <string name="size_zoom">تكبير (قص)</string>
+    <string name="size_fill">ملء الشاشة</string>
+    <string name="skip_intro">تخطي المقدمة</string>
+    <string name="next_episode_in_fmt">الحلقة الجاية خلال %1$d ثانية</string>
+    <string name="play_now">شغّل دلوقتي</string>
+    <string name="epg_now_fmt">الآن: %1$s</string>
+    <string name="epg_next_fmt">بعده %1$s · %2$s</string>
+    <string name="epg_schedule">دليل البرامج</string>
+    <string name="epg_none">مفيش دليل برامج للقناة دي.</string>
+    <string name="downloads">التحميلات</string>
+    <string name="downloads_summary_fmt">%1$d عنصر · %2$s</string>
+    <string name="downloads_empty">مفيش تحميلات لسه</string>
+    <string name="downloads_empty_hint">دوس على زرار التحميل في أي فيلم أو حلقة عشان تتفرج عليها من غير نت.</string>
 </resources>

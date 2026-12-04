@@ -6,6 +6,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -60,6 +62,21 @@ class Repository(
     }
 
     val tmdb = TmdbApi(context, http, json)
+
+    private val epgCache = ConcurrentHashMap<String, Pair<Long, List<Programme>>>()
+    private val epgGate = Semaphore(4) // don't flood the server while the user scrolls
+
+    /** Guide for a live channel (Xtream only), cached for 15 minutes. */
+    suspend fun epg(source: Source, item: Item, limit: Int): List<Programme> {
+        if (source.type != SourceType.XTREAM || !item.id.startsWith("live_")) return emptyList()
+        val key = "${source.id}|${item.id}|$limit"
+        epgCache[key]?.let { (time, list) -> if (System.currentTimeMillis() - time < 15 * 60_000) return list }
+        val list = epgGate.withPermit {
+            runCatching { xtream.shortEpg(source, item.id.removePrefix("live_"), limit) }.getOrDefault(emptyList())
+        }
+        epgCache[key] = System.currentTimeMillis() to list
+        return list
+    }
 
     /** Series page data: the provider's episodes, with TMDB filling in names, stories and pictures. */
     suspend fun seriesInfo(source: Source, item: Item): SeriesInfo {

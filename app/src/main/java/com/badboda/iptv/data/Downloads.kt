@@ -76,6 +76,25 @@ object Downloads {
         }
     }
 
+    data class Entry(val url: String, val title: String, val image: String?, val status: Status, val bytes: Long)
+
+    /** Everything the user has downloaded or is downloading, newest first. */
+    fun all(context: Context): List<Entry> {
+        val raw = prefs(context).all
+        return raw.mapNotNull { (url, value) ->
+            val meta = (value as? String)?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return@mapNotNull null
+            val id = meta.optLong("id", -1L).takeIf { it >= 0 } ?: return@mapNotNull null
+            val status = status(context, url)
+            if (status == Status.None) return@mapNotNull null
+            val bytes = runCatching {
+                manager(context).query(DownloadManager.Query().setFilterById(id))?.use { c ->
+                    if (c.moveToFirst()) c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)) else 0L
+                } ?: 0L
+            }.getOrDefault(0L)
+            Triple(id, meta, Entry(url, meta.optString("t"), meta.optString("i").takeIf { it.isNotBlank() }, status, bytes))
+        }.sortedByDescending { it.first }.map { it.third }
+    }
+
     /** Where to play a finished download from, or null to stream it. */
     fun localUri(context: Context, url: String): String? {
         if (status(context, url) != Status.Done) return null

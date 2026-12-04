@@ -150,6 +150,30 @@ class XtreamApi(private val http: OkHttpClient, private val json: Json) {
         return SeriesInfo(details, episodes)
     }
 
+    /** Programme guide for one live channel: what's on now and the next [limit] - 1 shows. */
+    suspend fun shortEpg(s: Source, streamId: String, limit: Int): List<Programme> {
+        val root = get(s, "get_short_epg", "&stream_id=${enc(streamId)}&limit=$limit").obj() ?: return emptyList()
+        return root["epg_listings"].arr().orEmpty().mapNotNull { it.obj() }.mapNotNull { o ->
+            val start = o.str("start_timestamp")?.toLongOrNull() ?: return@mapNotNull null
+            val end = (o.str("stop_timestamp") ?: o.str("end_timestamp"))?.toLongOrNull() ?: return@mapNotNull null
+            Programme(
+                title = base64(o.str("title")) ?: "",
+                description = base64(o.str("description")),
+                start = start * 1000,
+                end = end * 1000,
+            )
+        }.sortedBy { it.start }
+    }
+
+    /** Xtream sends guide text base64-encoded; fall back to the raw text if it isn't. */
+    private fun base64(v: String?): String? {
+        if (v.isNullOrBlank()) return null
+        val decoded = runCatching {
+            String(android.util.Base64.decode(v, android.util.Base64.DEFAULT), Charsets.UTF_8)
+        }.getOrNull()
+        return (decoded ?: v).trim().takeIf { it.isNotEmpty() }
+    }
+
     private fun JsonObject.toDetails(): Details {
         val backdrop = when (val b = this["backdrop_path"]) {
             is JsonArray -> (b.firstOrNull() as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content

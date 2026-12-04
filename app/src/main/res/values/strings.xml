@@ -110,4 +110,21 @@
     <string name="cast_unavailable">Casting isn\'t available on this device (needs Google Play services).</string>
     <string name="casting_to_fmt">Playing on %1$s</string>
     <string name="more_options">More options</string>
+    <string name="channel_list">Channels</string>
+    <string name="picture_size">Picture size</string>
+    <string name="pip">Picture-in-picture</string>
+    <string name="size_fit">Fit</string>
+    <string name="size_zoom">Zoom (crop)</string>
+    <string name="size_fill">Stretch</string>
+    <string name="skip_intro">Skip intro</string>
+    <string name="next_episode_in_fmt">Next episode in %1$d s</string>
+    <string name="play_now">Play now</string>
+    <string name="epg_now_fmt">Now: %1$s</string>
+    <string name="epg_next_fmt">Next %1$s · %2$s</string>
+    <string name="epg_schedule">TV guide</string>
+    <string name="epg_none">No guide for this channel.</string>
+    <string name="downloads">Downloads</string>
+    <string name="downloads_summary_fmt">%1$d items · %2$s</string>
+    <string name="downloads_empty">No downloads yet</string>
+    <string name="downloads_empty_hint">Tap the download button on a movie or an episode to watch it offline.</string>
 </resources>

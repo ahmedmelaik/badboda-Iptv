@@ -13,6 +13,7 @@ import com.badboda.iptv.data.SeriesInfo
 import com.badboda.iptv.data.TmdbApi
 import com.badboda.iptv.data.Item
 import com.badboda.iptv.data.Library
+import com.badboda.iptv.data.Programme
 import com.badboda.iptv.data.Source
 import com.badboda.iptv.data.favKey
 import kotlinx.coroutines.Job
@@ -148,6 +149,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun seriesInfo(item: Item): SeriesInfo {
         val source = _state.value.active ?: return SeriesInfo(Details(), emptyList())
         return repo.seriesInfo(source, item)
+    }
+
+    suspend fun epg(item: Item, limit: Int): List<Programme> {
+        val source = _state.value.active ?: return emptyList()
+        return repo.epg(source, item, limit)
     }
 
     // --- TMDB (online movie / series info) ---

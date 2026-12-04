@@ -21,8 +21,8 @@ android {
         applicationId = "com.badboda.iptv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.5.0"
+        versionCode = 8
+        versionName = "1.6.0"
         buildConfigField("String", "TMDB_TOKEN", "\"$tmdbToken\"")
     }
 
@@ -81,6 +81,8 @@ dependencies {
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.exoplayer.hls)
     implementation(libs.media3.ui)
+    // FFmpeg audio decoder (AC3 / E-AC3 / DTS / TrueHD) for phones without hardware support.
+    implementation(libs.media3.ffmpeg.decoder)
 
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)

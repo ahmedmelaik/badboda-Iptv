@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -35,6 +36,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -96,6 +98,7 @@ fun HomeScreen(
     onManageSources: () -> Unit,
     onOpenSeries: (Item) -> Unit,
     onOpenMovie: (Item) -> Unit,
+    onOpenDownloads: () -> Unit = {},
 ) {
     if (!state.initialized) {
         LoadingBox(stringResource(R.string.loading))
@@ -199,6 +202,7 @@ fun HomeScreen(
             onSettings = onManageSources,
             showSearch = !phone,
             onFavorites = if (phone) ({ tab = Tab.FAVORITES }) else null,
+            onDownloads = onOpenDownloads,
         )
         if (!phone) TabsRow(tab = tab, onTab = { tab = it }, requestInitialFocus = tv, includeHome = !tv)
 
@@ -317,6 +321,7 @@ private fun TopBar(
     onSettings: () -> Unit,
     showSearch: Boolean = true,
     onFavorites: (() -> Unit)? = null,
+    onDownloads: () -> Unit = {},
 ) {
     val searchFocus = remember { FocusRequester() }
     LaunchedEffect(searching) {
@@ -362,6 +367,9 @@ private fun TopBar(
                     Icon(Icons.Filled.Favorite, contentDescription = stringResource(R.string.tab_favorites))
                 }
             }
+        }
+        IconButton(onClick = onDownloads) {
+            Icon(AppIcons.Download, contentDescription = stringResource(R.string.downloads))
         }
         IconButton(onClick = onRefresh) {
             Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.refresh))
@@ -524,13 +532,15 @@ private fun ChannelRow(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
+    var schedule by remember { mutableStateOf(false) }
+    val hasGuide = LocalEpgLoader.current != null && item.id.startsWith("live_")
     FocusCard(
         onClick = onClick,
         onLongClick = onLongClick,
-        modifier = Modifier.fillMaxWidth().height(72.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
     ) {
         Row(
-            Modifier.fillMaxSize().padding(horizontal = 12.dp),
+            Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -567,6 +577,7 @@ private fun ChannelRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                NowNext(item)
             }
             if (favorite) {
                 Icon(
@@ -576,8 +587,18 @@ private fun ChannelRow(
                     modifier = Modifier.size(18.dp),
                 )
             }
+            if (hasGuide) {
+                IconButton(onClick = { schedule = true }) {
+                    Icon(
+                        Icons.Filled.DateRange,
+                        contentDescription = stringResource(R.string.epg_schedule),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
     }
+    if (schedule) ScheduleDialog(item) { schedule = false }
 }
 
 @Composable
