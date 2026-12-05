@@ -394,6 +394,9 @@ private fun EpisodeRow(
                     title = "$seriesName · ${ep.title}",
                     image = ep.image ?: fallbackImage,
                     userAgent = userAgent,
+                    // Downloads/Badboda IPTV/<series>/S01E03 - <episode>.mp4
+                    folder = seriesName,
+                    fileName = "S%02dE%02d - %s".format(java.util.Locale.ROOT, ep.season, ep.number, ep.title),
                 )
                 EpisodeMenu(ep, "$seriesName · ${ep.title}", ep.image ?: fallbackImage)
             }

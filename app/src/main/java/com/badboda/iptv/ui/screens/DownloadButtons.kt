@@ -57,7 +57,14 @@ private fun rememberDownloadStatus(url: String, tick: Int): Downloads.Status {
 
 /** Small icon next to an episode: download → progress ring → ✓ (tap ✓ or the ring to delete / cancel). */
 @Composable
-internal fun DownloadIconButton(url: String, title: String, image: String?, userAgent: String) {
+internal fun DownloadIconButton(
+    url: String,
+    title: String,
+    image: String?,
+    userAgent: String,
+    folder: String? = null,
+    fileName: String? = null,
+) {
     val context = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
     var confirm by remember { mutableStateOf(false) }
@@ -66,7 +73,7 @@ internal fun DownloadIconButton(url: String, title: String, image: String?, user
     IconButton(onClick = {
         when (status) {
             Downloads.Status.None, Downloads.Status.Failed -> {
-                Downloads.start(context, url, title, image, userAgent)
+                Downloads.start(context, url, title, image, userAgent, folder, fileName)
                 tick++
             }
             else -> confirm = true
@@ -114,7 +121,14 @@ internal fun DownloadIconButton(url: String, title: String, image: String?, user
 
 /** Wide button for the movie page: "Download" → "Downloading 45%" → "Downloaded ✓". */
 @Composable
-internal fun DownloadWideButton(url: String, title: String, image: String?, userAgent: String, modifier: Modifier = Modifier) {
+internal fun DownloadWideButton(
+    url: String,
+    title: String,
+    image: String?,
+    userAgent: String,
+    modifier: Modifier = Modifier,
+    folder: String? = null,
+) {
     val context = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
     var confirm by remember { mutableStateOf(false) }
@@ -124,7 +138,7 @@ internal fun DownloadWideButton(url: String, title: String, image: String?, user
         onClick = {
             when (status) {
                 Downloads.Status.None, Downloads.Status.Failed -> {
-                    Downloads.start(context, url, title, image, userAgent)
+                    Downloads.start(context, url, title, image, userAgent, folder)
                     tick++
                 }
                 else -> confirm = true

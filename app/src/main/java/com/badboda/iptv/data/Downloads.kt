@@ -29,12 +29,29 @@ object Downloads {
     private fun idFor(context: Context, url: String): Long? =
         prefs(context).getString(url, null)?.let { runCatching { JSONObject(it).getLong("id") }.getOrNull() }
 
-    fun start(context: Context, url: String, title: String, image: String?, userAgent: String) {
+    /** Removes characters that aren't allowed in file / folder names. */
+    private fun safeName(s: String, max: Int = 90): String =
+        s.replace(Regex("""[\\/:*?"<>|]"""), " ").replace(Regex("""\s+"""), " ").trim().trim('.').take(max)
+
+    /**
+     * Downloads go to Downloads/Badboda IPTV/<folder>/<file>: one folder per movie or series
+     * ([folder] = its name), so episodes of a series end up together.
+     */
+    fun start(
+        context: Context,
+        url: String,
+        title: String,
+        image: String?,
+        userAgent: String,
+        folder: String? = null,
+        fileName: String? = null,
+    ) {
         idFor(context, url)?.let { runCatching { manager(context).remove(it) } }
         val ext = url.substringBefore('?').substringAfterLast('/').substringAfterLast('.', "")
             .lowercase().takeIf { it.length in 2..4 && it.all(Char::isLetterOrDigit) && it != "m3u8" } ?: "mp4"
-        val fileName = title.replace(Regex("""[\\/:*?"<>|]"""), " ").replace(Regex("""\s+"""), " ")
-            .trim().take(90).ifBlank { "video" } + "." + ext
+        val file = safeName(fileName ?: title).ifBlank { "video" } + "." + ext
+        val dir = folder?.let { safeName(it, 80) }?.takeIf { it.isNotBlank() }
+        val relative = if (dir != null) "$dir/$file" else file
 
         val request = DownloadManager.Request(Uri.parse(url))
             .setTitle(title)
@@ -44,9 +61,10 @@ object Downloads {
             .setAllowedOverRoaming(true)
         request.addRequestHeader("User-Agent", userAgent.ifBlank { DEFAULT_USER_AGENT })
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Badboda IPTV/$fileName")
+            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Badboda IPTV/$relative")
         } else {
-            request.setDestinationInExternalFilesDir(context, Environment.DIRECTORY_MOVIES, fileName)
+            if (dir != null) context.getExternalFilesDir(Environment.DIRECTORY_MOVIES)?.let { java.io.File(it, dir).mkdirs() }
+            request.setDestinationInExternalFilesDir(context, Environment.DIRECTORY_MOVIES, relative)
         }
         val id = manager(context).enqueue(request)
         val meta = JSONObject().put("id", id).put("t", title)
