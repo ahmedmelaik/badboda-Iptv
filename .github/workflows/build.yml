@@ -28,6 +28,15 @@ jobs:
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
             echo "Sync: on"
+            # What the file covers (package names, whether Google sign-in is set up); no keys printed.
+            python3 - <<'PY'
+          import json
+          d = json.load(open("app/google-services.json"))
+          for c in d.get("client", []):
+              pkg = c["client_info"]["android_client_info"]["package_name"]
+              web = any(o.get("client_type") == 3 for o in c.get("oauth_client", []))
+              print(f"  app {pkg}: google sign-in web client = {web}")
+          PY
           else
             echo "Sync: off (no GOOGLE_SERVICES_JSON secret)"
           fi
