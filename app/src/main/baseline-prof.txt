@@ -1,0 +1,5 @@
+# Compile all of the app's own code ahead of time when it's installed (profileinstaller),
+# so the first scrolls on a TV don't run in the interpreter / JIT.
+# Compose, Media3 and the other libraries ship their own profiles.
+HSPLcom/badboda/iptv/**->**(**)**
+Lcom/badboda/iptv/**;

@@ -426,7 +426,7 @@ private fun GlowGrid(items: List<Item>, state: UiState, onPlay: (List<Item>, Int
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        itemsIndexed(items) { i, item ->
+        itemsIndexed(items, contentType = { _, _ -> "card" }) { i, item ->
             GlowCard(
                 item = item,
                 favorite = favKey(state.active?.id.orEmpty(), item) in state.favorites,
@@ -464,6 +464,7 @@ internal fun GlowCard(
     val live = item.kind == ContentKind.LIVE
     val tint = tintFor(item)
     val hasArt = !item.logo.isNullOrBlank()
+    val light = com.badboda.iptv.ui.theme.LocalLightEffects.current
     FocusCard(
         onClick = onClick,
         onLongClick = onLongClick,
@@ -476,9 +477,12 @@ internal fun GlowCard(
                 Modifier
                     .fillMaxWidth()
                     .aspectRatio(if (live) 1.25f else 2f / 3f)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(tint.copy(alpha = if (focused) 0.95f else 0.7f), tint.copy(alpha = 0.25f)),
+                    .then(
+                        if (light) Modifier.background(tint.copy(alpha = if (focused) 0.75f else 0.45f))
+                        else Modifier.background(
+                            Brush.verticalGradient(
+                                listOf(tint.copy(alpha = if (focused) 0.95f else 0.7f), tint.copy(alpha = 0.25f)),
+                            ),
                         ),
                     ),
                 contentAlignment = Alignment.Center,

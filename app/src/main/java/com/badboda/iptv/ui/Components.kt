@@ -89,7 +89,8 @@ fun FocusCard(
             .border(BorderStroke(2.dp, if (focused) colors.primary else Color.Transparent), shape)
             .combinedClickable(
                 interactionSource = interaction,
-                indication = LocalIndication.current,
+                // The border already shows the focus; skip the ripple layer in light mode.
+                indication = if (light) null else LocalIndication.current,
                 onLongClick = onLongClick,
                 onClick = onClick,
             ),

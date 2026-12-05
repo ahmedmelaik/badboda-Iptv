@@ -8,6 +8,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -78,24 +79,26 @@ val LocalAppStyle = staticCompositionLocalOf { DarkStyle }
 @Composable
 fun Modifier.appBackground(): Modifier {
     val s = LocalAppStyle.current
-    return this.drawBehind {
-        drawRect(s.base)
+    // Light effects (TVs): one flat colour, nothing to recompute while scrolling.
+    if (LocalLightEffects.current) return this.drawBehind { drawRect(s.base) }
+    return this.drawWithCache {
         val w = size.width
         val h = size.height
-        drawRect(
-            Brush.radialGradient(
-                listOf(s.glowA.copy(alpha = if (s.dark) 0.55f else 0.7f), Color.Transparent),
-                center = Offset(w * 0.85f, h * 0.05f),
-                radius = maxOf(w, h) * 0.6f,
-            ),
+        val a = Brush.radialGradient(
+            listOf(s.glowA.copy(alpha = if (s.dark) 0.55f else 0.7f), Color.Transparent),
+            center = Offset(w * 0.85f, h * 0.05f),
+            radius = maxOf(w, h) * 0.6f,
         )
-        drawRect(
-            Brush.radialGradient(
-                listOf(s.glowB.copy(alpha = if (s.dark) 0.45f else 0.8f), Color.Transparent),
-                center = Offset(w * 0.05f, h * 0.55f),
-                radius = maxOf(w, h) * 0.55f,
-            ),
+        val b = Brush.radialGradient(
+            listOf(s.glowB.copy(alpha = if (s.dark) 0.45f else 0.8f), Color.Transparent),
+            center = Offset(w * 0.05f, h * 0.55f),
+            radius = maxOf(w, h) * 0.55f,
         )
+        onDrawBehind {
+            drawRect(s.base)
+            drawRect(a)
+            drawRect(b)
+        }
     }
 }
 
@@ -124,8 +127,12 @@ fun Modifier.neuShadow(style: AppStyle, corner: Dp, distance: Dp = 6.dp, blur: D
 @Composable
 fun Modifier.softCard(shape: Shape, corner: Dp, fill: Color? = null): Modifier {
     val s = LocalAppStyle.current
+    if (LocalLightEffects.current) {
+        // Flat card, no shadow or gradient edge.
+        return this.clip(shape).background(fill ?: s.card)
+    }
     return this
-        .then(if (LocalLightEffects.current) Modifier else Modifier.neuShadow(s, corner))
+        .neuShadow(s, corner)
         .clip(shape)
         .background(fill ?: s.card)
         .border(

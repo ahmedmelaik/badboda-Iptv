@@ -1,13 +1,43 @@
 package com.badboda.iptv
 
 import android.app.Application
+import com.badboda.iptv.ui.isTv
 import com.badboda.iptv.data.Repository
 import com.badboda.iptv.data.SourceStore
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
-class BadbodaApp : Application() {
+class BadbodaApp : Application(), coil.ImageLoaderFactory {
+
+    /**
+     * Posters and logos. On TVs (weak CPUs, little memory): 16-bit bitmaps (half the memory),
+     * and at most two images decoded at a time so scrolling keeps the CPU for the UI.
+     */
+    override fun newImageLoader(): coil.ImageLoader {
+        val tv = isTv()
+        return coil.ImageLoader.Builder(this)
+            .crossfade(false)
+            .allowRgb565(tv)
+            .respectCacheHeaders(false)
+            .memoryCache {
+                coil.memory.MemoryCache.Builder(this).maxSizePercent(if (tv) 0.20 else 0.25).build()
+            }
+            .diskCache {
+                coil.disk.DiskCache.Builder()
+                    .directory(cacheDir.resolve("images"))
+                    .maxSizeBytes(150L * 1024 * 1024)
+                    .build()
+            }
+            .apply {
+                if (tv) {
+                    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+                    decoderDispatcher(kotlinx.coroutines.Dispatchers.Default.limitedParallelism(2))
+                }
+            }
+            .build()
+    }
+
 
     val json = Json {
         ignoreUnknownKeys = true
