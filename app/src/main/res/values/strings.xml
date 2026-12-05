@@ -239,4 +239,10 @@
     <string name="pin_wrong">Wrong PIN</string>
     <string name="pin_mismatch">The two PINs didn\'t match. Try again.</string>
     <string name="sync_send_sources">Send my subscriptions to the TV too</string>
+    <string name="welcome_choose">How do you want to add your subscription?</string>
+    <string name="welcome_manual">Enter it manually</string>
+    <string name="welcome_manual_body">Type your Xtream Codes details or an M3U link.</string>
+    <string name="welcome_phone">With a code from your phone</string>
+    <string name="welcome_phone_body">Your phone sends the subscription, favorites and profiles. Nothing to type.</string>
+    <string name="welcome_phone_steps">On your phone (signed in with Google): Settings → Link a TV, then enter this code:</string>
 </resources>

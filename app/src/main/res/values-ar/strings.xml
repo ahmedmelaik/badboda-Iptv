@@ -237,4 +237,10 @@
     <string name="pin_wrong">الرقم غلط</string>
     <string name="pin_mismatch">الرقمين مش زي بعض، جرّب تاني.</string>
     <string name="sync_send_sources">ابعت اشتراكاتي للتي في كمان</string>
+    <string name="welcome_choose">تحب تضيف اشتراكك إزاي؟</string>
+    <string name="welcome_manual">ادخل يدوي</string>
+    <string name="welcome_manual_body">اكتب بيانات Xtream Codes أو رابط M3U.</string>
+    <string name="welcome_phone">بكود من الموبايل</string>
+    <string name="welcome_phone_body">الموبايل يبعتلك الاشتراك والمفضلة والبروفايلات، من غير ما تكتب حاجة.</string>
+    <string name="welcome_phone_steps">من موبايلك (وإنت مسجّل بجوجل): الإعدادات ← ربط تي في، واكتب الكود ده:</string>
 </resources>

@@ -1,5 +1,14 @@
 package com.badboda.iptv.ui.screens
 
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material3.CircularProgressIndicator
+import com.badboda.iptv.ui.theme.softCard
 import com.badboda.iptv.ui.theme.appBackground
 import android.widget.Toast
 import androidx.compose.ui.unit.Dp
@@ -699,11 +708,20 @@ private fun PosterCard(item: Item, favorite: Boolean, onClick: () -> Unit, onLon
 
 @Composable
 private fun WelcomeScreen(onAddSource: () -> Unit) {
+    val wide = LocalConfiguration.current.screenWidthDp >= 600
+    val sync = com.badboda.iptv.data.CloudSync
+    val st by sync.state
+    val first = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+    // Leaving the screen stops waiting for a phone.
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { sync.stopPairing() } }
+
     Column(
         Modifier
             .fillMaxSize()
             .appBackground()
             .verticalScroll(androidx.compose.foundation.rememberScrollState())
+            .statusBarsPadding()
             .padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -712,17 +730,135 @@ private fun WelcomeScreen(onAddSource: () -> Unit) {
             Text("Badboda", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
             Text(" IPTV", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.secondary)
         }
-        Spacer(Modifier.height(8.dp))
-        MessageBox(
-            title = stringResource(R.string.welcome_title),
-            body = stringResource(R.string.welcome_body) + "\n\n" + stringResource(R.string.disclaimer),
-            actionLabel = stringResource(R.string.add_playlist),
-            onAction = onAddSource,
-            modifier = Modifier.height(320.dp),
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(R.string.welcome_title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            stringResource(R.string.welcome_choose),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
-        // A new TV: link it to the phone, which can send its subscription along.
-        if (com.badboda.iptv.data.CloudSync.enabled) {
-            SyncSettings(Modifier.widthIn(max = 560.dp))
+        Spacer(Modifier.height(24.dp))
+
+        val manual: @Composable (Modifier) -> Unit = { m ->
+            WelcomeOption(
+                icon = { Icon(Icons.Filled.Edit, null, modifier = Modifier.size(34.dp)) },
+                title = stringResource(R.string.welcome_manual),
+                body = stringResource(R.string.welcome_manual_body),
+                modifier = m.focusRequester(first),
+                onClick = onAddSource,
+            )
         }
+        val phone: @Composable (Modifier) -> Unit = { m ->
+            val code = st.pairingCode
+            WelcomeOption(
+                icon = { Icon(AppIcons.Cast, null, modifier = Modifier.size(34.dp)) },
+                title = stringResource(R.string.welcome_phone),
+                body = when {
+                    code != null -> stringResource(R.string.welcome_phone_steps)
+                    st.error != null -> st.error.orEmpty()
+                    else -> stringResource(R.string.welcome_phone_body)
+                },
+                modifier = m,
+                onClick = { if (code == null && !st.busy) sync.startPairing() },
+            ) {
+                when {
+                    code != null -> {
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            code.chunked(3).joinToString(" "),
+                            style = MaterialTheme.typography.displaySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.sync_waiting), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    st.busy -> {
+                        Spacer(Modifier.height(12.dp))
+                        CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                    }
+                }
+            }
+        }
+
+        val showPhone = sync.enabled
+        if (wide) {
+            Row(
+                Modifier.widthIn(max = 820.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                manual(Modifier.weight(1f).fillMaxHeight())
+                if (showPhone) phone(Modifier.weight(1f).fillMaxHeight())
+            }
+        } else {
+            Column(Modifier.widthIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                manual(Modifier.fillMaxWidth())
+                if (showPhone) phone(Modifier.fillMaxWidth())
+            }
+        }
+
+        Spacer(Modifier.height(24.dp))
+        Text(
+            stringResource(R.string.disclaimer),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(max = 600.dp),
+        )
+    }
+}
+
+/** A big choice card on the welcome screen; grows and gets a border when focused (TV remote). */
+@Composable
+private fun WelcomeOption(
+    icon: @Composable () -> Unit,
+    title: String,
+    body: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    extra: @Composable () -> Unit = {},
+) {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val scale by androidx.compose.animation.core.animateFloatAsState(if (focused) 1.04f else 1f, label = "opt")
+    Column(
+        modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .softCard(RoundedCornerShape(24.dp), 24.dp)
+            .then(
+                if (focused) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(24.dp))
+                else Modifier,
+            )
+            .clip(RoundedCornerShape(24.dp))
+            .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), onClick = onClick)
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .size(64.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.primary,
+            ) { icon() }
+        }
+        Spacer(Modifier.height(14.dp))
+        Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            body,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        extra()
     }
 }
