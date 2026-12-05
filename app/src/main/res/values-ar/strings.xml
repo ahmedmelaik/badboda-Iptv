@@ -198,7 +198,7 @@
     <string name="ob4_title">حمّل واتفرج في أي مكان</string>
     <string name="ob4_body">حمّل الأفلام والحلقات ووقّف التحميل وكمّله بعدين، وكمّل الفرجة من مكان ما وقفت، أو شغّلها على التي في.</string>
     <string name="sync_title">المزامنة بين الأجهزة</string>
-    <string name="sync_off">سجّل دخول عشان المفضلة و"كمّل مشاهدة" واشتراكاتك يبقوا زي بعض على الموبايل والتي في.</string>
+    <string name="sync_off">سجّل دخول عشان المفضلة و"كمّل مشاهدة" يبقوا زي بعض على الموبايل والتي في.</string>
     <string name="sync_signed_in_fmt">شغالة · %1$s</string>
     <string name="sync_linked_device">شغالة · الجهاز ده مربوط بحسابك</string>
     <string name="sync_sign_in_google">سجّل دخول بجوجل</string>
@@ -212,5 +212,5 @@
     <string name="sync_link_hint">على التي في: الإعدادات ← اربط بكود، واكتب الكود اللي ظاهر.</string>
     <string name="sync_code_wrong">الكود مش موجود. راجعه أو اطلع كود جديد على التي في.</string>
     <string name="sync_linked_ok">التي في اتربط، وهيتزامن خلال ثواني.</string>
-    <string name="sync_help">الاشتراكات بتتزامن ببيانات الدخول بتاعتها، ومحفوظة في حسابك بس.</string>
+    <string name="sync_help">الاشتراكات وبيانات الدخول مش بتتزامن، وبتفضل على الجهاز بس. ضيف نفس الاشتراك على كل جهاز مرة واحدة، والمفضلة والمشاهدة هيتربطوا بيه لوحدهم.</string>
 </resources>

@@ -28,14 +28,17 @@ import kotlinx.serialization.encodeToString
 import java.security.MessageDigest
 
 /**
- * Keeps favorites, "continue watching" positions and subscriptions the same on every device
+ * Keeps favorites and "continue watching" positions the same on every device
  * signed in to the same account (Firebase Auth + Firestore).
  *
  * Phones sign in with Google. A TV can do the same, or show a short code that's entered on a
  * signed-in phone (Settings → Link a TV): the TV then reads and writes that account's data.
  *
- * Data: users/{account}/fav/{hash} {k, on, t}, users/{account}/src/{id} {j, del, t},
- * users/{account}/resume/{hash} {u, p, d, n, i, del, t}. For each item the newest change wins.
+ * Subscriptions are not synced (their passwords stay on the device); each device adds its own,
+ * and the same subscription gets the same id everywhere (stableSourceId), so favorites match.
+ *
+ * Data: users/{account}/fav/{hash} {k, on, t}, users/{account}/resume/{hash} {u, p, d, n, i, del, t}.
+ * For each item the newest change wins.
  */
 object CloudSync {
 
@@ -197,11 +200,8 @@ object CloudSync {
 
     private fun startListening(acc: String) {
         stopListening()
-        listeners += col(acc, "src").addSnapshotListener { snap, _ ->
-            snap ?: return@addSnapshotListener
-            val first = !prefs().getBoolean("seen_src", false)
-            scope.launch { applySources(acc, snap.documents, first) }
-        }
+        // Subscriptions (with their passwords) aren't synced any more: remove copies older versions uploaded.
+        col(acc, "src").get().addOnSuccessListener { snap -> snap.documents.forEach { it.reference.delete() } }
         listeners += col(acc, "fav").addSnapshotListener { snap, _ ->
             snap ?: return@addSnapshotListener
             val first = !prefs().getBoolean("seen_fav", false)
@@ -223,29 +223,6 @@ object CloudSync {
 
     private val store get() = (app as BadbodaApp).store
     private val json get() = (app as BadbodaApp).json
-
-    private suspend fun applySources(acc: String, docs: List<DocumentSnapshot>, first: Boolean) {
-        val local = store.snapshotSources()
-        val remoteIds = mutableSetOf<String>()
-        for (d in docs) {
-            val id = d.id
-            remoteIds += id
-            val t = d.getLong("t") ?: 0L
-            if (t <= localTime("src:$id")) continue
-            setLocalTime("src:$id", t)
-            if (d.getBoolean("del") == true) {
-                store.deleteFromSync(id)
-            } else {
-                val source = d.getString("j")?.let { runCatching { json.decodeFromString<Source>(it) }.getOrNull() } ?: continue
-                store.putFromSync(source)
-            }
-        }
-        if (first) {
-            // First sync on this device: upload what's only here.
-            local.filter { it.id !in remoteIds }.forEach { pushSource(acc, it, localTime("src:${it.id}").coerceAtLeast(1L)) }
-            prefs().edit().putBoolean("seen_src", true).apply()
-        }
-    }
 
     private suspend fun applyFavorites(acc: String, docs: List<DocumentSnapshot>, first: Boolean) {
         val local = store.snapshotFavorites()
@@ -296,10 +273,6 @@ object CloudSync {
 
     // ------------------------------------------------------------ local changes → cloud
 
-    private fun pushSource(acc: String, s: Source, t: Long) {
-        col(acc, "src").document(s.id).set(mapOf("j" to json.encodeToString(s), "del" to false, "t" to t), SetOptions.merge())
-    }
-
     private fun pushFavorite(acc: String, key: String, on: Boolean, t: Long) {
         col(acc, "fav").document(hash(key)).set(mapOf("k" to key, "on" to on, "t" to t))
     }
@@ -311,18 +284,6 @@ object CloudSync {
                 "i" to e.image, "del" to false, "t" to e.time,
             ),
         )
-    }
-
-    fun sourceSaved(s: Source) = local { acc ->
-        val t = System.currentTimeMillis()
-        setLocalTime("src:${s.id}", t)
-        pushSource(acc, s, t)
-    }
-
-    fun sourceDeleted(id: String) = local { acc ->
-        val t = System.currentTimeMillis()
-        setLocalTime("src:$id", t)
-        col(acc, "src").document(id).set(mapOf("del" to true, "j" to null, "t" to t))
     }
 
     fun favoriteChanged(key: String, on: Boolean) = local { acc ->

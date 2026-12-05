@@ -32,42 +32,60 @@ class SourceStore(private val context: Context, private val json: Json) {
     val activeId: Flow<String?> = context.dataStore.data.map { it[keyActive] }
     val favorites: Flow<Set<String>> = context.dataStore.data.map { it[keyFavorites] ?: emptySet() }
 
-    suspend fun save(source: Source) {
+    /** Saves (or updates) a playlist and makes it active; returns it with its stable id. */
+    suspend fun save(source: Source): Source {
+        val saved = source.copy(id = stableSourceId(source))
+        val moved = mutableListOf<Pair<String, String>>()
         context.dataStore.edit { p ->
-            val list = decode(p).toMutableList()
-            val i = list.indexOfFirst { it.id == source.id }
-            if (i >= 0) list[i] = source else list.add(source)
+            val list = decode(p).filterNot { it.id == source.id || it.id == saved.id }.toMutableList()
+            val i = decode(p).indexOfFirst { it.id == source.id || it.id == saved.id }
+            if (i >= 0 && i <= list.size) list.add(i, saved) else list.add(saved)
             p[keySources] = encode(list)
-            p[keyActive] = source.id
+            p[keyActive] = saved.id
+            if (source.id != saved.id) moved += renameFavorites(p, source.id, saved.id)
         }
-        CloudSync.sourceSaved(source)
+        pushMoved(moved)
+        return saved
+    }
+
+    /** Older versions gave playlists random ids; switch them to stable ones (once). */
+    suspend fun migrateIds() {
+        val moved = mutableListOf<Pair<String, String>>()
+        context.dataStore.edit { p ->
+            val list = decode(p)
+            if (list.all { it.id == stableSourceId(it) }) return@edit
+            val updated = list.map { s ->
+                val id = stableSourceId(s)
+                if (id != s.id) {
+                    moved += renameFavorites(p, s.id, id)
+                    if (p[keyActive] == s.id) p[keyActive] = id
+                }
+                s.copy(id = id)
+            }.distinctBy { it.id }
+            p[keySources] = encode(updated)
+        }
+        pushMoved(moved)
+    }
+
+    /** Favorites are "sourceId|itemId": move them to the new id. Returns (old key, new key) pairs. */
+    private fun renameFavorites(p: androidx.datastore.preferences.core.MutablePreferences, from: String, to: String): List<Pair<String, String>> {
+        val favs = p[keyFavorites] ?: return emptyList()
+        val pairs = favs.filter { it.startsWith("$from|") }.map { it to to + it.removePrefix(from) }
+        if (pairs.isEmpty()) return emptyList()
+        p[keyFavorites] = favs - pairs.map { it.first }.toSet() + pairs.map { it.second }
+        return pairs
+    }
+
+    private fun pushMoved(moved: List<Pair<String, String>>) {
+        moved.forEach { (old, new) ->
+            CloudSync.favoriteChanged(old, false)
+            CloudSync.favoriteChanged(new, true)
+        }
     }
 
     // ---- used by CloudSync for changes made on another device (not sent back)
 
-    suspend fun snapshotSources(): List<Source> = decode(context.dataStore.data.first())
     suspend fun snapshotFavorites(): Set<String> = context.dataStore.data.first()[keyFavorites] ?: emptySet()
-
-    suspend fun putFromSync(source: Source) {
-        context.dataStore.edit { p ->
-            val list = decode(p).toMutableList()
-            val i = list.indexOfFirst { it.id == source.id }
-            if (i >= 0) list[i] = source else list.add(source)
-            p[keySources] = encode(list)
-            if (p[keyActive] == null) p[keyActive] = source.id
-        }
-    }
-
-    suspend fun deleteFromSync(id: String) {
-        context.dataStore.edit { p ->
-            val list = decode(p).filterNot { it.id == id }
-            p[keySources] = encode(list)
-            if (p[keyActive] == id) {
-                val next = list.firstOrNull()?.id
-                if (next != null) p[keyActive] = next else p.remove(keyActive)
-            }
-        }
-    }
 
     suspend fun setFavoriteFromSync(key: String, on: Boolean) {
         context.dataStore.edit { p ->
@@ -86,7 +104,6 @@ class SourceStore(private val context: Context, private val json: Json) {
             }
             p[keyFavorites] = (p[keyFavorites] ?: emptySet()).filterNot { it.startsWith("$id|") }.toSet()
         }
-        CloudSync.sourceDeleted(id)
     }
 
     suspend fun setActive(id: String) {

@@ -111,3 +111,14 @@ val FALLBACK_USER_AGENTS = listOf(
 )
 
 fun favKey(sourceId: String, item: Item): String = "$sourceId|${item.id}"
+
+/**
+ * The same subscription gets the same id on every device (from its type, server and username),
+ * so favorites synced between devices point at the right one. Passwords aren't part of it.
+ */
+fun stableSourceId(s: Source): String {
+    if (s.id == "demo") return s.id
+    val key = s.type.name + "|" + s.url.trim().trimEnd('/').lowercase() + "|" + s.username.trim().lowercase()
+    return "s" + java.security.MessageDigest.getInstance("SHA-1").digest(key.toByteArray())
+        .joinToString("") { "%02x".format(it) }.take(16)
+}

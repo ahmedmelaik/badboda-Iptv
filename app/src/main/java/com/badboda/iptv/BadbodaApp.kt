@@ -33,6 +33,8 @@ class BadbodaApp : Application() {
         super.onCreate()
         com.badboda.iptv.data.AppPrefs.load(this)
         runCatching { com.badboda.iptv.data.CloudSync.init(this) }
+        // Playlists from older versions get their stable ids before anything reads them.
+        kotlinx.coroutines.runBlocking { runCatching { store.migrateIds() } }
         // Carry on with downloads that were waiting or running when the app was closed.
         runCatching { com.badboda.iptv.data.Downloads.resumeQueue(this) }
     }

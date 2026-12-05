@@ -208,7 +208,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val checked = verifyWithUserAgents(source)
                 repo.invalidate(checked.id)
                 loadedFor = null
-                store.save(checked)
+                val saved = store.save(checked)
+                repo.invalidate(saved.id)
                 onResult(null)
             } catch (e: CancellationException) {
                 throw e
