@@ -245,4 +245,9 @@
     <string name="welcome_phone">With a code from your phone</string>
     <string name="welcome_phone_body">Your phone sends the subscription, favorites and profiles. Nothing to type.</string>
     <string name="welcome_phone_steps">On your phone (signed in with Google): Settings → Link a TV, then enter this code:</string>
+    <string name="effects_title">Effects</string>
+    <string name="effects_hint">Light: no shadows, glow or grow-on-focus animations. Faster on TVs.</string>
+    <string name="effects_auto">Auto</string>
+    <string name="effects_full">Full</string>
+    <string name="effects_light">Light</string>
 </resources>

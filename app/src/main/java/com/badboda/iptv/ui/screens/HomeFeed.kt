@@ -386,7 +386,9 @@ internal fun ResumeCard(e: ResumeEntry, onClick: () -> Unit, onRemove: () -> Uni
     // Visible focus for the TV remote: grows a little and gets an accent border.
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val scale by animateFloatAsState(if (focused) 1.07f else 1f, label = "resumeFocus")
+    val light = com.badboda.iptv.ui.theme.LocalLightEffects.current
+    val animated by animateFloatAsState(if (focused) 1.07f else 1f, label = "resumeFocus")
+    val scale = if (light) 1f else animated
     Column(
         Modifier
             .width(150.dp)

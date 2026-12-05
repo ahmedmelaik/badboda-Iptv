@@ -68,7 +68,9 @@ fun FocusCard(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val scale by animateFloatAsState(if (focused) focusedScale else 1f, label = "focusScale")
+    val light = com.badboda.iptv.ui.theme.LocalLightEffects.current
+    val animated by animateFloatAsState(if (focused) focusedScale else 1f, label = "focusScale")
+    val scale = if (light) 1f else animated
     val colors = MaterialTheme.colorScheme
     val style = LocalAppStyle.current
     val fill = when {

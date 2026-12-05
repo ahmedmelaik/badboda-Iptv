@@ -226,7 +226,9 @@ private fun RailButton(
     val style = LocalAppStyle.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val scale by animateFloatAsState(if (focused) 1.12f else 1f, label = "rail")
+    val light = com.badboda.iptv.ui.theme.LocalLightEffects.current
+    val animated by animateFloatAsState(if (focused) 1.12f else 1f, label = "rail")
+    val scale = if (light) 1f else animated
     val glow = style.accentEnd
     val tint = when {
         selected -> MaterialTheme.colorScheme.onPrimary
@@ -241,7 +243,7 @@ private fun RailButton(
                 .graphicsLayer {
                     scaleX = scale
                     scaleY = scale
-                    if (selected) {
+                    if (selected && !light) {
                         shadowElevation = 22.dp.toPx()
                         shape = RoundedCornerShape(20.dp)
                         ambientShadowColor = glow
@@ -672,7 +674,9 @@ private fun SectionTile(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val scale by animateFloatAsState(if (focused) 1.06f else 1f, label = "tile")
+    val light = com.badboda.iptv.ui.theme.LocalLightEffects.current
+    val animated by animateFloatAsState(if (focused) 1.06f else 1f, label = "tile")
+    val scale = if (light) 1f else animated
     val shape = RoundedCornerShape(26.dp)
     Column(
         modifier
@@ -681,7 +685,7 @@ private fun SectionTile(
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
-                shadowElevation = if (focused) 24.dp.toPx() else 10.dp.toPx()
+                shadowElevation = if (light) 0f else if (focused) 24.dp.toPx() else 10.dp.toPx()
                 this.shape = shape
                 ambientShadowColor = color
                 spotShadowColor = color

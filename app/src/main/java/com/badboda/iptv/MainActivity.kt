@@ -24,6 +24,7 @@ import androidx.navigation.navArgument
 import com.badboda.iptv.ui.MainViewModel
 import com.badboda.iptv.ui.UpdateDialog
 import com.badboda.iptv.ui.DemoLaunch
+import com.badboda.iptv.ui.isTv
 import com.badboda.iptv.ui.screens.Tab
 import androidx.compose.runtime.LaunchedEffect
 import com.badboda.iptv.ui.screens.AddSourceScreen
@@ -68,8 +69,16 @@ class MainActivity : ComponentActivity() {
                 else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
             }
+            val effects by com.badboda.iptv.data.AppPrefs.effects
+            val light = when (effects) {
+                com.badboda.iptv.data.AppPrefs.EFFECTS_LIGHT -> true
+                com.badboda.iptv.data.AppPrefs.EFFECTS_FULL -> false
+                else -> remember { this@MainActivity.isTv() }
+            }
             BadbodaTheme(dark = dark) {
-                AppRoot(showSplash)
+                androidx.compose.runtime.CompositionLocalProvider(com.badboda.iptv.ui.theme.LocalLightEffects provides light) {
+                    AppRoot(showSplash)
+                }
             }
         }
         handlePlayLink(intent)

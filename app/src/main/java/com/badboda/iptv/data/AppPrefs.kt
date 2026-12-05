@@ -16,11 +16,24 @@ object AppPrefs {
 
     fun load(context: Context) {
         themeMode.value = prefs(context).getString("theme", THEME_SYSTEM) ?: THEME_SYSTEM
+        effects.value = prefs(context).getString("effects", EFFECTS_AUTO) ?: EFFECTS_AUTO
     }
 
     fun setThemeMode(context: Context, mode: String) {
         themeMode.value = mode
         prefs(context).edit().putString("theme", mode).apply()
+    }
+
+    // Effects: shadows / glow and grow-on-focus animations. "auto" = light on TVs, full elsewhere.
+    const val EFFECTS_AUTO = "auto"
+    const val EFFECTS_FULL = "full"
+    const val EFFECTS_LIGHT = "light"
+
+    val effects = mutableStateOf(EFFECTS_AUTO)
+
+    fun setEffects(context: Context, mode: String) {
+        effects.value = mode
+        prefs(context).edit().putString("effects", mode).apply()
     }
 
     fun onboarded(context: Context): Boolean = prefs(context).getBoolean("onboarded", false)

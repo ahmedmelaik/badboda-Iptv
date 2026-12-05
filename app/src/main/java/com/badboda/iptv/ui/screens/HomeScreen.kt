@@ -825,7 +825,9 @@ private fun WelcomeOption(
 ) {
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
-    val scale by androidx.compose.animation.core.animateFloatAsState(if (focused) 1.04f else 1f, label = "opt")
+    val light = com.badboda.iptv.ui.theme.LocalLightEffects.current
+    val animated by androidx.compose.animation.core.animateFloatAsState(if (focused) 1.04f else 1f, label = "opt")
+    val scale = if (light) 1f else animated
     Column(
         modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }

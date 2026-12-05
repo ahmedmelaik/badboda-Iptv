@@ -356,6 +356,28 @@ private fun ThemeSettings() {
                 )
             }
         }
+        Spacer(Modifier.height(14.dp))
+        val effects by com.badboda.iptv.data.AppPrefs.effects
+        Text(stringResource(R.string.effects_title), style = MaterialTheme.typography.titleSmall)
+        Text(
+            stringResource(R.string.effects_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(
+                com.badboda.iptv.data.AppPrefs.EFFECTS_AUTO to R.string.effects_auto,
+                com.badboda.iptv.data.AppPrefs.EFFECTS_FULL to R.string.effects_full,
+                com.badboda.iptv.data.AppPrefs.EFFECTS_LIGHT to R.string.effects_light,
+            ).forEach { (value, label) ->
+                androidx.compose.material3.FilterChip(
+                    selected = effects == value,
+                    onClick = { com.badboda.iptv.data.AppPrefs.setEffects(context, value) },
+                    label = { Text(stringResource(label)) },
+                )
+            }
+        }
     }
 }
 

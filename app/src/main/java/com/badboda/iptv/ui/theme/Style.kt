@@ -99,6 +99,9 @@ fun Modifier.appBackground(): Modifier {
     }
 }
 
+/** True when shadows, glows and grow-on-focus animations are off (faster on TVs). */
+val LocalLightEffects = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 /** Two soft shadows (light up-left, dark down-right) — the neumorphic "lifted" look. */
 fun Modifier.neuShadow(style: AppStyle, corner: Dp, distance: Dp = 6.dp, blur: Dp = 14.dp): Modifier =
     if (style.dark) this else this.drawBehind {
@@ -122,7 +125,7 @@ fun Modifier.neuShadow(style: AppStyle, corner: Dp, distance: Dp = 6.dp, blur: D
 fun Modifier.softCard(shape: Shape, corner: Dp, fill: Color? = null): Modifier {
     val s = LocalAppStyle.current
     return this
-        .neuShadow(s, corner)
+        .then(if (LocalLightEffects.current) Modifier else Modifier.neuShadow(s, corner))
         .clip(shape)
         .background(fill ?: s.card)
         .border(

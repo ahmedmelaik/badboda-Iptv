@@ -243,4 +243,9 @@
     <string name="welcome_phone">بكود من الموبايل</string>
     <string name="welcome_phone_body">الموبايل يبعتلك الاشتراك والمفضلة والبروفايلات، من غير ما تكتب حاجة.</string>
     <string name="welcome_phone_steps">من موبايلك (وإنت مسجّل بجوجل): الإعدادات ← ربط تي في، واكتب الكود ده:</string>
+    <string name="effects_title">التأثيرات</string>
+    <string name="effects_hint">الخفيفة: من غير ظلال ولا توهج ولا تكبير عند التحديد. أسرع على التي في.</string>
+    <string name="effects_auto">تلقائي</string>
+    <string name="effects_full">كاملة</string>
+    <string name="effects_light">خفيفة</string>
 </resources>
