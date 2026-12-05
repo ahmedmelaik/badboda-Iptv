@@ -13,6 +13,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -698,7 +700,11 @@ private fun PosterCard(item: Item, favorite: Boolean, onClick: () -> Unit, onLon
 @Composable
 private fun WelcomeScreen(onAddSource: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().appBackground().padding(24.dp),
+        Modifier
+            .fillMaxSize()
+            .appBackground()
+            .verticalScroll(androidx.compose.foundation.rememberScrollState())
+            .padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -714,5 +720,9 @@ private fun WelcomeScreen(onAddSource: () -> Unit) {
             onAction = onAddSource,
             modifier = Modifier.height(320.dp),
         )
+        // A new TV: link it to the phone, which can send its subscription along.
+        if (com.badboda.iptv.data.CloudSync.enabled) {
+            SyncSettings(Modifier.widthIn(max = 560.dp))
+        }
     }
 }

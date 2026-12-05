@@ -21,6 +21,7 @@ import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.serialization.decodeFromString
@@ -160,6 +161,16 @@ object CloudSync {
                     val acc = snap?.getString("account") ?: return@addSnapshotListener
                     prefs().edit().putString("account", acc).putBoolean("linked", true).apply()
                     stopPairing()
+                    // Subscriptions sent by the phone: decrypt, save, then the copy is deleted.
+                    snap.getString("src")?.let { enc ->
+                        scope.launch {
+                            runCatching {
+                                val list = json.decodeFromString<List<Source>>(decrypt(enc, linkKey(code, user.uid)))
+                                // Saved last = active: the phone's active subscription.
+                                list.reversed().forEach { store.save(it) }
+                            }
+                        }
+                    }
                     runCatching { ref.delete() }
                     updateSignedIn()
                     startListening(acc)
@@ -176,17 +187,48 @@ object CloudSync {
         if (state.value.pairingCode != null) state.value = state.value.copy(pairingCode = null)
     }
 
-    /** Phone: links the TV showing [code] to this account. Returns false if the code is unknown. */
-    suspend fun linkDevice(code: String): Boolean {
+    /**
+     * Phone: links the TV showing [code] to this account. Returns false if the code is unknown.
+     * With [sendSources], this phone's subscriptions go along once, encrypted with a key made from
+     * the code (which only the TV and this phone know); the TV deletes them as soon as it has read them.
+     */
+    suspend fun linkDevice(code: String, sendSources: Boolean = true): Boolean {
         val acc = account ?: return false
         if (state.value.linkedDevice) return false
-        val ref = db.collection("pairing").document(code.trim().uppercase())
+        val clean = code.trim().uppercase()
+        val ref = db.collection("pairing").document(clean)
         val snap = ref.get().await()
         val tv = snap.getString("tv") ?: return false
         db.collection("users").document(acc).collection("devices").document(tv)
             .set(mapOf("t" to FieldValue.serverTimestamp())).await()
-        ref.update("account", acc).await()
+        val update = mutableMapOf<String, Any>("account" to acc)
+        if (sendSources) {
+            val activeId = store.activeId.first()
+            val list = store.snapshotSources()
+                .filter { it.id != "demo" && !it.url.startsWith("content://") && !it.url.startsWith("asset://") }
+                .sortedBy { if (it.id == activeId) 0 else 1 }
+            if (list.isNotEmpty()) update["src"] = encrypt(json.encodeToString(list), linkKey(clean, tv))
+        }
+        ref.update(update).await()
         return true
+    }
+
+    private fun linkKey(code: String, tv: String) = javax.crypto.spec.SecretKeySpec(
+        MessageDigest.getInstance("SHA-256").digest("badboda-link|$code|$tv".toByteArray()), "AES",
+    )
+
+    private fun encrypt(text: String, key: javax.crypto.SecretKey): String {
+        val iv = ByteArray(12).also { java.security.SecureRandom().nextBytes(it) }
+        val c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(javax.crypto.Cipher.ENCRYPT_MODE, key, javax.crypto.spec.GCMParameterSpec(128, iv))
+        return android.util.Base64.encodeToString(iv + c.doFinal(text.toByteArray()), android.util.Base64.NO_WRAP)
+    }
+
+    private fun decrypt(data: String, key: javax.crypto.SecretKey): String {
+        val raw = android.util.Base64.decode(data, android.util.Base64.NO_WRAP)
+        val c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(javax.crypto.Cipher.DECRYPT_MODE, key, javax.crypto.spec.GCMParameterSpec(128, raw.copyOfRange(0, 12)))
+        return String(c.doFinal(raw.copyOfRange(12, raw.size)))
     }
 
     // ------------------------------------------------------------ listening
@@ -233,6 +275,7 @@ object CloudSync {
     private fun profileOf(d: DocumentSnapshot) = d.getString("pf") ?: Profiles.MAIN
 
     private val store get() = (app as BadbodaApp).store
+    private val json get() = (app as BadbodaApp).json
 
     private suspend fun applyProfiles(acc: String, docs: List<DocumentSnapshot>, first: Boolean) {
         val remoteIds = mutableSetOf<String>()

@@ -212,7 +212,7 @@
     <string name="sync_link_hint">على التي في: الإعدادات ← اربط بكود، واكتب الكود اللي ظاهر.</string>
     <string name="sync_code_wrong">الكود مش موجود. راجعه أو اطلع كود جديد على التي في.</string>
     <string name="sync_linked_ok">التي في اتربط، وهيتزامن خلال ثواني.</string>
-    <string name="sync_help">الاشتراكات وبيانات الدخول مش بتتزامن، وبتفضل على الجهاز بس. ضيف نفس الاشتراك على كل جهاز مرة واحدة، والمفضلة والمشاهدة هيتربطوا بيه لوحدهم.</string>
+    <string name="sync_help">الاشتراكات وبيانات الدخول مش بتتحفظ على الحساب. لما تربط تي في بكود، الموبايل يقدر يبعتله الاشتراك مرة واحدة مشفّر، والتي في بيمسحه من السيرفر أول ما يستلمه.</string>
     <string name="profile_main">أنا</string>
     <string name="profiles">البروفايلات</string>
     <string name="who_watching">مين بيتفرج؟</string>
@@ -236,4 +236,5 @@
     <string name="pin_confirm">اكتبه تاني للتأكيد</string>
     <string name="pin_wrong">الرقم غلط</string>
     <string name="pin_mismatch">الرقمين مش زي بعض، جرّب تاني.</string>
+    <string name="sync_send_sources">ابعت اشتراكاتي للتي في كمان</string>
 </resources>

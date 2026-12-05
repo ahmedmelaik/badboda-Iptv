@@ -185,7 +185,7 @@ private fun ProfilesSettings() {
 
 /** Sign in so favorites, "continue watching" and subscriptions follow you to other devices. */
 @Composable
-private fun SyncSettings() {
+internal fun SyncSettings(modifier: Modifier = Modifier) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val sync = com.badboda.iptv.data.CloudSync
@@ -193,7 +193,7 @@ private fun SyncSettings() {
     var linkDialog by remember { mutableStateOf(false) }
     val tv = remember { context.isTv() }
     Column(
-        Modifier
+        modifier
             .fillMaxWidth()
             .padding(top = 16.dp)
             .softCard(androidx.compose.foundation.shape.RoundedCornerShape(18.dp), 18.dp)
@@ -275,6 +275,7 @@ private fun SyncSettings() {
         var text by remember { mutableStateOf("") }
         var working by remember { mutableStateOf(false) }
         var failed by remember { mutableStateOf(false) }
+        var sendSources by remember { mutableStateOf(true) }
         AlertDialog(
             onDismissRequest = { linkDialog = false },
             title = { Text(stringResource(R.string.sync_link_tv)) },
@@ -290,6 +291,10 @@ private fun SyncSettings() {
                         isError = failed,
                         supportingText = if (failed) ({ Text(stringResource(R.string.sync_code_wrong)) }) else null,
                     )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Checkbox(checked = sendSources, onCheckedChange = { sendSources = it })
+                        Text(stringResource(R.string.sync_send_sources), style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
             },
             confirmButton = {
@@ -298,7 +303,7 @@ private fun SyncSettings() {
                     onClick = {
                         working = true
                         scope.launch {
-                            val ok = runCatching { sync.linkDevice(text) }.getOrDefault(false)
+                            val ok = runCatching { sync.linkDevice(text, sendSources) }.getOrDefault(false)
                             working = false
                             if (ok) {
                                 linkDialog = false

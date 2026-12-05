@@ -214,7 +214,7 @@
     <string name="sync_link_hint">On the TV: Settings → Link with a code. Enter the code it shows.</string>
     <string name="sync_code_wrong">Code not found. Check it, or show a new one on the TV.</string>
     <string name="sync_linked_ok">TV linked. It syncs in a few seconds.</string>
-    <string name="sync_help">Subscriptions and their logins aren\'t synced; they stay on each device. Add the same subscription once on each device and favorites and progress follow it.</string>
+    <string name="sync_help">Subscriptions and their logins aren\'t kept on the account. When you link a TV with a code, the phone can send it the subscription once, encrypted; the TV deletes it from the server as soon as it has it.</string>
     <string name="profile_main">Me</string>
     <string name="profiles">Profiles</string>
     <string name="who_watching">Who\'s watching?</string>
@@ -238,4 +238,5 @@
     <string name="pin_confirm">Type it again</string>
     <string name="pin_wrong">Wrong PIN</string>
     <string name="pin_mismatch">The two PINs didn\'t match. Try again.</string>
+    <string name="sync_send_sources">Send my subscriptions to the TV too</string>
 </resources>

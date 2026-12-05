@@ -101,6 +101,8 @@ class SourceStore(private val context: Context, private val json: Json) {
         }
     }
 
+    suspend fun snapshotSources(): List<Source> = decode(context.dataStore.data.first())
+
     suspend fun snapshotFavorites(profile: String): Set<String> = context.dataStore.data.first()[favKeyFor(profile)] ?: emptySet()
 
     suspend fun setFavoriteFromSync(profile: String, key: String, on: Boolean) {
