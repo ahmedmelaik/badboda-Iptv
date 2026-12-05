@@ -102,7 +102,7 @@ fun MovieScreen(
         enriching = false
     }
 
-    val resumePrefs = remember { context.getSharedPreferences("resume_positions", Context.MODE_PRIVATE) }
+    val resumePrefs = remember(com.badboda.iptv.data.Profiles.active.value) { com.badboda.iptv.data.ResumeStore.positions(context) }
     var resumeAt by remember { mutableLongStateOf(0L) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumeAt = resumePrefs.getLong(item.url, 0L) }
 

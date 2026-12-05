@@ -51,6 +51,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -431,6 +432,18 @@ private fun TopBar(
         IconButton(onClick = onSettings) {
             Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.playlists))
         }
+        ProfileButton()
+    }
+}
+
+/** The current profile's avatar; tap to switch profile. */
+@Composable
+internal fun ProfileButton(size: androidx.compose.ui.unit.Dp = 32.dp) {
+    val profiles by com.badboda.iptv.data.Profiles.all.collectAsState()
+    val active by com.badboda.iptv.data.Profiles.active.collectAsState()
+    val p = profiles.firstOrNull { it.id == active } ?: return
+    IconButton(onClick = { com.badboda.iptv.data.Profiles.openPicker() }) {
+        ProfileAvatar(p, size, showLock = false)
     }
 }
 

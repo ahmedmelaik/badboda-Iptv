@@ -190,13 +190,8 @@ private fun NavRail(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        // Logo tile
-        Box(
-            Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(style.accent),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text("B", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onPrimary)
-        }
+        // Current profile: press to switch.
+        ProfileButton(size = 44.dp)
         Spacer(Modifier.height(6.dp))
         RailButton(R.string.home, tab == Tab.HOME, Modifier.focusRequester(first), { onTab(Tab.HOME) }) { sel, tint ->
             NavIcon(0, sel, tint, 24.dp)

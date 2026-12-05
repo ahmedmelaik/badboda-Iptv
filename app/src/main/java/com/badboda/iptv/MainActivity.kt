@@ -109,14 +109,30 @@ private fun AppRoot(showSplash: Boolean) {
         androidx.compose.runtime.mutableStateOf(!DemoLaunch.active && !com.badboda.iptv.data.AppPrefs.onboarded(context))
     }
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-        androidx.compose.animation.Crossfade(targetState = intro, label = "intro") { showIntro ->
-            if (showIntro) {
-                com.badboda.iptv.ui.screens.OnboardingScreen(onFinish = {
+        val picker by com.badboda.iptv.data.Profiles.pickerOpen
+        val activeProfile by com.badboda.iptv.data.Profiles.active.collectAsStateWithLifecycle()
+        val page = when {
+            intro -> "intro"
+            picker && !DemoLaunch.active -> "profiles"
+            else -> "app"
+        }
+        androidx.compose.animation.Crossfade(targetState = page, label = "page") { p ->
+            when (p) {
+                "intro" -> com.badboda.iptv.ui.screens.OnboardingScreen(onFinish = {
                     com.badboda.iptv.data.AppPrefs.setOnboarded(context)
                     intro = false
                 })
-            } else {
-                AppNavigation()
+                "profiles" -> {
+                    val canClose by com.badboda.iptv.data.Profiles.pickerCanClose
+                    if (canClose) androidx.activity.compose.BackHandler { com.badboda.iptv.data.Profiles.closePicker() }
+                    com.badboda.iptv.ui.screens.ProfilesScreen(
+                        canClose = canClose,
+                        startManaging = com.badboda.iptv.data.Profiles.pickerManage.value,
+                        onClose = { com.badboda.iptv.data.Profiles.closePicker() },
+                    )
+                }
+                // A different profile starts again from Home.
+                else -> androidx.compose.runtime.key(activeProfile) { AppNavigation() }
             }
         }
         androidx.compose.animation.AnimatedVisibility(

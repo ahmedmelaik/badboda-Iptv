@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -121,6 +122,7 @@ fun SourcesScreen(
                     }
                 }
             }
+            item { ProfilesSettings() }
             if (com.badboda.iptv.data.CloudSync.enabled) {
                 item { SyncSettings() }
             }
@@ -153,6 +155,31 @@ fun SourcesScreen(
                 TextButton(onClick = { toDelete = null }) { Text(stringResource(R.string.cancel)) }
             },
         )
+    }
+}
+
+/** Who's watching: current profile, switch, manage. */
+@Composable
+private fun ProfilesSettings() {
+    val profiles by com.badboda.iptv.data.Profiles.all.collectAsState()
+    val active by com.badboda.iptv.data.Profiles.active.collectAsState()
+    val p = profiles.firstOrNull { it.id == active } ?: return
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp)
+            .softCard(androidx.compose.foundation.shape.RoundedCornerShape(18.dp), 18.dp)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ProfileAvatar(p, 48.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.profiles), style = MaterialTheme.typography.titleMedium)
+            Text(p.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        TextButton(onClick = { com.badboda.iptv.data.Profiles.openPicker() }) { Text(stringResource(R.string.profile_switch)) }
+        TextButton(onClick = { com.badboda.iptv.data.Profiles.openPicker(manage = true) }) { Text(stringResource(R.string.profiles_manage)) }
     }
 }
 

@@ -21,7 +21,15 @@ class SourceStore(private val context: Context, private val json: Json) {
 
     private val keySources = stringPreferencesKey("sources")
     private val keyActive = stringPreferencesKey("active_source")
-    private val keyFavorites = stringSetPreferencesKey("favorites")
+    /** Each profile has its own favorites ("favorites" for the main profile, as before). */
+    private fun favKeyFor(profile: String) =
+        stringSetPreferencesKey(if (profile == Profiles.MAIN) "favorites" else "favorites_$profile")
+
+    private fun allFavKeys(p: Preferences) =
+        p.asMap().keys.filter { it.name == "favorites" || it.name.startsWith("favorites_") }
+            .map { stringSetPreferencesKey(it.name) }
+
+    private fun profileOf(keyName: String) = if (keyName == "favorites") Profiles.MAIN else keyName.removePrefix("favorites_")
 
     private fun decode(p: Preferences): List<Source> =
         p[keySources]?.let { runCatching { json.decodeFromString<List<Source>>(it) }.getOrNull() } ?: emptyList()
@@ -30,12 +38,13 @@ class SourceStore(private val context: Context, private val json: Json) {
 
     val sources: Flow<List<Source>> = context.dataStore.data.map { decode(it) }
     val activeId: Flow<String?> = context.dataStore.data.map { it[keyActive] }
-    val favorites: Flow<Set<String>> = context.dataStore.data.map { it[keyFavorites] ?: emptySet() }
+    val favorites: Flow<Set<String>> =
+        kotlinx.coroutines.flow.combine(context.dataStore.data, Profiles.active) { p, profile -> p[favKeyFor(profile)] ?: emptySet() }
 
     /** Saves (or updates) a playlist and makes it active; returns it with its stable id. */
     suspend fun save(source: Source): Source {
         val saved = source.copy(id = stableSourceId(source))
-        val moved = mutableListOf<Pair<String, String>>()
+        val moved = mutableListOf<Triple<String, String, String>>()
         context.dataStore.edit { p ->
             val list = decode(p).filterNot { it.id == source.id || it.id == saved.id }.toMutableList()
             val i = decode(p).indexOfFirst { it.id == source.id || it.id == saved.id }
@@ -50,7 +59,7 @@ class SourceStore(private val context: Context, private val json: Json) {
 
     /** Older versions gave playlists random ids; switch them to stable ones (once). */
     suspend fun migrateIds() {
-        val moved = mutableListOf<Pair<String, String>>()
+        val moved = mutableListOf<Triple<String, String, String>>()
         context.dataStore.edit { p ->
             val list = decode(p)
             if (list.all { it.id == stableSourceId(it) }) return@edit
@@ -67,31 +76,44 @@ class SourceStore(private val context: Context, private val json: Json) {
         pushMoved(moved)
     }
 
-    /** Favorites are "sourceId|itemId": move them to the new id. Returns (old key, new key) pairs. */
-    private fun renameFavorites(p: androidx.datastore.preferences.core.MutablePreferences, from: String, to: String): List<Pair<String, String>> {
-        val favs = p[keyFavorites] ?: return emptyList()
-        val pairs = favs.filter { it.startsWith("$from|") }.map { it to to + it.removePrefix(from) }
-        if (pairs.isEmpty()) return emptyList()
-        p[keyFavorites] = favs - pairs.map { it.first }.toSet() + pairs.map { it.second }
-        return pairs
+    /** Favorites are "sourceId|itemId": move them to the new id, in every profile. Returns (profile, old, new). */
+    private fun renameFavorites(
+        p: androidx.datastore.preferences.core.MutablePreferences,
+        from: String,
+        to: String,
+    ): List<Triple<String, String, String>> {
+        val out = mutableListOf<Triple<String, String, String>>()
+        for (key in allFavKeys(p)) {
+            val favs = p[key] ?: continue
+            val pairs = favs.filter { it.startsWith("$from|") }.map { it to to + it.removePrefix(from) }
+            if (pairs.isEmpty()) continue
+            p[key] = favs - pairs.map { it.first }.toSet() + pairs.map { it.second }
+            val profile = profileOf(key.name)
+            pairs.forEach { (old, new) -> out += Triple(profile, old, new) }
+        }
+        return out
     }
 
-    private fun pushMoved(moved: List<Pair<String, String>>) {
-        moved.forEach { (old, new) ->
-            CloudSync.favoriteChanged(old, false)
-            CloudSync.favoriteChanged(new, true)
+    private fun pushMoved(moved: List<Triple<String, String, String>>) {
+        moved.forEach { (profile, old, new) ->
+            CloudSync.favoriteChanged(profile, old, false)
+            CloudSync.favoriteChanged(profile, new, true)
         }
     }
 
-    // ---- used by CloudSync for changes made on another device (not sent back)
+    suspend fun snapshotFavorites(profile: String): Set<String> = context.dataStore.data.first()[favKeyFor(profile)] ?: emptySet()
 
-    suspend fun snapshotFavorites(): Set<String> = context.dataStore.data.first()[keyFavorites] ?: emptySet()
-
-    suspend fun setFavoriteFromSync(key: String, on: Boolean) {
+    suspend fun setFavoriteFromSync(profile: String, key: String, on: Boolean) {
         context.dataStore.edit { p ->
-            val current = p[keyFavorites] ?: emptySet()
-            p[keyFavorites] = if (on) current + key else current - key
+            val current = p[favKeyFor(profile)] ?: emptySet()
+            p[favKeyFor(profile)] = if (on) current + key else current - key
         }
+    }
+
+    /** A deleted profile: forget its favorites. */
+    suspend fun clearFavorites(profile: String) {
+        if (profile == Profiles.MAIN) return
+        context.dataStore.edit { it.remove(favKeyFor(profile)) }
     }
 
     suspend fun delete(id: String) {
@@ -102,7 +124,9 @@ class SourceStore(private val context: Context, private val json: Json) {
                 val next = list.firstOrNull()?.id
                 if (next != null) p[keyActive] = next else p.remove(keyActive)
             }
-            p[keyFavorites] = (p[keyFavorites] ?: emptySet()).filterNot { it.startsWith("$id|") }.toSet()
+            for (key in allFavKeys(p)) {
+                p[key] = (p[key] ?: emptySet()).filterNot { it.startsWith("$id|") }.toSet()
+            }
         }
     }
 
@@ -112,11 +136,12 @@ class SourceStore(private val context: Context, private val json: Json) {
 
     suspend fun toggleFavorite(key: String) {
         var on = false
+        val profile = Profiles.active.value
         context.dataStore.edit { p ->
-            val current = p[keyFavorites] ?: emptySet()
+            val current = p[favKeyFor(profile)] ?: emptySet()
             on = key !in current
-            p[keyFavorites] = if (on) current + key else current - key
+            p[favKeyFor(profile)] = if (on) current + key else current - key
         }
-        CloudSync.favoriteChanged(key, on)
+        CloudSync.favoriteChanged(profile, key, on)
     }
 }

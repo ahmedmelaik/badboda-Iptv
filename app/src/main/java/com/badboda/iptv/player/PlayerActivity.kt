@@ -175,7 +175,7 @@ class PlayerActivity : ComponentActivity() {
     private var player: ExoPlayer? = null
     private var playerView: PlayerView? = null
     private val isTvDevice by lazy { isTv() }
-    private val resumePrefs by lazy { getSharedPreferences("resume_positions", MODE_PRIVATE) }
+    private val resumePrefs by lazy { ResumeStore.positions(this) }
     private val audio by lazy { getSystemService(AUDIO_SERVICE) as AudioManager }
 
     // UI state read by Compose.

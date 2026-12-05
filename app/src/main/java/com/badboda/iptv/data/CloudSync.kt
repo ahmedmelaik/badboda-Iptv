@@ -28,7 +28,7 @@ import kotlinx.serialization.encodeToString
 import java.security.MessageDigest
 
 /**
- * Keeps favorites and "continue watching" positions the same on every device
+ * Keeps profiles, their favorites and "continue watching" positions the same on every device
  * signed in to the same account (Firebase Auth + Firestore).
  *
  * Phones sign in with Google. A TV can do the same, or show a short code that's entered on a
@@ -202,6 +202,11 @@ object CloudSync {
         stopListening()
         // Subscriptions (with their passwords) aren't synced any more: remove copies older versions uploaded.
         col(acc, "src").get().addOnSuccessListener { snap -> snap.documents.forEach { it.reference.delete() } }
+        listeners += col(acc, "profiles").addSnapshotListener { snap, _ ->
+            snap ?: return@addSnapshotListener
+            val first = !prefs().getBoolean("seen_profiles", false)
+            scope.launch { applyProfiles(acc, snap.documents, first) }
+        }
         listeners += col(acc, "fav").addSnapshotListener { snap, _ ->
             snap ?: return@addSnapshotListener
             val first = !prefs().getBoolean("seen_fav", false)
@@ -221,40 +226,76 @@ object CloudSync {
     private fun hash(s: String): String =
         MessageDigest.getInstance("SHA-1").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }.take(24)
 
-    private val store get() = (app as BadbodaApp).store
-    private val json get() = (app as BadbodaApp).json
+    // The main profile keeps the ids used before profiles existed.
+    private fun docId(profile: String, key: String) = if (profile == Profiles.MAIN) hash(key) else hash("$profile|$key")
+    private fun favTimeKey(profile: String, key: String) =
+        if (profile == Profiles.MAIN) "fav:$key" else "fav:$profile:$key"
+    private fun profileOf(d: DocumentSnapshot) = d.getString("pf") ?: Profiles.MAIN
 
-    private suspend fun applyFavorites(acc: String, docs: List<DocumentSnapshot>, first: Boolean) {
-        val local = store.snapshotFavorites()
-        val remoteKeys = mutableSetOf<String>()
+    private val store get() = (app as BadbodaApp).store
+
+    private suspend fun applyProfiles(acc: String, docs: List<DocumentSnapshot>, first: Boolean) {
+        val remoteIds = mutableSetOf<String>()
         for (d in docs) {
-            val key = d.getString("k") ?: continue
-            remoteKeys += key
+            val id = d.id
+            remoteIds += id
             val t = d.getLong("t") ?: 0L
-            if (t <= localTime("fav:$key")) continue
-            setLocalTime("fav:$key", t)
-            store.setFavoriteFromSync(key, d.getBoolean("on") == true)
+            val deleted = d.getBoolean("del") == true
+            val p = if (deleted) null else Profile(
+                id = id,
+                name = d.getString("n").orEmpty(),
+                color = (d.getLong("c") ?: 0L).toInt(),
+                pinHash = d.getString("h"),
+                salt = d.getString("s"),
+                time = t,
+            )
+            val existed = Profiles.all.value.any { it.id == id }
+            Profiles.applyFromSync(p, id, t, deleted)
+            if (deleted && existed) store.clearFavorites(id)
         }
         if (first) {
-            local.filter { it !in remoteKeys }.forEach { pushFavorite(acc, it, true, localTime("fav:$it").coerceAtLeast(1L)) }
+            Profiles.all.value.filter { it.id !in remoteIds }.forEach { pushProfile(acc, it.copy(time = it.time.coerceAtLeast(1L))) }
+            prefs().edit().putBoolean("seen_profiles", true).apply()
+        }
+    }
+
+    private suspend fun applyFavorites(acc: String, docs: List<DocumentSnapshot>, first: Boolean) {
+        val remote = mutableSetOf<Pair<String, String>>()
+        for (d in docs) {
+            val key = d.getString("k") ?: continue
+            val profile = profileOf(d)
+            remote += profile to key
+            val t = d.getLong("t") ?: 0L
+            if (t <= localTime(favTimeKey(profile, key))) continue
+            setLocalTime(favTimeKey(profile, key), t)
+            store.setFavoriteFromSync(profile, key, d.getBoolean("on") == true)
+        }
+        if (first) {
+            for (p in Profiles.all.value) {
+                store.snapshotFavorites(p.id).filter { (p.id to it) !in remote }.forEach {
+                    pushFavorite(acc, p.id, it, true, localTime(favTimeKey(p.id, it)).coerceAtLeast(1L))
+                }
+            }
             prefs().edit().putBoolean("seen_fav", true).apply()
         }
     }
 
     private fun applyResume(acc: String, docs: List<DocumentSnapshot>, first: Boolean) {
-        val remoteUrls = mutableSetOf<String>()
+        val remote = mutableSetOf<Pair<String, String>>()
         var changed = false
         for (d in docs) {
             val url = d.getString("u") ?: continue
-            remoteUrls += url
+            val profile = profileOf(d)
+            remote += profile to url
             val t = d.getLong("t") ?: 0L
-            if (t <= ResumeStore.time(app, url)) continue
+            if (t <= ResumeStore.time(app, url, profile)) continue
             changed = true
             if (d.getBoolean("del") == true) {
-                ResumeStore.removeFromSync(app, url, t)
+                ResumeStore.removeFromSync(app, profile, url, t)
             } else {
                 ResumeStore.putFromSync(
                     app,
+                    profile = profile,
                     url = url,
                     position = d.getLong("p") ?: 0L,
                     duration = d.getLong("d") ?: 0L,
@@ -265,7 +306,9 @@ object CloudSync {
             }
         }
         if (first) {
-            ResumeStore.all(app).filter { it.url !in remoteUrls }.forEach { pushResume(acc, it) }
+            for (p in Profiles.all.value) {
+                ResumeStore.all(app, p.id).filter { (p.id to it.url) !in remote }.forEach { pushResume(acc, p.id, it) }
+            }
             prefs().edit().putBoolean("seen_resume", true).apply()
         }
         if (changed) resumeVersion.intValue++
@@ -273,29 +316,49 @@ object CloudSync {
 
     // ------------------------------------------------------------ local changes → cloud
 
-    private fun pushFavorite(acc: String, key: String, on: Boolean, t: Long) {
-        col(acc, "fav").document(hash(key)).set(mapOf("k" to key, "on" to on, "t" to t))
+    private fun pushProfile(acc: String, p: Profile) {
+        col(acc, "profiles").document(p.id).set(
+            mapOf("n" to p.name, "c" to p.color, "h" to p.pinHash, "s" to p.salt, "del" to false, "t" to p.time),
+        )
     }
 
-    private fun pushResume(acc: String, e: ResumeEntry) {
-        col(acc, "resume").document(hash(e.url)).set(
+    private fun pushFavorite(acc: String, profile: String, key: String, on: Boolean, t: Long) {
+        col(acc, "fav").document(docId(profile, key)).set(mapOf("k" to key, "pf" to profile, "on" to on, "t" to t))
+    }
+
+    private fun pushResume(acc: String, profile: String, e: ResumeEntry) {
+        col(acc, "resume").document(docId(profile, e.url)).set(
             mapOf(
-                "u" to e.url, "p" to e.position, "d" to e.duration, "n" to e.title,
+                "u" to e.url, "pf" to profile, "p" to e.position, "d" to e.duration, "n" to e.title,
                 "i" to e.image, "del" to false, "t" to e.time,
             ),
         )
     }
 
-    fun favoriteChanged(key: String, on: Boolean) = local { acc ->
-        val t = System.currentTimeMillis()
-        setLocalTime("fav:$key", t)
-        pushFavorite(acc, key, on, t)
+    fun profileChanged(p: Profile) = local { acc -> pushProfile(acc, p) }
+
+    /** A profile was deleted here: forget its favorites, and remove it (and its data) from the account. */
+    fun profileDeleted(id: String) {
+        if (::app.isInitialized) scope.launch { runCatching { store.clearFavorites(id) } }
+        local { acc ->
+            col(acc, "profiles").document(id).set(mapOf("del" to true, "t" to System.currentTimeMillis()))
+            for (name in listOf("fav", "resume")) {
+                col(acc, name).whereEqualTo("pf", id).get()
+                    .addOnSuccessListener { snap -> snap.documents.forEach { it.reference.delete() } }
+            }
+        }
     }
 
-    fun resumeSaved(e: ResumeEntry) = local { acc -> pushResume(acc, e) }
+    fun favoriteChanged(profile: String, key: String, on: Boolean) = local { acc ->
+        val t = System.currentTimeMillis()
+        setLocalTime(favTimeKey(profile, key), t)
+        pushFavorite(acc, profile, key, on, t)
+    }
 
-    fun resumeRemoved(url: String, t: Long) = local { acc ->
-        col(acc, "resume").document(hash(url)).set(mapOf("u" to url, "del" to true, "t" to t))
+    fun resumeSaved(profile: String, e: ResumeEntry) = local { acc -> pushResume(acc, profile, e) }
+
+    fun resumeRemoved(profile: String, url: String, t: Long) = local { acc ->
+        col(acc, "resume").document(docId(profile, url)).set(mapOf("u" to url, "pf" to profile, "del" to true, "t" to t))
     }
 
     private fun local(block: (String) -> Unit) {

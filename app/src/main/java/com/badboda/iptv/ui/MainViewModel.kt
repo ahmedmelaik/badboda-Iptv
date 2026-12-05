@@ -288,7 +288,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 if (key !in favs) store.toggleFavorite(key)
             }
             val ctx = getApplication<Application>()
-            val positions = ctx.getSharedPreferences("resume_positions", android.content.Context.MODE_PRIVATE)
+            val positions = com.badboda.iptv.data.ResumeStore.positions(ctx)
             lib.movies.drop(3).take(3).forEachIndexed { i, m ->
                 val duration = 6_000_000L
                 positions.edit().putLong(m.url, duration * (i + 2) / 6).apply()

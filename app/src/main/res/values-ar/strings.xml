@@ -213,4 +213,27 @@
     <string name="sync_code_wrong">الكود مش موجود. راجعه أو اطلع كود جديد على التي في.</string>
     <string name="sync_linked_ok">التي في اتربط، وهيتزامن خلال ثواني.</string>
     <string name="sync_help">الاشتراكات وبيانات الدخول مش بتتزامن، وبتفضل على الجهاز بس. ضيف نفس الاشتراك على كل جهاز مرة واحدة، والمفضلة والمشاهدة هيتربطوا بيه لوحدهم.</string>
+    <string name="profile_main">أنا</string>
+    <string name="profiles">البروفايلات</string>
+    <string name="who_watching">مين بيتفرج؟</string>
+    <string name="profiles_manage">إدارة البروفايلات</string>
+    <string name="profiles_done">تم</string>
+    <string name="profile_add">إضافة بروفايل</string>
+    <string name="profile_new">بروفايل جديد</string>
+    <string name="profile_edit">تعديل البروفايل</string>
+    <string name="profile_switch">تغيير</string>
+    <string name="profile_name">الاسم</string>
+    <string name="profile_color">اللون</string>
+    <string name="profile_pin_title">رقم سري (اختياري)</string>
+    <string name="profile_pin_hint">بيمنع أي حد تاني يفتح البروفايل ده ويشوف إنت بتتفرج على إيه.</string>
+    <string name="profile_pin_add">إضافة رقم سري</string>
+    <string name="profile_pin_change">تغيير الرقم السري</string>
+    <string name="profile_pin_remove">إلغاء الرقم السري</string>
+    <string name="profile_delete">مسح البروفايل</string>
+    <string name="profile_delete_q">تمسح بروفايل %1$s؟ المفضلة و"كمّل مشاهدة" بتوعه هيتمسحوا.</string>
+    <string name="pin_enter_fmt">الرقم السري لـ %1$s</string>
+    <string name="pin_new">اختار رقم سري من 4 أرقام</string>
+    <string name="pin_confirm">اكتبه تاني للتأكيد</string>
+    <string name="pin_wrong">الرقم غلط</string>
+    <string name="pin_mismatch">الرقمين مش زي بعض، جرّب تاني.</string>
 </resources>

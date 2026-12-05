@@ -215,4 +215,27 @@
     <string name="sync_code_wrong">Code not found. Check it, or show a new one on the TV.</string>
     <string name="sync_linked_ok">TV linked. It syncs in a few seconds.</string>
     <string name="sync_help">Subscriptions and their logins aren\'t synced; they stay on each device. Add the same subscription once on each device and favorites and progress follow it.</string>
+    <string name="profile_main">Me</string>
+    <string name="profiles">Profiles</string>
+    <string name="who_watching">Who\'s watching?</string>
+    <string name="profiles_manage">Manage profiles</string>
+    <string name="profiles_done">Done</string>
+    <string name="profile_add">Add profile</string>
+    <string name="profile_new">New profile</string>
+    <string name="profile_edit">Edit profile</string>
+    <string name="profile_switch">Switch</string>
+    <string name="profile_name">Name</string>
+    <string name="profile_color">Colour</string>
+    <string name="profile_pin_title">PIN (optional)</string>
+    <string name="profile_pin_hint">Stops others from opening this profile and seeing what you watch.</string>
+    <string name="profile_pin_add">Add a PIN</string>
+    <string name="profile_pin_change">Change PIN</string>
+    <string name="profile_pin_remove">Remove PIN</string>
+    <string name="profile_delete">Delete profile</string>
+    <string name="profile_delete_q">Delete %1$s? Their favorites and continue watching will be removed.</string>
+    <string name="pin_enter_fmt">PIN for %1$s</string>
+    <string name="pin_new">Choose a 4-digit PIN</string>
+    <string name="pin_confirm">Type it again</string>
+    <string name="pin_wrong">Wrong PIN</string>
+    <string name="pin_mismatch">The two PINs didn\'t match. Try again.</string>
 </resources>

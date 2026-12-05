@@ -32,6 +32,7 @@ class BadbodaApp : Application() {
     override fun onCreate() {
         super.onCreate()
         com.badboda.iptv.data.AppPrefs.load(this)
+        com.badboda.iptv.data.Profiles.init(this, getString(R.string.profile_main))
         runCatching { com.badboda.iptv.data.CloudSync.init(this) }
         // Playlists from older versions get their stable ids before anything reads them.
         kotlinx.coroutines.runBlocking { runCatching { store.migrateIds() } }
