@@ -1,5 +1,6 @@
 package com.badboda.iptv.ui
 
+import com.badboda.iptv.ui.theme.focusScale
 import android.app.UiModeManager
 import android.content.Context
 import android.content.pm.PackageManager
@@ -70,7 +71,6 @@ fun FocusCard(
     val focused by interaction.collectIsFocusedAsState()
     val light = com.badboda.iptv.ui.theme.LocalLightEffects.current
     val animated by animateFloatAsState(if (focused) focusedScale else 1f, label = "focusScale")
-    val scale = if (light) 1f else animated
     val colors = MaterialTheme.colorScheme
     val style = LocalAppStyle.current
     val fill = when {
@@ -81,10 +81,7 @@ fun FocusCard(
     Box(
         modifier
             .zIndex(if (focused) 1f else 0f)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
+            .focusScale { if (light) 1f else animated }
             .softCard(shape, corner, fill?.let { if (style.dark) it else it.compositeOver(style.card) })
             .border(BorderStroke(2.dp, if (focused) colors.primary else Color.Transparent), shape)
             .combinedClickable(

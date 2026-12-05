@@ -1,5 +1,6 @@
 package com.badboda.iptv.ui.screens
 
+import com.badboda.iptv.ui.theme.focusScale
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -388,12 +389,11 @@ internal fun ResumeCard(e: ResumeEntry, onClick: () -> Unit, onRemove: () -> Uni
     val focused by interaction.collectIsFocusedAsState()
     val light = com.badboda.iptv.ui.theme.LocalLightEffects.current
     val animated by animateFloatAsState(if (focused) 1.07f else 1f, label = "resumeFocus")
-    val scale = if (light) 1f else animated
     Column(
         Modifier
             .width(150.dp)
             .zIndex(if (focused) 1f else 0f)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .focusScale { if (light) 1f else animated }
             .softCard(RoundedCornerShape(16.dp), 16.dp)
             .border(2.dp, if (focused) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(16.dp))
             .clickable(interactionSource = interaction, indication = androidx.compose.foundation.LocalIndication.current, onClick = onClick),

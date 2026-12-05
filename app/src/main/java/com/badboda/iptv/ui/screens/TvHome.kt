@@ -1,5 +1,6 @@
 package com.badboda.iptv.ui.screens
 
+import com.badboda.iptv.ui.theme.focusScale
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -230,7 +231,6 @@ private fun RailButton(
     val focused by interaction.collectIsFocusedAsState()
     val light = com.badboda.iptv.ui.theme.LocalLightEffects.current
     val animated by animateFloatAsState(if (focused) 1.12f else 1f, label = "rail")
-    val scale = if (light) 1f else animated
     val glow = style.accentEnd
     val tint = when {
         selected -> MaterialTheme.colorScheme.onPrimary
@@ -242,9 +242,8 @@ private fun RailButton(
             modifier
                 .size(50.dp)
                 .zIndex(if (focused) 1f else 0f)
+                .focusScale { if (light) 1f else animated }
                 .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
                     if (selected && !light) {
                         shadowElevation = 22.dp.toPx()
                         shape = RoundedCornerShape(20.dp)
@@ -701,15 +700,13 @@ private fun SectionTile(
     val focused by interaction.collectIsFocusedAsState()
     val light = com.badboda.iptv.ui.theme.LocalLightEffects.current
     val animated by animateFloatAsState(if (focused) 1.06f else 1f, label = "tile")
-    val scale = if (light) 1f else animated
     val shape = RoundedCornerShape(26.dp)
     Column(
         modifier
             .height(150.dp)
             .zIndex(if (focused) 1f else 0f)
+            .focusScale { if (light) 1f else animated }
             .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
                 shadowElevation = if (light) 0f else if (focused) 24.dp.toPx() else 10.dp.toPx()
                 this.shape = shape
                 ambientShadowColor = color

@@ -1,5 +1,6 @@
 package com.badboda.iptv.ui.screens
 
+import com.badboda.iptv.ui.theme.focusScale
 import androidx.compose.material.icons.filled.CheckCircle
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.Edit
@@ -906,10 +907,9 @@ private fun WelcomeOption(
     val focused by source.collectIsFocusedAsState()
     val light = com.badboda.iptv.ui.theme.LocalLightEffects.current
     val animated by androidx.compose.animation.core.animateFloatAsState(if (focused) 1.04f else 1f, label = "opt")
-    val scale = if (light) 1f else animated
     Column(
         modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .focusScale { if (light) 1f else animated }
             .softCard(RoundedCornerShape(24.dp), 24.dp)
             .then(
                 if (focused) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(24.dp))

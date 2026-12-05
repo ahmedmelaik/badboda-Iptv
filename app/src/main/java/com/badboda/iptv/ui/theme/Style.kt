@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -101,6 +102,22 @@ fun Modifier.appBackground(): Modifier {
         }
     }
 }
+
+/**
+ * Grows the drawing only (not the layout): lists and grids keep seeing the card's real size,
+ * so moving the focus doesn't make them scroll a little on every animation frame (the "shake").
+ */
+fun Modifier.focusScale(scale: () -> Float): Modifier =
+    this.drawWithContent {
+        // Read while drawing: the animation only redraws, it doesn't recompose.
+        val k = scale()
+        if (k == 1f) {
+            drawContent()
+        } else {
+            drawContext.transform.scale(k, k, center)
+            drawContent()
+        }
+    }
 
 /** True when shadows, glows and grow-on-focus animations are off (faster on TVs). */
 val LocalLightEffects = androidx.compose.runtime.staticCompositionLocalOf { false }
