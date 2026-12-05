@@ -182,4 +182,19 @@
     <string name="subs_password">الباسورد (اختياري)</string>
     <string name="subs_password_saved">الباسورد (محفوظ)</string>
     <string name="subs_settings_help">من غير حساب: 5 ترجمات في اليوم. بحساب مجاني: 20. خد المفتاح من opensubtitles.com/consumers.</string>
+    <string name="theme_title">المظهر</string>
+    <string name="theme_system">زي الجوال</string>
+    <string name="theme_light">نهاري</string>
+    <string name="theme_dark">ليلي</string>
+    <string name="ob_skip">تخطي</string>
+    <string name="ob_next">التالي</string>
+    <string name="ob_start">يلا نبدأ</string>
+    <string name="ob1_title">أهلًا بيك في Badboda IPTV</string>
+    <string name="ob1_body">قنواتك وأفلامك ومسلسلاتك في مكان واحد، على الموبايل والتي في.</string>
+    <string name="ob2_title">ضيف اشتراكك</string>
+    <string name="ob2_body">ادخل بحساب Xtream Codes أو الصق رابط M3U، وتقدر تضيف أكتر من اشتراك.</string>
+    <string name="ob3_title">القصة والممثلين والترجمة</string>
+    <string name="ob3_body">التفاصيل والصور من TMDB، وترجمة عربي بضغطة واحدة.</string>
+    <string name="ob4_title">حمّل واتفرج في أي مكان</string>
+    <string name="ob4_body">حمّل الأفلام والحلقات ووقّف التحميل وكمّله بعدين، وكمّل الفرجة من مكان ما وقفت، أو شغّلها على التي في.</string>
 </resources>

@@ -120,6 +120,9 @@ fun SourcesScreen(
                 }
             }
             item {
+                ThemeSettings()
+            }
+            item {
                 TmdbSettings(tmdbToken, onSaveTmdbToken)
             }
             item {
@@ -145,6 +148,36 @@ fun SourcesScreen(
                 TextButton(onClick = { toDelete = null }) { Text(stringResource(R.string.cancel)) }
             },
         )
+    }
+}
+
+/** Day / night look: like the phone, always light, or always dark. */
+@Composable
+private fun ThemeSettings() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val mode by com.badboda.iptv.data.AppPrefs.themeMode
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp)
+            .softCard(androidx.compose.foundation.shape.RoundedCornerShape(18.dp), 18.dp)
+            .padding(16.dp),
+    ) {
+        Text(stringResource(R.string.theme_title), style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(
+                com.badboda.iptv.data.AppPrefs.THEME_SYSTEM to R.string.theme_system,
+                com.badboda.iptv.data.AppPrefs.THEME_LIGHT to R.string.theme_light,
+                com.badboda.iptv.data.AppPrefs.THEME_DARK to R.string.theme_dark,
+            ).forEach { (value, label) ->
+                androidx.compose.material3.FilterChip(
+                    selected = mode == value,
+                    onClick = { com.badboda.iptv.data.AppPrefs.setThemeMode(context, value) },
+                    label = { Text(stringResource(label)) },
+                )
+            }
+        }
     }
 }
 

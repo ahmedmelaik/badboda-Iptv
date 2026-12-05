@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -52,9 +53,23 @@ class MainActivity : ComponentActivity() {
             DemoLaunch.tab = intent.getStringExtra("tab")?.let { t -> Tab.entries.firstOrNull { it.name == t } }
             DemoLaunch.screen = intent.getStringExtra("screen")?.takeIf { it.isNotBlank() && it != "none" }
         }
+        // Splash animation when the app is opened from the launcher (not after a rotation, demo, or a link).
+        val showSplash = savedInstanceState == null && !DemoLaunch.active && intent?.data == null
         setContent {
-            BadbodaTheme {
-                AppNavigation()
+            val mode by com.badboda.iptv.data.AppPrefs.themeMode
+            val dark = when (mode) {
+                com.badboda.iptv.data.AppPrefs.THEME_DARK -> true
+                com.badboda.iptv.data.AppPrefs.THEME_LIGHT -> false
+                else -> androidx.compose.foundation.isSystemInDarkTheme()
+            }
+            // Status / navigation bar icons follow the chosen look.
+            LaunchedEffect(dark) {
+                val bars = if (dark) SystemBarStyle.dark(Color.TRANSPARENT)
+                else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+            }
+            BadbodaTheme(dark = dark) {
+                AppRoot(showSplash)
             }
         }
         handlePlayLink(intent)
@@ -82,6 +97,36 @@ class MainActivity : ComponentActivity() {
             userAgent = "",
         )
         setIntent(android.content.Intent(this, MainActivity::class.java))
+    }
+}
+
+/** Splash animation → intro pages (first launch only) → the app. */
+@Composable
+private fun AppRoot(showSplash: Boolean) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var splash by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(showSplash) }
+    var intro by androidx.compose.runtime.saveable.rememberSaveable {
+        androidx.compose.runtime.mutableStateOf(!DemoLaunch.active && !com.badboda.iptv.data.AppPrefs.onboarded(context))
+    }
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+        androidx.compose.animation.Crossfade(targetState = intro, label = "intro") { showIntro ->
+            if (showIntro) {
+                com.badboda.iptv.ui.screens.OnboardingScreen(onFinish = {
+                    com.badboda.iptv.data.AppPrefs.setOnboarded(context)
+                    intro = false
+                })
+            } else {
+                AppNavigation()
+            }
+        }
+        androidx.compose.animation.AnimatedVisibility(
+            visible = splash,
+            enter = androidx.compose.animation.EnterTransition.None,
+            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(450)) +
+                androidx.compose.animation.scaleOut(androidx.compose.animation.core.tween(450), targetScale = 1.15f),
+        ) {
+            com.badboda.iptv.ui.AnimatedSplash(onDone = { splash = false })
+        }
     }
 }
 

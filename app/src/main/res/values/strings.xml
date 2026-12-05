@@ -184,4 +184,19 @@
     <string name="subs_password">Password (optional)</string>
     <string name="subs_password_saved">Password (saved)</string>
     <string name="subs_settings_help">Without an account: 5 subtitles a day. With a free account: 20. Get a key at opensubtitles.com/consumers.</string>
+    <string name="theme_title">Appearance</string>
+    <string name="theme_system">Like the phone</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="ob_skip">Skip</string>
+    <string name="ob_next">Next</string>
+    <string name="ob_start">Let\'s start</string>
+    <string name="ob1_title">Welcome to Badboda IPTV</string>
+    <string name="ob1_body">Your live channels, movies and series in one place, on your phone and your TV.</string>
+    <string name="ob2_title">Add your subscription</string>
+    <string name="ob2_body">Sign in with Xtream Codes or paste an M3U link. You can add more than one.</string>
+    <string name="ob3_title">Story, cast and subtitles</string>
+    <string name="ob3_body">Details and pictures from TMDB, and Arabic subtitles in one tap.</string>
+    <string name="ob4_title">Download and watch anywhere</string>
+    <string name="ob4_body">Download movies and episodes, pause and carry on later, pick up where you stopped, or play on your TV.</string>
 </resources>

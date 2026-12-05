@@ -26,8 +26,8 @@ android {
         applicationId = "com.badboda.iptv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 20
-        versionName = "1.10.1"
+        versionCode = 21
+        versionName = "1.11.0"
         buildConfigField("String", "TMDB_TOKEN", "\"$tmdbToken\"")
         buildConfigField("String", "OPENSUBTITLES_KEY", "\"$openSubtitlesKey\"")
         // In-app updates come from this repo's GitHub Releases (sideloaded builds only).
