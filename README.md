@@ -30,16 +30,6 @@ Kotlin و Jetpack Compose (Material 3) و Media3 و OkHttp و kotlinx.serializat
 هتلاقي الملفات في Actions ← آخر build ← Artifacts.
 
 ### التوقيع للنشر على Google Play
-1. اعمل مفتاح upload مرة واحدة واحتفظ بيه في مكان آمن:
-   `keytool -genkey -v -keystore upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload`
-2. ضيف الـ Secrets دي في GitHub (Settings ← Secrets ← Actions):
-   `KEYSTORE_BASE64` (الناتج من `base64 -w0 upload.jks`)، و`KEYSTORE_PASSWORD`، و`KEY_ALIAS`، و`KEY_PASSWORD`
-
-## ملاحظات لـ Google Play
-- في وصف التطبيق وصوره، ما تعرضش قنوات أو أفلام أو شعارات ليها حقوق، وما تكتبش إن التطبيق "فيه قنوات".
-  اكتب إنه مشغّل والمستخدم بيضيف قايمته. الرسالة دي موجودة كمان جوّه التطبيق في شاشة الترحيب.
-- فعّل Android TV في Play Console (Release ← Setup ← Advanced settings ← Form factors) وارفع صور ليها.
-- صور المتجر موجودة في `store/`: أيقونة 512 وصورة Feature Graphic بمقاس 1024×500.
 
 ## تراخيص الخطوط
 - Ubuntu Font: تحت Ubuntu Font Licence 1.0، النص في `licenses/Ubuntu-UFL.txt`
