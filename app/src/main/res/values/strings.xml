@@ -254,4 +254,10 @@
     <string name="welcome_google_title">Already using Badboda?</string>
     <string name="welcome_google_body">Sign in with Google to bring back your profiles, favorites and continue watching.</string>
     <string name="welcome_google_on">Synced with Google</string>
+    <string name="pause">Pause</string>
+    <string name="cast_playing_on_fmt">Playing on %1$s</string>
+    <string name="cast_nothing">Nothing playing</string>
+    <string name="cast_volume">Volume</string>
+    <string name="cast_audio">Audio</string>
+    <string name="cast_stop">Stop casting</string>
 </resources>

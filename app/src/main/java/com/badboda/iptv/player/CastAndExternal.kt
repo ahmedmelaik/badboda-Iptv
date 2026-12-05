@@ -7,7 +7,6 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.appcompat.view.ContextThemeWrapper
 import androidx.mediarouter.app.MediaRouteChooserDialog
-import com.badboda.iptv.MainActivity
 import com.badboda.iptv.R
 import com.google.android.gms.cast.CastMediaControlIntent
 import com.google.android.gms.cast.MediaInfo
@@ -32,7 +31,18 @@ class CastOptionsProvider : OptionsProvider {
                 CastMediaOptions.Builder()
                     .setNotificationOptions(
                         NotificationOptions.Builder()
-                            .setTargetActivityClassName(MainActivity::class.java.name)
+                            // -30 s, play / pause, +30 s, stop casting (also on the lock screen).
+                            .setActions(
+                                listOf(
+                                    com.google.android.gms.cast.framework.media.MediaIntentReceiver.ACTION_REWIND,
+                                    com.google.android.gms.cast.framework.media.MediaIntentReceiver.ACTION_TOGGLE_PLAYBACK,
+                                    com.google.android.gms.cast.framework.media.MediaIntentReceiver.ACTION_FORWARD,
+                                    com.google.android.gms.cast.framework.media.MediaIntentReceiver.ACTION_STOP_CASTING,
+                                ),
+                                intArrayOf(0, 1, 2),
+                            )
+                            .setSkipStepMs(30_000)
+                            .setTargetActivityClassName(CastControlActivity::class.java.name)
                             .build(),
                     )
                     .build(),
@@ -115,6 +125,10 @@ object CastHelper {
         client.load(MediaLoadRequestData.Builder().setMediaInfo(info).setAutoplay(true).build())
         val device = session.castDevice?.friendlyName.orEmpty()
         Toast.makeText(context, context.getString(R.string.casting_to_fmt, device), Toast.LENGTH_SHORT).show()
+        // Controls on the phone: seek, pause, volume, tracks…
+        CastRemote.init(context)
+        CastRemote.attach(session)
+        CastControlActivity.open(context)
     }
 
     private fun mimeOf(url: String): String {

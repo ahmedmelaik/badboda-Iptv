@@ -252,4 +252,10 @@
     <string name="welcome_google_title">عندك حساب قبل كده؟</string>
     <string name="welcome_google_body">سجّل بجوجل عشان ترجعلك البروفايلات والمفضلة و"كمّل مشاهدة".</string>
     <string name="welcome_google_on">متزامن مع جوجل</string>
+    <string name="pause">إيقاف مؤقت</string>
+    <string name="cast_playing_on_fmt">شغال على %1$s</string>
+    <string name="cast_nothing">مفيش حاجة شغالة</string>
+    <string name="cast_volume">الصوت</string>
+    <string name="cast_audio">الصوت</string>
+    <string name="cast_stop">إيقاف الكاست</string>
 </resources>

@@ -14,6 +14,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.Alignment
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
@@ -55,6 +59,7 @@ class MainActivity : ComponentActivity() {
             DemoLaunch.screen = intent.getStringExtra("screen")?.takeIf { it.isNotBlank() && it != "none" }
         }
         // Splash animation when the app is opened from the launcher (not after a rotation, demo, or a link).
+        com.badboda.iptv.player.CastRemote.init(this)
         val showSplash = savedInstanceState == null && !DemoLaunch.active && intent?.data == null
         setContent {
             val mode by com.badboda.iptv.data.AppPrefs.themeMode
@@ -143,6 +148,16 @@ private fun AppRoot(showSplash: Boolean) {
                 // A different profile starts again from Home.
                 else -> androidx.compose.runtime.key(activeProfile) { AppNavigation() }
             }
+        }
+        // While something plays on a Cast device: a small bar to get back to its controls.
+        if (page == "app") {
+            val phoneLayout = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
+            com.badboda.iptv.player.CastMiniBar(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(start = 16.dp, end = 16.dp, bottom = if (phoneLayout) 104.dp else 20.dp),
+            )
         }
         androidx.compose.animation.AnimatedVisibility(
             visible = splash,
