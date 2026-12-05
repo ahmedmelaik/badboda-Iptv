@@ -80,7 +80,7 @@ jobs:
             echo "::warning::KEYSTORE_BASE64 secret not set: APKs get a throwaway key and won't update over each other."
           fi
 
-      - name: Build APK (optimized, same package as before: installs over it)
+      - name: Build APK (optimized, same package as before, installs over it)
         run: |
           chmod +x gradlew
           ./gradlew assembleSideload
