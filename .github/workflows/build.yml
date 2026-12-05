@@ -36,6 +36,16 @@ jobs:
               pkg = c["client_info"]["android_client_info"]["package_name"]
               web = any(o.get("client_type") == 3 for o in c.get("oauth_client", []))
               print(f"  app {pkg}: google sign-in web client = {web}")
+          pkgs = [c["client_info"]["android_client_info"]["package_name"] for c in d.get("client", [])]
+          # The Play Store build (com.badboda.iptv) must be in the file too; until it is, build it
+          # from the debug app's entry so the build doesn't stop (sync in that build waits for the fix).
+          if "com.badboda.iptv" not in pkgs and "com.badboda.iptv.debug" in pkgs:
+              import copy
+              c = copy.deepcopy(next(c for c in d["client"] if c["client_info"]["android_client_info"]["package_name"] == "com.badboda.iptv.debug"))
+              c["client_info"]["android_client_info"]["package_name"] = "com.badboda.iptv"
+              d["client"].append(c)
+              json.dump(d, open("app/google-services.json", "w"))
+              print("::warning::google-services.json has no app com.badboda.iptv (lowercase). Add it in Firebase and update the secret.")
           PY
           else
             echo "Sync: off (no GOOGLE_SERVICES_JSON secret)"
