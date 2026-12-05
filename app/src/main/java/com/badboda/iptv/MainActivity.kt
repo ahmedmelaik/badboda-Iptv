@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
         )
-        if (BuildConfig.DEBUG && intent?.getBooleanExtra("demo", false) == true) {
+        if (BuildConfig.SELF_UPDATE && intent?.getBooleanExtra("demo", false) == true) {
             DemoLaunch.active = true
             DemoLaunch.tab = intent.getStringExtra("tab")?.let { t -> Tab.entries.firstOrNull { it.name == t } }
             DemoLaunch.screen = intent.getStringExtra("screen")?.takeIf { it.isNotBlank() && it != "none" }
