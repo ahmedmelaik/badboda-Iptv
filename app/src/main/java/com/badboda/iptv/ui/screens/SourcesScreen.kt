@@ -41,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.badboda.iptv.R
+import com.badboda.iptv.ui.TvTextField
 import kotlinx.coroutines.launch
 import com.badboda.iptv.ui.isTv
 import com.badboda.iptv.data.Source
@@ -283,7 +284,7 @@ internal fun SyncSettings(modifier: Modifier = Modifier) {
                 Column {
                     Text(stringResource(R.string.sync_link_hint), style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.height(10.dp))
-                    androidx.compose.material3.OutlinedTextField(
+                    TvTextField(
                         value = text,
                         onValueChange = { text = it.uppercase().filter { c -> c.isLetterOrDigit() }.take(6); failed = false },
                         singleLine = true,
@@ -401,7 +402,7 @@ private fun TmdbSettings(current: String, onSave: (String) -> Unit) {
             color = if (current.isNotBlank()) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(10.dp))
-        androidx.compose.material3.OutlinedTextField(
+        TvTextField(
             value = text,
             onValueChange = { text = it },
             label = { Text(stringResource(R.string.tmdb_token)) },
@@ -448,7 +449,7 @@ private fun SubtitleSettings() {
             color = if (enabled) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(10.dp))
-        androidx.compose.material3.OutlinedTextField(
+        TvTextField(
             value = key,
             onValueChange = { key = it },
             label = { Text(stringResource(R.string.subs_api_key)) },
@@ -457,7 +458,7 @@ private fun SubtitleSettings() {
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(8.dp))
-        androidx.compose.material3.OutlinedTextField(
+        TvTextField(
             value = user,
             onValueChange = { user = it },
             label = { Text(stringResource(R.string.subs_username)) },
@@ -465,7 +466,7 @@ private fun SubtitleSettings() {
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(8.dp))
-        androidx.compose.material3.OutlinedTextField(
+        TvTextField(
             value = pass,
             onValueChange = { pass = it },
             label = {

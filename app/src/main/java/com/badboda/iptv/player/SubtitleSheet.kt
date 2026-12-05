@@ -53,6 +53,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.badboda.iptv.R
+import com.badboda.iptv.ui.TvTextField
 import com.badboda.iptv.data.SubtitleQuery
 import com.badboda.iptv.data.Subtitles
 import kotlinx.coroutines.launch
@@ -181,7 +182,7 @@ internal fun SubtitleSheet(
                 }
             } else {
                 item {
-                    OutlinedTextField(
+                    TvTextField(
                         value = text,
                         onValueChange = { text = it },
                         singleLine = true,

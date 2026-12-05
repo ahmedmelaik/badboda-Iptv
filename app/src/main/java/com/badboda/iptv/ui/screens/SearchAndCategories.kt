@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.badboda.iptv.R
+import com.badboda.iptv.ui.TvTextField
 import com.badboda.iptv.data.ContentKind
 import com.badboda.iptv.data.Item
 import com.badboda.iptv.data.Library
@@ -116,7 +117,7 @@ fun SectionHeader(
                 Icon(Icons.Filled.ArrowDropDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        OutlinedTextField(
+        TvTextField(
             value = query,
             onValueChange = onQuery,
             singleLine = true,
@@ -129,6 +130,7 @@ fun SectionHeader(
             placeholder = { Text(stringResource(R.string.search_in_fmt, title)) },
             shape = shape,
             modifier = Modifier.fillMaxWidth(),
+            live = true,
         )
         if (query.isNotBlank() || category != null) {
             Text(
@@ -180,7 +182,7 @@ fun CategoryPickerDialog(
                     )
                     OutlinedButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
                 }
-                OutlinedTextField(
+                TvTextField(
                     value = filter,
                     onValueChange = { filter = it },
                     singleLine = true,
@@ -188,6 +190,7 @@ fun CategoryPickerDialog(
                     placeholder = { Text(stringResource(R.string.search_categories)) },
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth(),
+                    live = true,
                 )
                 val labels = listOf(
                     CatOrder.SOURCE to stringResource(R.string.source_order),
@@ -280,7 +283,7 @@ fun GlobalSearchOverlay(
                 IconButton(onClick = onClose) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
                 }
-                OutlinedTextField(
+                TvTextField(
                     value = query,
                     onValueChange = onQuery,
                     singleLine = true,
@@ -293,6 +296,7 @@ fun GlobalSearchOverlay(
                     placeholder = { Text(stringResource(R.string.search_hint)) },
                     shape = RoundedCornerShape(18.dp),
                     modifier = Modifier.weight(1f).focusRequester(focus),
+                    live = true,
                 )
             }
             LazyRow(

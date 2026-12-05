@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.badboda.iptv.R
+import com.badboda.iptv.ui.TvTextField
 import com.badboda.iptv.ui.Initials
 
 /** Big picture at the top of a movie / series page, with the poster and title over it. */
@@ -201,7 +202,7 @@ internal fun TmdbPickDialog(
         title = { Text(stringResource(R.string.tmdb_pick_title)) },
         text = {
             Column {
-                androidx.compose.material3.OutlinedTextField(
+                TvTextField(
                     value = query,
                     onValueChange = { query = it },
                     singleLine = true,

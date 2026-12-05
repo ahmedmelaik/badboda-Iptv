@@ -47,6 +47,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -308,12 +310,19 @@ private fun TvTopBar(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        // Search pill
+        // Search pill: OK opens the keyboard (moving over it with the remote doesn't).
+        var typing by remember { mutableStateOf(false) }
+        val pillSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+        val pillFocused by pillSource.collectIsFocusedAsState()
         Row(
             Modifier
                 .width(320.dp)
                 .height(46.dp)
                 .softCard(RoundedCornerShape(26.dp), 26.dp)
+                .border(2.dp, if (pillFocused) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(26.dp))
+                .clip(RoundedCornerShape(26.dp))
+                .focusRequester(searchFocus)
+                .clickable(interactionSource = pillSource, indication = null) { typing = true }
                 .padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -328,15 +337,27 @@ private fun TvTopBar(
                         maxLines = 1,
                     )
                 }
-                BasicTextField(
-                    value = query,
-                    onValueChange = onQuery,
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onBackground),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    modifier = Modifier.fillMaxWidth().focusRequester(searchFocus),
-                )
+                if (query.isNotEmpty()) {
+                    Text(
+                        query,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                    )
+                }
             }
+        }
+        if (typing) {
+            com.badboda.iptv.ui.TextInputDialog(
+                initial = query,
+                label = { Text(stringResource(R.string.search_hint)) },
+                visualTransformation = androidx.compose.ui.text.input.VisualTransformation.None,
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions.Default,
+                singleLine = true,
+                onChange = onQuery,
+                onDone = { typing = false; onQuery(it) },
+                onDismiss = { typing = false },
+            )
         }
         Spacer(Modifier.width(12.dp))
         IconButton(

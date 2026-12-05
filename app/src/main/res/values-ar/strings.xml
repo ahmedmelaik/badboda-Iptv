@@ -248,4 +248,8 @@
     <string name="effects_auto">تلقائي</string>
     <string name="effects_full">كاملة</string>
     <string name="effects_light">خفيفة</string>
+    <string name="ok">تمام</string>
+    <string name="welcome_google_title">عندك حساب قبل كده؟</string>
+    <string name="welcome_google_body">سجّل بجوجل عشان ترجعلك البروفايلات والمفضلة و"كمّل مشاهدة".</string>
+    <string name="welcome_google_on">متزامن مع جوجل</string>
 </resources>

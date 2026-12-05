@@ -1,5 +1,7 @@
 package com.badboda.iptv.ui.screens
 
+import androidx.compose.material.icons.filled.CheckCircle
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.ui.graphics.graphicsLayer
@@ -82,6 +84,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.badboda.iptv.R
+import com.badboda.iptv.ui.TvTextField
 import com.badboda.iptv.data.ContentKind
 import com.badboda.iptv.data.Item
 import com.badboda.iptv.data.favKey
@@ -401,7 +404,7 @@ private fun TopBar(
         Text(" IPTV", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.secondary)
         Spacer(Modifier.width(16.dp))
         if (searching) {
-            OutlinedTextField(
+            TvTextField(
                 value = query,
                 onValueChange = onQuery,
                 singleLine = true,
@@ -413,6 +416,7 @@ private fun TopBar(
                 },
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.weight(1f).focusRequester(searchFocus),
+                live = true,
             )
         } else {
             Text(
@@ -802,6 +806,11 @@ private fun WelcomeScreen(onAddSource: () -> Unit) {
             }
         }
 
+        if (showPhone) {
+            Spacer(Modifier.height(20.dp))
+            GoogleSyncRow(Modifier.widthIn(max = 820.dp))
+        }
+
         Spacer(Modifier.height(24.dp))
         Text(
             stringResource(R.string.disclaimer),
@@ -811,6 +820,76 @@ private fun WelcomeScreen(onAddSource: () -> Unit) {
             modifier = Modifier.widthIn(max = 600.dp),
         )
     }
+}
+
+/**
+ * "Sign in with Google" on the welcome screen, so it's clear from the start that favorites,
+ * continue watching and profiles can follow the user to other devices.
+ */
+@Composable
+private fun GoogleSyncRow(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val sync = com.badboda.iptv.data.CloudSync
+    val st by sync.state
+    Row(
+        modifier
+            .fillMaxWidth()
+            .softCard(RoundedCornerShape(20.dp), 20.dp)
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(if (st.signedIn) R.string.welcome_google_on else R.string.welcome_google_title),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Text(
+                if (st.signedIn && st.who.isNotBlank()) st.who else stringResource(R.string.welcome_google_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            st.error?.takeIf { !st.signedIn && st.pairingCode == null }?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        if (st.signedIn) {
+            Icon(Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(28.dp))
+        } else {
+            val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            val focused by source.collectIsFocusedAsState()
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(Color.White)
+                    .border(2.dp, if (focused) MaterialTheme.colorScheme.primary else Color(0xFFDADCE0), RoundedCornerShape(50))
+                    .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), enabled = !st.busy) {
+                        val activity = context.findActivityForSignIn() ?: return@clickable
+                        scope.launch { sync.signInWithGoogle(activity) }
+                    }
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (st.busy && st.pairingCode == null) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Color(0xFF4285F4))
+                } else {
+                    Text("G", color = Color(0xFF4285F4), style = MaterialTheme.typography.titleMedium)
+                }
+                Spacer(Modifier.width(10.dp))
+                Text(stringResource(R.string.sync_sign_in_google), color = Color(0xFF1F1F1F), style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
+}
+
+private fun android.content.Context.findActivityForSignIn(): android.app.Activity? {
+    var c: android.content.Context? = this
+    while (c is android.content.ContextWrapper) {
+        if (c is android.app.Activity) return c
+        c = c.baseContext
+    }
+    return null
 }
 
 /** A big choice card on the welcome screen; grows and gets a border when focused (TV remote). */

@@ -250,4 +250,8 @@
     <string name="effects_auto">Auto</string>
     <string name="effects_full">Full</string>
     <string name="effects_light">Light</string>
+    <string name="ok">OK</string>
+    <string name="welcome_google_title">Already using Badboda?</string>
+    <string name="welcome_google_body">Sign in with Google to bring back your profiles, favorites and continue watching.</string>
+    <string name="welcome_google_on">Synced with Google</string>
 </resources>

@@ -45,6 +45,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.badboda.iptv.R
+import com.badboda.iptv.ui.TvTextField
 import com.badboda.iptv.data.LoginFailedException
 import com.badboda.iptv.data.Source
 import com.badboda.iptv.data.SourceType
@@ -120,7 +121,7 @@ fun AddSourceScreen(
                 )
             }
 
-            OutlinedTextField(
+            TvTextField(
                 value = name,
                 onValueChange = { name = it },
                 label = { Text(stringResource(R.string.field_name)) },
@@ -130,7 +131,7 @@ fun AddSourceScreen(
             )
 
             if (type == SourceType.XTREAM) {
-                OutlinedTextField(
+                TvTextField(
                     value = url,
                     onValueChange = { url = it.trim() },
                     label = { Text(stringResource(R.string.field_server)) },
@@ -138,7 +139,7 @@ fun AddSourceScreen(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
+                TvTextField(
                     value = username,
                     onValueChange = { username = it.trim() },
                     label = { Text(stringResource(R.string.field_username)) },
@@ -146,7 +147,7 @@ fun AddSourceScreen(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
+                TvTextField(
                     value = password,
                     onValueChange = { password = it.trim() },
                     label = { Text(stringResource(R.string.field_password)) },
@@ -156,7 +157,7 @@ fun AddSourceScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
             } else {
-                OutlinedTextField(
+                TvTextField(
                     value = url,
                     onValueChange = { url = it.trim() },
                     label = { Text(stringResource(R.string.field_m3u_url)) },
@@ -180,7 +181,7 @@ fun AddSourceScreen(
                         FilterChip(selected = liveFormat == "m3u8", onClick = { liveFormat = "m3u8" }, label = { Text("HLS (m3u8)") })
                     }
                 }
-                OutlinedTextField(
+                TvTextField(
                     value = userAgent,
                     onValueChange = { userAgent = it },
                     label = { Text(stringResource(R.string.field_user_agent)) },

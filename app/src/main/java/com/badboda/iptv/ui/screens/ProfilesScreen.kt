@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.badboda.iptv.R
+import com.badboda.iptv.ui.TvTextField
 import com.badboda.iptv.data.Profile
 import com.badboda.iptv.data.Profiles
 import com.badboda.iptv.ui.theme.appBackground
@@ -302,7 +303,7 @@ private fun ProfileEditorDialog(profile: Profile?, onDismiss: () -> Unit, onDele
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { ProfileAvatar(preview, 72.dp) }
                 Spacer(Modifier.height(12.dp))
-                OutlinedTextField(
+                TvTextField(
                     value = name,
                     onValueChange = { name = it.take(20) },
                     singleLine = true,
