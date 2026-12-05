@@ -13,6 +13,11 @@ val releaseKeystore: String? = System.getenv("BADBODA_KEYSTORE")
 val tmdbToken: String = System.getenv("TMDB_TOKEN")?.takeIf { it.isNotBlank() }
     ?: (findProperty("tmdb.token") as String?) ?: ""
 
+// OpenSubtitles API key for online subtitles: GitHub secret OPENSUBTITLES_KEY, or
+// opensubtitles.key in ~/.gradle/gradle.properties. It can also be pasted in the app's settings.
+val openSubtitlesKey: String = System.getenv("OPENSUBTITLES_KEY")?.takeIf { it.isNotBlank() }
+    ?: (findProperty("opensubtitles.key") as String?) ?: ""
+
 android {
     namespace = "com.badboda.iptv"
     compileSdk = 35
@@ -21,9 +26,10 @@ android {
         applicationId = "com.badboda.iptv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 18
-        versionName = "1.9.4"
+        versionCode = 19
+        versionName = "1.10.0"
         buildConfigField("String", "TMDB_TOKEN", "\"$tmdbToken\"")
+        buildConfigField("String", "OPENSUBTITLES_KEY", "\"$openSubtitlesKey\"")
         // In-app updates come from this repo's GitHub Releases (sideloaded builds only).
         buildConfigField("String", "UPDATE_REPO", "\"ahmedmelaik/badboda-Iptv\"")
         buildConfigField("boolean", "SELF_UPDATE", "false")
@@ -102,4 +108,5 @@ dependencies {
 
     // Android TV home screen "Play Next" row
     implementation(libs.androidx.tvprovider)
+    implementation(libs.androidx.work)
 }

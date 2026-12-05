@@ -123,6 +123,12 @@ fun SourcesScreen(
                 TmdbSettings(tmdbToken, onSaveTmdbToken)
             }
             item {
+                SubtitleSettings()
+            }
+            item {
+                DownloadSettings()
+            }
+            item {
                 UpdatesCard(updatesEnabled, updateChecking, updateMessage, onCheckUpdates)
             }
         }
@@ -182,6 +188,112 @@ private fun TmdbSettings(current: String, onSave: (String) -> Unit) {
             stringResource(R.string.tmdb_credit),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** OpenSubtitles API key (and an optional account for more downloads a day). */
+@Composable
+private fun SubtitleSettings() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var key by remember { mutableStateOf(com.badboda.iptv.data.Subtitles.apiKey(context)) }
+    var user by remember { mutableStateOf(com.badboda.iptv.data.Subtitles.username(context)) }
+    var pass by remember { mutableStateOf("") }
+    var enabled by remember { mutableStateOf(com.badboda.iptv.data.Subtitles.enabled(context)) }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp)
+            .softCard(androidx.compose.foundation.shape.RoundedCornerShape(18.dp), 18.dp)
+            .padding(16.dp),
+    ) {
+        Text(stringResource(R.string.subs_settings_title), style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(if (enabled) R.string.subs_settings_on else R.string.subs_settings_off),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (enabled) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(10.dp))
+        androidx.compose.material3.OutlinedTextField(
+            value = key,
+            onValueChange = { key = it },
+            label = { Text(stringResource(R.string.subs_api_key)) },
+            singleLine = true,
+            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(8.dp))
+        androidx.compose.material3.OutlinedTextField(
+            value = user,
+            onValueChange = { user = it },
+            label = { Text(stringResource(R.string.subs_username)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(8.dp))
+        androidx.compose.material3.OutlinedTextField(
+            value = pass,
+            onValueChange = { pass = it },
+            label = {
+                Text(
+                    stringResource(
+                        if (com.badboda.iptv.data.Subtitles.hasPassword(context)) R.string.subs_password_saved
+                        else R.string.subs_password,
+                    ),
+                )
+            },
+            singleLine = true,
+            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(10.dp))
+        Button(onClick = {
+            com.badboda.iptv.data.Subtitles.saveSettings(context, key, user, pass.takeIf { it.isNotEmpty() || user.isBlank() })
+            pass = ""
+            enabled = com.badboda.iptv.data.Subtitles.enabled(context)
+            android.widget.Toast.makeText(context, R.string.saved, android.widget.Toast.LENGTH_SHORT).show()
+        }) {
+            Text(stringResource(R.string.save))
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            stringResource(R.string.subs_settings_help),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** Downloads: only on Wi-Fi (or any unmetered network, e.g. a TV on Ethernet). */
+@Composable
+private fun DownloadSettings() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var wifiOnly by remember { mutableStateOf(com.badboda.iptv.data.Downloads.wifiOnly(context)) }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp)
+            .softCard(androidx.compose.foundation.shape.RoundedCornerShape(18.dp), 18.dp)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.downloads_wifi_only), style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(R.string.downloads_wifi_only_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        androidx.compose.material3.Switch(
+            checked = wifiOnly,
+            onCheckedChange = {
+                wifiOnly = it
+                com.badboda.iptv.data.Downloads.setWifiOnly(context, it)
+            },
         )
     }
 }

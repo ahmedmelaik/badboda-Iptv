@@ -132,7 +132,10 @@ fun MovieScreen(
                         PlayerActivity.start(
                             context = context,
                             items = listOf(
-                                PlayItem(item.name, item.url, d.poster ?: item.logo, Downloads.localUri(context, item.url)),
+                                PlayItem(
+                                    item.name, item.url, d.poster ?: item.logo, Downloads.localUri(context, item.url),
+                                    sub = com.badboda.iptv.data.SubtitleQuery(item.name, tmdbId = d.tmdbId?.takeIf { !d.tmdbTv }),
+                                ),
                             ),
                             index = 0,
                             isLive = false,

@@ -66,12 +66,13 @@ fun DownloadsScreen(onBack: () -> Unit) {
     var entries by remember { mutableStateOf<List<Downloads.Entry>?>(null) }
     var tick by remember { mutableIntStateOf(0) }
     var toDelete by remember { mutableStateOf<Downloads.Entry?>(null) }
+    val startDownload = rememberDownloadStarter()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++ }
     LaunchedEffect(tick) {
         // Refresh every 1.5 s while anything is still downloading.
         do {
             entries = withContext(Dispatchers.IO) { Downloads.all(context) }
-            val running = entries.orEmpty().any { it.status is Downloads.Status.Running }
+            val running = entries.orEmpty().any { it.status.isActive() }
             if (running) delay(1500)
         } while (running)
     }
@@ -118,6 +119,14 @@ fun DownloadsScreen(onBack: () -> Unit) {
                             )
                         },
                         onDelete = { toDelete = e },
+                        onPause = {
+                            Downloads.pause(context, e.url)
+                            tick++
+                        },
+                        onResume = {
+                            startDownload { Downloads.resume(context, e.url) }
+                            tick++
+                        },
                     )
                 }
             }
@@ -127,7 +136,13 @@ fun DownloadsScreen(onBack: () -> Unit) {
     toDelete?.let { e ->
         AlertDialog(
             onDismissRequest = { toDelete = null },
-            title = { Text(stringResource(R.string.download_delete_q)) },
+            title = {
+                Text(
+                    stringResource(
+                        if (e.status == Downloads.Status.Done) R.string.download_delete_q else R.string.download_cancel_q,
+                    ),
+                )
+            },
             text = { Text(e.title) },
             confirmButton = {
                 TextButton(onClick = {
@@ -142,7 +157,13 @@ fun DownloadsScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun DownloadRow(e: Downloads.Entry, onPlay: () -> Unit, onDelete: () -> Unit) {
+private fun DownloadRow(
+    e: Downloads.Entry,
+    onPlay: () -> Unit,
+    onDelete: () -> Unit,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+) {
     val context = LocalContext.current
     val done = e.status == Downloads.Status.Done
     Row(
@@ -169,30 +190,53 @@ private fun DownloadRow(e: Downloads.Entry, onPlay: () -> Unit, onDelete: () -> 
         Column(Modifier.weight(1f)) {
             Text(e.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
-            when (val st = e.status) {
-                is Downloads.Status.Running -> {
-                    val p = st.progress
-                    Text(
-                        if (p != null) stringResource(R.string.downloading_fmt, (p * 100).toInt()) else stringResource(R.string.downloading),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    if (p != null) {
-                        LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
-                    } else {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
-                    }
-                }
-                Downloads.Status.Failed -> Text(
-                    stringResource(R.string.download_failed),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-                else -> Text(
+            val st = e.status
+            if (st == Downloads.Status.Done) {
+                Text(
                     Formatter.formatShortFileSize(context, e.bytes),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            } else {
+                val color = when (st) {
+                    is Downloads.Status.Running -> MaterialTheme.colorScheme.primary
+                    Downloads.Status.Failed -> MaterialTheme.colorScheme.error
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                }
+                Text(downloadStatusText(st), style = MaterialTheme.typography.labelSmall, color = color)
+                if (st != Downloads.Status.Failed) {
+                    val p = st.progressOrNull()
+                    val barColor = if (st is Downloads.Status.Running) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant
+                    if (p != null) {
+                        LinearProgressIndicator(progress = { p }, color = barColor, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                    } else if (st is Downloads.Status.Running) {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                    }
+                    if (e.bytes > 0 && p != null) {
+                        Text(
+                            Formatter.formatShortFileSize(context, e.bytes),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                }
+            }
+        }
+        if (e.canPause) {
+            when (e.status) {
+                is Downloads.Status.Running, is Downloads.Status.Queued -> IconButton(onClick = onPause) {
+                    Icon(AppIcons.Pause, contentDescription = stringResource(R.string.download_pause), tint = MaterialTheme.colorScheme.primary)
+                }
+                is Downloads.Status.Paused, Downloads.Status.Failed -> IconButton(onClick = onResume) {
+                    Icon(
+                        Icons.Filled.PlayArrow,
+                        contentDescription = stringResource(R.string.download_resume),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                else -> Unit
             }
         }
         if (done) {

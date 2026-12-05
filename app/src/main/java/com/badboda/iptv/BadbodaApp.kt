@@ -28,4 +28,10 @@ class BadbodaApp : Application() {
     val store: SourceStore by lazy { SourceStore(this, json) }
     val repo: Repository by lazy { Repository(this, http, json) }
     val updater: com.badboda.iptv.data.Updater by lazy { com.badboda.iptv.data.Updater(this, http, json) }
+
+    override fun onCreate() {
+        super.onCreate()
+        // Carry on with downloads that were waiting or running when the app was closed.
+        runCatching { com.badboda.iptv.data.Downloads.resumeQueue(this) }
+    }
 }

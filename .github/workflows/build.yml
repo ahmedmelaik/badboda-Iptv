@@ -14,6 +14,8 @@ jobs:
     env:
       # TMDB read token for online movie / episode info (Settings → Secrets → Actions → TMDB_TOKEN).
       TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+      # OpenSubtitles API key for online subtitles (opensubtitles.com/consumers → OPENSUBTITLES_KEY).
+      OPENSUBTITLES_KEY: ${{ secrets.OPENSUBTITLES_KEY }}
     steps:
       - uses: actions/checkout@v4
 

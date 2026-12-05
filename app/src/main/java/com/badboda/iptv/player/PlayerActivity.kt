@@ -78,6 +78,9 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.TrackSelectionParameters
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
@@ -85,7 +88,12 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
+import androidx.media3.ui.SubtitleView
+import androidx.core.content.res.ResourcesCompat
+import com.badboda.iptv.data.SubtitleQuery
+import com.badboda.iptv.data.Subtitles
 import com.badboda.iptv.R
 import com.badboda.iptv.data.ResumeStore
 import com.badboda.iptv.ui.isTv
@@ -100,10 +108,35 @@ import kotlinx.coroutines.launch
  * [url] is the stream address and the key for the saved position; [localUri] is set when the
  * item was downloaded, so it plays from the device instead.
  */
-data class PlayItem(val title: String, val url: String, val image: String? = null, val localUri: String? = null) {
-    fun toMediaItem(): MediaItem = MediaItem.Builder()
+data class PlayItem(
+    val title: String,
+    val url: String,
+    val image: String? = null,
+    val localUri: String? = null,
+    /** What to search online subtitles with; guessed from [title] when null. */
+    val sub: SubtitleQuery? = null,
+) {
+    fun subtitleQuery(): SubtitleQuery {
+        sub?.let { return it }
+        // "Series · Episode" or a downloaded "Series/S01E03 - …" file.
+        val m = Regex("""(?i)\bS(\d{1,2})\s*E(\d{1,3})\b""").find(title)
+        val name = title.substringBefore(" · ").replace(Regex("""(?i)\bS\d{1,2}\s*E\d{1,3}\b.*"""), "").trim()
+        return SubtitleQuery(name.ifBlank { title }, m?.groupValues?.get(1)?.toInt(), m?.groupValues?.get(2)?.toInt())
+    }
+
+    fun toMediaItem(saved: List<Subtitles.Saved> = emptyList()): MediaItem = MediaItem.Builder()
         .setMediaId(url)
         .setUri(localUri ?: url)
+        .setSubtitleConfigurations(
+            saved.map { s ->
+                MediaItem.SubtitleConfiguration.Builder(android.net.Uri.fromFile(java.io.File(s.path)))
+                    .setId(subtitleId(s))
+                    .setMimeType(MimeTypes.APPLICATION_SUBRIP)
+                    .setLanguage(s.language)
+                    .setLabel(s.label + " · " + "OpenSubtitles")
+                    .build()
+            },
+        )
         .setMediaMetadata(
             MediaMetadata.Builder()
                 .setTitle(title)
@@ -113,6 +146,8 @@ data class PlayItem(val title: String, val url: String, val image: String? = nul
         .apply { if (localUri == null && url.contains(".m3u8", ignoreCase = true)) setMimeType(MimeTypes.APPLICATION_M3U8) }
         .build()
 }
+
+internal fun subtitleId(s: Subtitles.Saved): String = "os-" + java.io.File(s.path).nameWithoutExtension
 
 /** What to play. Kept in memory so long channel lists don't go through an Intent. */
 object PlaybackQueue {
@@ -143,6 +178,10 @@ class PlayerActivity : ComponentActivity() {
     private val controlsVisible = mutableStateOf(false)
     private val inPip = mutableStateOf(false)
     private val channelListOpen = mutableStateOf(false)
+    private val subtitlesOpen = mutableStateOf(false)
+    private val textTracks = mutableStateOf<List<TextTrack>>(emptyList())
+    private val subtitleSize = mutableIntStateOf(1)
+    private var pendingSubtitleId: String? = null
     private val hud = mutableStateOf<String?>(null)
     private val position = mutableLongStateOf(0L)
     private val duration = mutableLongStateOf(0L)
@@ -180,6 +219,10 @@ class PlayerActivity : ComponentActivity() {
             retries = 0
             currentIndex.intValue = player?.currentMediaItemIndex ?: 0
             mediaItem?.mediaMetadata?.title?.let { showOverlay(it.toString()) }
+        }
+
+        override fun onTracksChanged(tracks: Tracks) {
+            readTextTracks(tracks)
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -222,6 +265,7 @@ class PlayerActivity : ComponentActivity() {
             hide(WindowInsetsCompat.Type.systemBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
+        subtitleSize.intValue = Subtitles.sizeStep(this)
         setContent { BadbodaTheme(dark = true) { PlayerScreen() } }
     }
 
@@ -259,11 +303,13 @@ class PlayerActivity : ComponentActivity() {
                         player = this@PlayerActivity.player
                         setShowNextButton(true)
                         setShowPreviousButton(true)
-                        setShowSubtitleButton(true)
+                        // Subtitles have their own panel (embedded tracks + online search).
+                        setShowSubtitleButton(false)
                         controllerShowTimeoutMs = 4000
                         keepScreenOn = true
                         isFocusable = true
                         resizeMode = this@PlayerActivity.resizeMode
+                        styleSubtitles(this)
                         setControllerVisibilityListener(
                             PlayerView.ControllerVisibilityListener { v ->
                                 controlsVisible.value = v == android.view.View.VISIBLE
@@ -276,7 +322,7 @@ class PlayerActivity : ComponentActivity() {
             )
 
             // Gesture layer: only while the controls are hidden, so it never blocks their buttons.
-            if (touch && !controlsVisible.value && !channelListOpen.value && !inPip.value) {
+            if (touch && !controlsVisible.value && !channelListOpen.value && !subtitlesOpen.value && !inPip.value) {
                 Box(
                     Modifier
                         .fillMaxSize()
@@ -314,6 +360,7 @@ class PlayerActivity : ComponentActivity() {
                 SkipIntroButton()
                 NextEpisodeCountdown()
                 ChannelList()
+                SubtitlePanel()
             }
         }
     }
@@ -332,6 +379,9 @@ class PlayerActivity : ComponentActivity() {
                         playerView?.hideController()
                         channelListOpen.value = true
                     }
+                }
+                if (!PlaybackQueue.isLive) {
+                    RoundAction(AppIcons.Subtitles, getString(R.string.subtitles)) { openSubtitles() }
                 }
                 RoundAction(AppIcons.AspectRatio, getString(R.string.picture_size)) { cycleResizeMode() }
                 if (pipSupported()) {
@@ -543,7 +593,10 @@ class PlayerActivity : ComponentActivity() {
         val index = q.index.coerceIn(0, q.items.lastIndex)
         val start = if (q.isLive) C.TIME_UNSET else resumePrefs.getLong(q.items[index].url, 0L)
         exo.addListener(listener)
-        exo.setMediaItems(q.items.map { it.toMediaItem() }, index, start)
+        exo.trackSelectionParameters = subtitleParams(exo.trackSelectionParameters.buildUpon()).build()
+        val items = if (q.isLive) q.items.map { it.toMediaItem() }
+        else q.items.map { it.toMediaItem(Subtitles.saved(this, it.url)) }
+        exo.setMediaItems(items, index, start)
         if (q.isLive) exo.repeatMode = Player.REPEAT_MODE_ALL
         exo.playWhenReady = true
         exo.prepare()
@@ -745,6 +798,13 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (subtitlesOpen.value) {
+            if (event.keyCode == KeyEvent.KEYCODE_BACK) {
+                if (event.action == KeyEvent.ACTION_UP) subtitlesOpen.value = false
+                return true
+            }
+            return super.dispatchKeyEvent(event)
+        }
         // While the channel list is open the remote moves through it (Compose handles the keys).
         if (channelListOpen.value) {
             if (event.keyCode == KeyEvent.KEYCODE_BACK) {
@@ -765,6 +825,14 @@ class PlayerActivity : ComponentActivity() {
             }
             if (okKey && skipIntroVisible()) {
                 skipIntro()
+                swallowKeyUp = event.keyCode
+                return true
+            }
+            // Remote: Menu, the subtitles key, or Up opens the subtitles panel (movies / episodes).
+            if (!PlaybackQueue.isLive && (event.keyCode == KeyEvent.KEYCODE_MENU ||
+                    event.keyCode == KeyEvent.KEYCODE_CAPTIONS || event.keyCode == KeyEvent.KEYCODE_DPAD_UP)
+            ) {
+                openSubtitles()
                 swallowKeyUp = event.keyCode
                 return true
             }
@@ -803,6 +871,129 @@ class PlayerActivity : ComponentActivity() {
             }
         }
         return playerView?.dispatchKeyEvent(event) == true || super.dispatchKeyEvent(event)
+    }
+
+    // ---------------------------------------------------------------- subtitles
+
+    data class TextTrack(val label: String, val language: String?, val group: Tracks.Group, val index: Int, val selected: Boolean)
+
+    private fun readTextTracks(tracks: Tracks) {
+        val list = mutableListOf<TextTrack>()
+        tracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }.forEach { g ->
+            for (i in 0 until g.length) {
+                if (!g.isTrackSupported(i)) continue
+                val f = g.getTrackFormat(i)
+                val label = f.label?.takeIf { it.isNotBlank() }
+                    ?: f.language?.takeIf { it.isNotBlank() && it != "und" }?.let { Subtitles.languageLabel(it) }
+                    ?: getString(R.string.subtitle_track_fmt, list.size + 1)
+                list += TextTrack(label, f.language, g, i, g.isTrackSelected(i))
+            }
+        }
+        textTracks.value = list
+        // A subtitle that was just downloaded: switch it on once the player has loaded it.
+        val pending = pendingSubtitleId ?: return
+        list.firstOrNull { it.group.getTrackFormat(it.index).id?.contains(pending) == true }?.let {
+            pendingSubtitleId = null
+            if (!it.selected) selectTextTrack(it)
+        }
+    }
+
+    private fun subtitleParams(b: TrackSelectionParameters.Builder): TrackSelectionParameters.Builder {
+        when (val lang = Subtitles.preferredLanguage(this)) {
+            "" -> Unit
+            "off" -> b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+            else -> b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setPreferredTextLanguage(lang)
+        }
+        return b
+    }
+
+    private fun selectTextTrack(t: TextTrack) {
+        val p = player ?: return
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+            .setOverrideForType(TrackSelectionOverride(t.group.mediaTrackGroup, t.index))
+            .apply { t.language?.takeIf { it.isNotBlank() && it != "und" }?.let { setPreferredTextLanguage(it) } }
+            .build()
+        t.language?.takeIf { it.isNotBlank() && it != "und" }?.let { Subtitles.setPreferredLanguage(this, it) }
+    }
+
+    private fun subtitlesOff() {
+        val p = player ?: return
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+            .build()
+        Subtitles.setPreferredLanguage(this, "off")
+    }
+
+    /** Adds a subtitle file that was just downloaded to the video that's playing and turns it on. */
+    private fun attachSubtitle(saved: Subtitles.Saved) {
+        val p = player ?: return
+        val idx = p.currentMediaItemIndex
+        val item = PlaybackQueue.items.getOrNull(idx) ?: return
+        val pos = p.currentPosition
+        pendingSubtitleId = subtitleId(saved)
+        Subtitles.setPreferredLanguage(this, saved.language)
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+            .setPreferredTextLanguage(saved.language)
+            .build()
+        p.replaceMediaItem(idx, item.toMediaItem(Subtitles.saved(this, item.url)))
+        p.seekTo(idx, pos)
+        if (p.playbackState == Player.STATE_IDLE) p.prepare()
+    }
+
+    private fun openSubtitles() {
+        playerView?.hideController()
+        subtitlesOpen.value = true
+    }
+
+    private fun styleSubtitles(view: PlayerView? = playerView) {
+        val sv = view?.subtitleView ?: return
+        val scale = when (subtitleSize.intValue) { 0 -> 0.8f; 2 -> 1.3f; 3 -> 1.6f; else -> 1f }
+        val font = runCatching { ResourcesCompat.getFont(this, R.font.noto_kufi_arabic_medium) }.getOrNull()
+        sv.setApplyEmbeddedStyles(false)
+        sv.setApplyEmbeddedFontSizes(false)
+        sv.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * scale)
+        sv.setBottomPaddingFraction(0.07f)
+        sv.setStyle(
+            CaptionStyleCompat(
+                android.graphics.Color.WHITE,
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT,
+                CaptionStyleCompat.EDGE_TYPE_OUTLINE,
+                android.graphics.Color.BLACK,
+                font,
+            ),
+        )
+    }
+
+    @Composable
+    private fun androidx.compose.foundation.layout.BoxScope.SubtitlePanel() {
+        AnimatedVisibility(
+            visible = subtitlesOpen.value,
+            enter = slideInHorizontally { it } + fadeIn(),
+            exit = slideOutHorizontally { it } + fadeOut(),
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+        ) {
+            SubtitleSheet(
+                tracks = textTracks.value,
+                textDisabled = player?.trackSelectionParameters?.disabledTrackTypes?.contains(C.TRACK_TYPE_TEXT) == true,
+                sizeStep = subtitleSize.intValue,
+                query = currentItem()?.subtitleQuery() ?: SubtitleQuery(""),
+                videoUrl = currentItem()?.url.orEmpty(),
+                onSelect = { selectTextTrack(it) },
+                onOff = { subtitlesOff() },
+                onSize = { step ->
+                    subtitleSize.intValue = step
+                    Subtitles.setSizeStep(this@PlayerActivity, step)
+                    styleSubtitles()
+                },
+                onDownloaded = { attachSubtitle(it) },
+                onClose = { subtitlesOpen.value = false },
+            )
+        }
     }
 
     companion object {

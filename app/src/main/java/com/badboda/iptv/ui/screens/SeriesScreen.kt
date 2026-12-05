@@ -144,7 +144,10 @@ fun SeriesScreen(
         PlayerActivity.start(
             context = context,
             items = seasonEpisodes.map {
-                PlayItem("${item.name} · ${it.title}", it.url, it.image ?: fallbackImage, Downloads.localUri(context, it.url))
+                PlayItem(
+                    "${item.name} · ${it.title}", it.url, it.image ?: fallbackImage, Downloads.localUri(context, it.url),
+                    sub = com.badboda.iptv.data.SubtitleQuery(item.name, it.season, it.number, d.tmdbId?.takeIf { d.tmdbTv }),
+                )
             },
             index = index,
             isLive = false,
