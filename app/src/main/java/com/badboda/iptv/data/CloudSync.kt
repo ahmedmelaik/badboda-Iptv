@@ -337,7 +337,7 @@ object CloudSync {
         col(acc, "resume").document(hash(url)).set(mapOf("u" to url, "del" to true, "t" to t))
     }
 
-    private inline fun local(block: (String) -> Unit) {
+    private fun local(block: (String) -> Unit) {
         if (!enabled || !::app.isInitialized) return
         val acc = account ?: return
         if (auth.currentUser == null) return
