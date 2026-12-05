@@ -1,0 +1,38 @@
+rules_version = '2';
+// Badboda IPTV: sync between devices. Paste into Firebase console → Firestore → Rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // The account itself, or a TV / device it linked.
+    function canUse(account) {
+      return request.auth != null && (
+        request.auth.uid == account ||
+        exists(/databases/$(database)/documents/users/$(account)/devices/$(request.auth.uid))
+      );
+    }
+
+    // Linked devices: only the account (signed in with Google) adds or removes them.
+    match /users/{account}/devices/{device} {
+      allow read: if canUse(account);
+      allow write: if request.auth != null && request.auth.uid == account;
+    }
+
+    // Favorites, continue watching, subscriptions.
+    match /users/{account}/{collection}/{doc} {
+      allow read, write: if collection != 'devices' && canUse(account);
+    }
+
+    // Short-lived TV link codes.
+    match /pairing/{code} {
+      allow create: if request.auth != null && request.resource.data.tv == request.auth.uid;
+      allow read: if request.auth != null;
+      // A signed-in (non-anonymous) phone claims the code for its own account, once.
+      allow update: if request.auth != null
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && !('account' in resource.data)
+        && request.resource.data.account == request.auth.uid
+        && request.resource.data.tv == resource.data.tv;
+      allow delete: if request.auth != null && resource.data.tv == request.auth.uid;
+    }
+  }
+}

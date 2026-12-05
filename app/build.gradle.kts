@@ -5,6 +5,11 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// Sync between devices (Firebase) is built in only when app/google-services.json exists
+// (GitHub secret GOOGLE_SERVICES_JSON); without it the app builds and works without sync.
+val syncEnabled = file("google-services.json").exists()
+if (syncEnabled) apply(plugin = "com.google.gms.google-services")
+
 // Release signing comes from environment variables (see README), so no secrets live in the repo.
 val releaseKeystore: String? = System.getenv("BADBODA_KEYSTORE")
 
@@ -26,10 +31,11 @@ android {
         applicationId = "com.badboda.iptv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 21
-        versionName = "1.11.0"
+        versionCode = 22
+        versionName = "1.12.0"
         buildConfigField("String", "TMDB_TOKEN", "\"$tmdbToken\"")
         buildConfigField("String", "OPENSUBTITLES_KEY", "\"$openSubtitlesKey\"")
+        buildConfigField("boolean", "SYNC_ENABLED", syncEnabled.toString())
         // In-app updates come from this repo's GitHub Releases (sideloaded builds only).
         buildConfigField("String", "UPDATE_REPO", "\"ahmedmelaik/badboda-Iptv\"")
         buildConfigField("boolean", "SELF_UPDATE", "false")
@@ -109,4 +115,13 @@ dependencies {
     // Android TV home screen "Play Next" row
     implementation(libs.androidx.tvprovider)
     implementation(libs.androidx.work)
+
+    // Sync of favorites, watch progress and subscriptions between devices
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play)
+    implementation(libs.googleid)
+    implementation(libs.kotlinx.coroutines.play.services)
 }

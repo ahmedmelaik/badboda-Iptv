@@ -118,6 +118,9 @@ fun HomeScreen(
     var tab by rememberSaveable { mutableStateOf(com.badboda.iptv.ui.DemoLaunch.tab ?: Tab.HOME) }
     var resume by remember { mutableStateOf(ResumeStore.all(context)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resume = ResumeStore.all(context) }
+    // Positions saved on another device.
+    val synced = com.badboda.iptv.data.CloudSync.resumeVersion.intValue
+    androidx.compose.runtime.LaunchedEffect(synced) { if (synced > 0) resume = ResumeStore.all(context) }
     var category by rememberSaveable(tab) { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var searching by rememberSaveable { mutableStateOf(false) }

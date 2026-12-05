@@ -23,17 +23,49 @@ object ResumeStore {
     private const val POSITIONS = "resume_positions"
     private const val META = "resume_meta"
 
+    private const val TOMBS = "resume_removed"
+
     fun save(context: Context, url: String, title: String, image: String?, duration: Long) {
+        val now = System.currentTimeMillis()
         val o = JSONObject()
             .put("n", title)
             .put("d", duration)
-            .put("t", System.currentTimeMillis())
+            .put("t", now)
         if (!image.isNullOrBlank()) o.put("i", image)
         context.getSharedPreferences(META, Context.MODE_PRIVATE).edit().putString(url, o.toString()).apply()
+        context.getSharedPreferences(TOMBS, Context.MODE_PRIVATE).edit().remove(url).apply()
+        val pos = context.getSharedPreferences(POSITIONS, Context.MODE_PRIVATE).getLong(url, 0L)
+        CloudSync.resumeSaved(ResumeEntry(url, title, image?.takeIf { it.isNotBlank() }, pos, duration, now))
     }
 
     fun remove(context: Context, url: String) {
+        val now = System.currentTimeMillis()
         context.getSharedPreferences(META, Context.MODE_PRIVATE).edit().remove(url).apply()
+        context.getSharedPreferences(TOMBS, Context.MODE_PRIVATE).edit().putLong(url, now).apply()
+        CloudSync.resumeRemoved(url, now)
+    }
+
+    /** When this entry last changed on this device (saved or removed); 0 if never. */
+    fun time(context: Context, url: String): Long {
+        val meta = context.getSharedPreferences(META, Context.MODE_PRIVATE).getString(url, null)
+            ?.let { runCatching { JSONObject(it).optLong("t") }.getOrNull() } ?: 0L
+        return maxOf(meta, context.getSharedPreferences(TOMBS, Context.MODE_PRIVATE).getLong(url, 0L))
+    }
+
+    /** A position saved on another device. */
+    fun putFromSync(context: Context, url: String, position: Long, duration: Long, title: String, image: String?, time: Long) {
+        context.getSharedPreferences(POSITIONS, Context.MODE_PRIVATE).edit().putLong(url, position).apply()
+        val o = JSONObject().put("n", title).put("d", duration).put("t", time)
+        if (!image.isNullOrBlank()) o.put("i", image)
+        context.getSharedPreferences(META, Context.MODE_PRIVATE).edit().putString(url, o.toString()).apply()
+        context.getSharedPreferences(TOMBS, Context.MODE_PRIVATE).edit().remove(url).apply()
+    }
+
+    /** Finished or removed on another device. */
+    fun removeFromSync(context: Context, url: String, time: Long) {
+        context.getSharedPreferences(POSITIONS, Context.MODE_PRIVATE).edit().remove(url).apply()
+        context.getSharedPreferences(META, Context.MODE_PRIVATE).edit().remove(url).apply()
+        context.getSharedPreferences(TOMBS, Context.MODE_PRIVATE).edit().putLong(url, time).apply()
     }
 
     fun all(context: Context): List<ResumeEntry> {

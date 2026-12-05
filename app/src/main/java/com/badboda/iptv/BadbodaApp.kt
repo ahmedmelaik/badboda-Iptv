@@ -32,6 +32,7 @@ class BadbodaApp : Application() {
     override fun onCreate() {
         super.onCreate()
         com.badboda.iptv.data.AppPrefs.load(this)
+        runCatching { com.badboda.iptv.data.CloudSync.init(this) }
         // Carry on with downloads that were waiting or running when the app was closed.
         runCatching { com.badboda.iptv.data.Downloads.resumeQueue(this) }
     }

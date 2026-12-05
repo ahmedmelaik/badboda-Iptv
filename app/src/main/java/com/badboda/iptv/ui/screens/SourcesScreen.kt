@@ -40,6 +40,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.badboda.iptv.R
+import kotlinx.coroutines.launch
+import com.badboda.iptv.ui.isTv
 import com.badboda.iptv.data.Source
 import com.badboda.iptv.data.SourceType
 import com.badboda.iptv.ui.FocusCard
@@ -119,6 +121,9 @@ fun SourcesScreen(
                     }
                 }
             }
+            if (com.badboda.iptv.data.CloudSync.enabled) {
+                item { SyncSettings() }
+            }
             item {
                 ThemeSettings()
             }
@@ -149,6 +154,147 @@ fun SourcesScreen(
             },
         )
     }
+}
+
+/** Sign in so favorites, "continue watching" and subscriptions follow you to other devices. */
+@Composable
+private fun SyncSettings() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val sync = com.badboda.iptv.data.CloudSync
+    val st by sync.state
+    var linkDialog by remember { mutableStateOf(false) }
+    val tv = remember { context.isTv() }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp)
+            .softCard(androidx.compose.foundation.shape.RoundedCornerShape(18.dp), 18.dp)
+            .padding(16.dp),
+    ) {
+        Text(stringResource(R.string.sync_title), style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            when {
+                st.signedIn && st.linkedDevice -> stringResource(R.string.sync_linked_device)
+                st.signedIn -> stringResource(R.string.sync_signed_in_fmt, st.who)
+                else -> stringResource(R.string.sync_off)
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = if (st.signedIn) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(12.dp))
+        val code = st.pairingCode
+        when {
+            st.signedIn -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!st.linkedDevice) {
+                    Button(onClick = { linkDialog = true }) { Text(stringResource(R.string.sync_link_tv)) }
+                }
+                androidx.compose.material3.OutlinedButton(onClick = { sync.signOut() }) {
+                    Text(stringResource(R.string.sync_sign_out))
+                }
+            }
+            code != null -> Column {
+                Text(stringResource(R.string.sync_code_hint), style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    code.chunked(3).joinToString(" "),
+                    style = MaterialTheme.typography.displaySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.CircularProgressIndicator(Modifier.height(18.dp).width(18.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.sync_waiting), style = MaterialTheme.typography.bodySmall)
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { sync.stopPairing() }) { Text(stringResource(R.string.cancel)) }
+                }
+            }
+            else -> {
+                val google: @Composable () -> Unit = {
+                    Button(
+                        onClick = {
+                            val activity = context.findActivity() ?: return@Button
+                            scope.launch { sync.signInWithGoogle(activity) }
+                        },
+                        enabled = !st.busy,
+                    ) { Text(stringResource(R.string.sync_sign_in_google)) }
+                }
+                val pair: @Composable () -> Unit = {
+                    androidx.compose.material3.OutlinedButton(onClick = { sync.startPairing() }, enabled = !st.busy) {
+                        Text(stringResource(R.string.sync_use_code))
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // On a TV the code is the easy way; on a phone, Google.
+                    if (tv) { pair(); google() } else { google(); pair() }
+                }
+            }
+        }
+        st.error?.let {
+            Spacer(Modifier.height(8.dp))
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            stringResource(R.string.sync_help),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+
+    if (linkDialog) {
+        var text by remember { mutableStateOf("") }
+        var working by remember { mutableStateOf(false) }
+        var failed by remember { mutableStateOf(false) }
+        AlertDialog(
+            onDismissRequest = { linkDialog = false },
+            title = { Text(stringResource(R.string.sync_link_tv)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.sync_link_hint), style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(10.dp))
+                    androidx.compose.material3.OutlinedTextField(
+                        value = text,
+                        onValueChange = { text = it.uppercase().filter { c -> c.isLetterOrDigit() }.take(6); failed = false },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.sync_code)) },
+                        isError = failed,
+                        supportingText = if (failed) ({ Text(stringResource(R.string.sync_code_wrong)) }) else null,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = text.length == 6 && !working,
+                    onClick = {
+                        working = true
+                        scope.launch {
+                            val ok = runCatching { sync.linkDevice(text) }.getOrDefault(false)
+                            working = false
+                            if (ok) {
+                                linkDialog = false
+                                android.widget.Toast.makeText(context, R.string.sync_linked_ok, android.widget.Toast.LENGTH_LONG).show()
+                            } else {
+                                failed = true
+                            }
+                        }
+                    },
+                ) { Text(stringResource(R.string.sync_link)) }
+            },
+            dismissButton = { TextButton(onClick = { linkDialog = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+private fun android.content.Context.findActivity(): android.app.Activity? {
+    var c: android.content.Context? = this
+    while (c is android.content.ContextWrapper) {
+        if (c is android.app.Activity) return c
+        c = c.baseContext
+    }
+    return null
 }
 
 /** Day / night look: like the phone, always light, or always dark. */

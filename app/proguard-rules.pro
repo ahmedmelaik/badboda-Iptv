@@ -6,3 +6,7 @@
 -dontwarn org.conscrypt.**
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
+
+# Sign in with Google (Credential Manager)
+-if class androidx.credentials.CredentialManager
+-keep class androidx.credentials.playservices.** { *; }

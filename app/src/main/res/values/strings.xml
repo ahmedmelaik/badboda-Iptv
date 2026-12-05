@@ -199,4 +199,20 @@
     <string name="ob3_body">Details and pictures from TMDB, and Arabic subtitles in one tap.</string>
     <string name="ob4_title">Download and watch anywhere</string>
     <string name="ob4_body">Download movies and episodes, pause and carry on later, pick up where you stopped, or play on your TV.</string>
+    <string name="sync_title">Sync between devices</string>
+    <string name="sync_off">Sign in to keep favorites, continue watching and your subscriptions the same on your phone and TV.</string>
+    <string name="sync_signed_in_fmt">On · %1$s</string>
+    <string name="sync_linked_device">On · this device is linked to your account</string>
+    <string name="sync_sign_in_google">Sign in with Google</string>
+    <string name="sync_use_code">Link with a code</string>
+    <string name="sync_sign_out">Sign out</string>
+    <string name="sync_link_tv">Link a TV</string>
+    <string name="sync_link">Link</string>
+    <string name="sync_code">Code</string>
+    <string name="sync_code_hint">On your phone (signed in): Settings → Link a TV, then enter this code:</string>
+    <string name="sync_waiting">Waiting…</string>
+    <string name="sync_link_hint">On the TV: Settings → Link with a code. Enter the code it shows.</string>
+    <string name="sync_code_wrong">Code not found. Check it, or show a new one on the TV.</string>
+    <string name="sync_linked_ok">TV linked. It syncs in a few seconds.</string>
+    <string name="sync_help">Subscriptions are synced with their login details, saved only in your account.</string>
 </resources>

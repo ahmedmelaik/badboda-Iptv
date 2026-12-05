@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -39,6 +40,40 @@ class SourceStore(private val context: Context, private val json: Json) {
             p[keySources] = encode(list)
             p[keyActive] = source.id
         }
+        CloudSync.sourceSaved(source)
+    }
+
+    // ---- used by CloudSync for changes made on another device (not sent back)
+
+    suspend fun snapshotSources(): List<Source> = decode(context.dataStore.data.first())
+    suspend fun snapshotFavorites(): Set<String> = context.dataStore.data.first()[keyFavorites] ?: emptySet()
+
+    suspend fun putFromSync(source: Source) {
+        context.dataStore.edit { p ->
+            val list = decode(p).toMutableList()
+            val i = list.indexOfFirst { it.id == source.id }
+            if (i >= 0) list[i] = source else list.add(source)
+            p[keySources] = encode(list)
+            if (p[keyActive] == null) p[keyActive] = source.id
+        }
+    }
+
+    suspend fun deleteFromSync(id: String) {
+        context.dataStore.edit { p ->
+            val list = decode(p).filterNot { it.id == id }
+            p[keySources] = encode(list)
+            if (p[keyActive] == id) {
+                val next = list.firstOrNull()?.id
+                if (next != null) p[keyActive] = next else p.remove(keyActive)
+            }
+        }
+    }
+
+    suspend fun setFavoriteFromSync(key: String, on: Boolean) {
+        context.dataStore.edit { p ->
+            val current = p[keyFavorites] ?: emptySet()
+            p[keyFavorites] = if (on) current + key else current - key
+        }
     }
 
     suspend fun delete(id: String) {
@@ -51,6 +86,7 @@ class SourceStore(private val context: Context, private val json: Json) {
             }
             p[keyFavorites] = (p[keyFavorites] ?: emptySet()).filterNot { it.startsWith("$id|") }.toSet()
         }
+        CloudSync.sourceDeleted(id)
     }
 
     suspend fun setActive(id: String) {
@@ -58,9 +94,12 @@ class SourceStore(private val context: Context, private val json: Json) {
     }
 
     suspend fun toggleFavorite(key: String) {
+        var on = false
         context.dataStore.edit { p ->
             val current = p[keyFavorites] ?: emptySet()
-            p[keyFavorites] = if (key in current) current - key else current + key
+            on = key !in current
+            p[keyFavorites] = if (on) current + key else current - key
         }
+        CloudSync.favoriteChanged(key, on)
     }
 }
