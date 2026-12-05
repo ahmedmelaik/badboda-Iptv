@@ -59,6 +59,17 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
         }
+        // The APK people install themselves (GitHub releases, in-app updates): optimized like the
+        // Play build (R8, no debugging overhead, Compose baseline profiles), but with the same
+        // package name and key as the old debug APK, so it installs over it.
+        create("sideload") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".debug"
+            matchingFallbacks += listOf("release")
+            signingConfig = if (releaseKeystore != null) signingConfigs.getByName("release")
+            else signingConfigs.getByName("debug")
+            buildConfigField("boolean", "SELF_UPDATE", "true")
+        }
         debug {
             applicationIdSuffix = ".debug"
             // Same key for every build, so a new APK installs over the old one (in-app updates).
@@ -74,6 +85,13 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+    sourceSets {
+        getByName("sideload") {
+            manifest.srcFile("src/debug/AndroidManifest.xml")
+            assets.srcDirs("src/debug/assets")
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true

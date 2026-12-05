@@ -27,10 +27,10 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Build debug APK
+      - name: Build APK (the optimized one people install)
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleSideload
 
       - name: Enable KVM
         run: |

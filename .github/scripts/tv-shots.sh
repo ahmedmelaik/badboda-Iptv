@@ -4,7 +4,8 @@
 set -x
 mkdir -p shots
 PKG=com.badboda.iptv.debug
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/sideload/app-sideload.apk
+adb logcat -c || true
 adb shell cmd uimode night yes || true
 adb shell settings put system screen_off_timeout 1800000 || true
 
@@ -32,4 +33,9 @@ adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 2
 adb exec-out screencap -p > shots/tv-10-series-episodes.png
 shot HOME downloads tv-8-downloads 10
 rm -f shots/warmup.png
+# Smoothness and crashes, for checking the optimized build.
+adb shell dumpsys gfxinfo "$PKG" > shots/gfxinfo.txt || true
+adb logcat -d -b crash > shots/crashes.txt || true
+grep -E "Total frames|Janky frames|percentile" shots/gfxinfo.txt || true
+echo "Crashes:"; cat shots/crashes.txt
 ls -la shots

@@ -10,3 +10,6 @@
 # Sign in with Google (Credential Manager)
 -if class androidx.credentials.CredentialManager
 -keep class androidx.credentials.playservices.** { *; }
+
+# Named in the manifest's meta-data (not seen by R8): Cast options.
+-keep class com.badboda.iptv.player.CastOptionsProvider { *; }
