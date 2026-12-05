@@ -62,6 +62,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextOverflow
@@ -367,28 +373,75 @@ class PlayerActivity : ComponentActivity() {
 
     @Composable
     private fun androidx.compose.foundation.layout.BoxScope.TopActions(touch: Boolean) {
+        // With the controls: name of the movie / series (and the episode) on the top left,
+        // the action buttons on the right. Always left-to-right, also in Arabic.
         AnimatedVisibility(
-            visible = controlsVisible.value && touch,
+            visible = controlsVisible.value && !channelListOpen.value && !subtitlesOpen.value,
             enter = fadeIn(),
             exit = fadeOut(),
-            modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+            modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth(),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (PlaybackQueue.isLive && PlaybackQueue.items.size > 1) {
-                    RoundAction(Icons.Filled.Menu, getString(R.string.channel_list)) {
-                        playerView?.hideController()
-                        channelListOpen.value = true
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.75f), Color.Transparent)))
+                        .padding(start = 24.dp, end = 12.dp, top = 14.dp, bottom = 28.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    PlayingTitle(Modifier.weight(1f).padding(top = 4.dp, end = 16.dp))
+                    if (touch) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (PlaybackQueue.isLive && PlaybackQueue.items.size > 1) {
+                                RoundAction(Icons.Filled.Menu, getString(R.string.channel_list)) {
+                                    playerView?.hideController()
+                                    channelListOpen.value = true
+                                }
+                            }
+                            if (!PlaybackQueue.isLive) {
+                                RoundAction(AppIcons.Subtitles, getString(R.string.subtitles)) { openSubtitles() }
+                            }
+                            RoundAction(AppIcons.AspectRatio, getString(R.string.picture_size)) { cycleResizeMode() }
+                            if (pipSupported()) {
+                                RoundAction(AppIcons.Pip, getString(R.string.pip)) { enterPip() }
+                            }
+                            RoundAction(AppIcons.OpenInNew, getString(R.string.open_in_player)) { openExternally() }
+                            RoundAction(AppIcons.Cast, getString(R.string.open_on_tv)) { castCurrent() }
+                        }
                     }
                 }
-                if (!PlaybackQueue.isLive) {
-                    RoundAction(AppIcons.Subtitles, getString(R.string.subtitles)) { openSubtitles() }
-                }
-                RoundAction(AppIcons.AspectRatio, getString(R.string.picture_size)) { cycleResizeMode() }
-                if (pipSupported()) {
-                    RoundAction(AppIcons.Pip, getString(R.string.pip)) { enterPip() }
-                }
-                RoundAction(AppIcons.OpenInNew, getString(R.string.open_in_player)) { openExternally() }
-                RoundAction(AppIcons.Cast, getString(R.string.open_on_tv)) { castCurrent() }
+            }
+        }
+    }
+
+    /** "Series name" in large type, "S01E03 · Episode title" under it (movies / channels: one line). */
+    @Composable
+    private fun PlayingTitle(modifier: Modifier) {
+        val item = PlaybackQueue.items.getOrNull(currentIndex.intValue) ?: return
+        val parts = item.title.split(" · ", limit = 2)
+        val main = item.sub?.title?.takeIf { it.isNotBlank() } ?: parts[0]
+        val episodeName = parts.getOrNull(1)
+        val code = item.sub?.let { q ->
+            if (q.season != null && q.episode != null) "S%02dE%02d".format(java.util.Locale.ROOT, q.season, q.episode) else null
+        }
+        val second = listOfNotNull(code, episodeName?.takeIf { it.isNotBlank() && it != code }).joinToString(" · ")
+        val style = TextStyle(textDirection = TextDirection.Content)
+        Column(modifier) {
+            Text(
+                main,
+                style = MaterialTheme.typography.titleLarge.merge(style),
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (second.isNotBlank()) {
+                Text(
+                    second,
+                    style = MaterialTheme.typography.bodyMedium.merge(style),
+                    color = Color.White.copy(alpha = 0.8f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
@@ -403,10 +456,10 @@ class PlayerActivity : ComponentActivity() {
     @Composable
     private fun androidx.compose.foundation.layout.BoxScope.TitleOverlay() {
         AnimatedVisibility(
-            visible = overlayVisible.value,
+            visible = overlayVisible.value && !controlsVisible.value,
             enter = fadeIn(),
             exit = fadeOut(),
-            modifier = Modifier.align(Alignment.TopStart).padding(24.dp),
+            modifier = Modifier.align(androidx.compose.ui.AbsoluteAlignment.TopLeft).padding(24.dp),
         ) {
             Text(
                 text = overlayTitle.value,
