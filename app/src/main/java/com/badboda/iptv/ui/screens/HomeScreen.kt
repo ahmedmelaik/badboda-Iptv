@@ -140,18 +140,43 @@ fun HomeScreen(
     var category by rememberSaveable(tab) { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var searching by rememberSaveable { mutableStateOf(false) }
+    // Search key on the remote: listen, then search for what was said.
+    val voice = com.badboda.iptv.ui.rememberVoiceSearch { text ->
+        query = text
+        searching = true
+    }
+    val voiceRequests = com.badboda.iptv.ui.VoiceSearch.requests.intValue
+    val seenVoice = rememberSaveable { mutableStateOf(voiceRequests) }
+    androidx.compose.runtime.LaunchedEffect(voiceRequests) {
+        if (voiceRequests != seenVoice.value) {
+            seenVoice.value = voiceRequests
+            voice()
+        }
+    }
     var sectionQuery by rememberSaveable(tab) { mutableStateOf("") }
     var pickCategory by rememberSaveable { mutableStateOf(false) }
 
-    val lib = state.library
-    val tabItems: List<Item> = remember(lib, tab, state.favorites) {
+    // Hidden categories (per profile) are left out everywhere.
+    val hiddenVersion = com.badboda.iptv.data.HiddenCategories.version.intValue
+    val profileId by com.badboda.iptv.data.Profiles.active.collectAsState()
+    val lib = remember(state.library, hiddenVersion, profileId) {
+        com.badboda.iptv.data.HiddenCategories.apply(context, state.library)
+    }
+    val viewState = remember(state, lib) { if (lib === state.library) state else state.copy(library = lib) }
+    var manageCategories by remember { mutableStateOf<Tab?>(null) }
+    val favOrder = com.badboda.iptv.data.FavoriteOrder.version.intValue
+    val tabItems: List<Item> = remember(lib, tab, state.favorites, favOrder) {
         when (tab) {
             Tab.HOME -> lib?.let { it.live + it.movies + it.series }.orEmpty()
             Tab.LIVE -> lib?.live.orEmpty()
             Tab.MOVIES -> lib?.movies.orEmpty()
             Tab.SERIES -> lib?.series.orEmpty()
             Tab.FAVORITES -> lib?.let { l ->
-                (l.live + l.movies + l.series).filter { favKey(l.sourceId, it) in state.favorites }
+                com.badboda.iptv.data.FavoriteOrder.sort(
+                    context,
+                    l.sourceId,
+                    (l.live + l.movies + l.series).filter { favKey(l.sourceId, it) in state.favorites },
+                )
             }.orEmpty()
         }
     }
@@ -205,8 +230,14 @@ fun HomeScreen(
         ).show()
     }
 
-    val favoriteItems = remember(lib, state.favorites) {
-        lib?.let { l -> (l.movies + l.series + l.live).filter { favKey(l.sourceId, it) in state.favorites } }.orEmpty()
+    val favoriteItems = remember(lib, state.favorites, favOrder) {
+        lib?.let { l ->
+            com.badboda.iptv.data.FavoriteOrder.sort(
+                context,
+                l.sourceId,
+                (l.movies + l.series + l.live).filter { favKey(l.sourceId, it) in state.favorites },
+            )
+        }.orEmpty()
     }
     val removeResume: (ResumeEntry) -> Unit = { e ->
         ResumeStore.remove(context, e.url)
@@ -225,7 +256,8 @@ fun HomeScreen(
     // TV, tablets and landscape: side rail + glowing cards.
     if (!phone) {
         TvLayout(
-            state = state,
+            state = viewState,
+            onManageCategories = { manageCategories = tab },
             tab = tab,
             onTab = { tab = it; query = "" },
             categories = categories,
@@ -341,6 +373,7 @@ fun HomeScreen(
                         } else if (showCategories) {
                             CategoryChips(categories, category) { category = it }
                         }
+                        if (tab == Tab.FAVORITES) FavoriteSortChips(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                         ContentArea(visible, tab, wide, state, play, toggleFav, Modifier.weight(1f), bottomInset)
                     }
                 }
@@ -355,6 +388,14 @@ fun HomeScreen(
             selected = category,
             onSelect = { category = it; pickCategory = false },
             onDismiss = { pickCategory = false },
+            onManage = { pickCategory = false; manageCategories = tab },
+        )
+    }
+    manageCategories?.let { t ->
+        HideCategoriesDialog(
+            tab = t,
+            fullLibrary = state.library,
+            onDismiss = { manageCategories = null; category = null },
         )
     }
     if (phone && searching) {
@@ -411,8 +452,11 @@ private fun TopBar(
                 singleLine = true,
                 placeholder = { Text(stringResource(R.string.search_hint)) },
                 trailingIcon = {
-                    IconButton(onClick = onCloseSearch) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close))
+                    Row {
+                        com.badboda.iptv.ui.VoiceButton(onResult = onQuery)
+                        IconButton(onClick = onCloseSearch) {
+                            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close))
+                        }
                     }
                 },
                 shape = RoundedCornerShape(14.dp),

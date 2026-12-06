@@ -111,6 +111,7 @@ internal fun TvLayout(
     requestInitialFocus: Boolean,
     counts: Map<String, Int> = emptyMap(),
     sectionCounts: Map<Tab, Int> = emptyMap(),
+    onManageCategories: () -> Unit = {},
 ) {
     val lib = state.library
     val searchFocus = remember { FocusRequester() }
@@ -156,11 +157,14 @@ internal fun TvLayout(
                 else -> {
                     if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
                     Row(Modifier.fillMaxSize()) {
-                        if (categories.size > 1 && query.isBlank()) {
-                            CategoryColumn(categories, counts, category, onCategory)
+                        if (tab != Tab.FAVORITES && tab != Tab.HOME && query.isBlank()) {
+                            CategoryColumn(categories, counts, category, onCategory, onManageCategories)
                             Spacer(Modifier.width(16.dp))
                         }
-                        Box(Modifier.weight(1f)) { GlowGrid(visible, state, onPlay, onLongPress) }
+                        Column(Modifier.weight(1f)) {
+                            if (tab == Tab.FAVORITES) FavoriteSortChips(Modifier.padding(bottom = 8.dp))
+                            Box(Modifier.weight(1f)) { GlowGrid(visible, state, onPlay, onLongPress) }
+                        }
                     }
                 }
             }
@@ -346,6 +350,7 @@ private fun TvTopBar(
                 }
             }
         }
+        com.badboda.iptv.ui.VoiceButton(onResult = onQuery)
         if (typing) {
             com.badboda.iptv.ui.TextInputDialog(
                 initial = query,
@@ -540,7 +545,13 @@ internal fun GlowCard(
 
 /** Long category lists fit better in a column beside the grid; each shows how many titles it has. */
 @Composable
-private fun CategoryColumn(categories: List<String>, counts: Map<String, Int>, selected: String?, onSelect: (String?) -> Unit) {
+private fun CategoryColumn(
+    categories: List<String>,
+    counts: Map<String, Int>,
+    selected: String?,
+    onSelect: (String?) -> Unit,
+    onManage: () -> Unit,
+) {
     val other = stringResource(R.string.other)
     LazyColumn(
         Modifier.width(230.dp).fillMaxHeight(),
@@ -549,7 +560,29 @@ private fun CategoryColumn(categories: List<String>, counts: Map<String, Int>, s
     ) {
         item { CategoryLine(stringResource(R.string.all), counts.values.sum(), selected == null) { onSelect(null) } }
         items(categories) { c -> CategoryLine(c.ifBlank { other }, counts[c] ?: 0, selected == c) { onSelect(c) } }
+        item { ManageLine(stringResource(R.string.categories_manage), onManage) }
     }
+}
+
+/** "Hide / show categories" at the end of the category column. */
+@Composable
+private fun ManageLine(label: String, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(14.dp)
+    Text(
+        "⚙  $label",
+        style = MaterialTheme.typography.labelLarge,
+        color = if (focused) colors.primary else colors.onSurfaceVariant,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp)
+            .clip(shape)
+            .border(1.5.dp, if (focused) colors.primary else colors.outline.copy(alpha = 0.4f), shape)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 11.dp),
+    )
 }
 
 @Composable
@@ -610,6 +643,10 @@ private fun TvHomeFeed(
     val recent = remember(lib) { recentItems(lib, 20) }
     val because = remember(lib, resume) { becauseYouWatched(lib, resume) }
     val channels = remember(lib) { lib?.live.orEmpty().take(24) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val recentVersion = com.badboda.iptv.data.RecentChannels.version.intValue
+    val recentChannels = remember(lib, recentVersion) { com.badboda.iptv.data.RecentChannels.items(context, lib?.live.orEmpty()) }
+    val titleRecentChannels = stringResource(R.string.recent_channels)
     val favIds = state.favorites
     val sourceId = state.active?.id.orEmpty()
     val titleFavorites = stringResource(R.string.tab_favorites)
@@ -676,6 +713,7 @@ private fun TvHomeFeed(
             }
         }
         cardRow(favorites, titleFavorites)
+        cardRow(recentChannels, titleRecentChannels)
         cardRow(channels, titleLive)
         cardRow(recent, titleRecent)
         if (because != null && titleBecause != null) cardRow(because.second, titleBecause)

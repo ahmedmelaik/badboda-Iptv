@@ -114,6 +114,7 @@ object Profiles {
         update(_all.value.filterNot { it.id == id })
         if (_active.value == id) select(MAIN)
         ResumeStore.clearProfile(context, id)
+        Watched.clearProfile(context, id)
         CloudSync.profileDeleted(id)
     }
 

@@ -154,6 +154,7 @@ fun CategoryPickerDialog(
     selected: String?,
     onSelect: (String?) -> Unit,
     onDismiss: () -> Unit,
+    onManage: (() -> Unit)? = null,
 ) {
     var filter by rememberSaveable { mutableStateOf("") }
     var order by rememberSaveable { mutableStateOf(CatOrder.SOURCE) }
@@ -181,6 +182,11 @@ fun CategoryPickerDialog(
                         modifier = Modifier.weight(1f),
                     )
                     OutlinedButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
+                    if (onManage != null) {
+                        androidx.compose.material3.TextButton(onClick = onManage) {
+                            Text(stringResource(R.string.categories_hide_short))
+                        }
+                    }
                 }
                 TvTextField(
                     value = filter,

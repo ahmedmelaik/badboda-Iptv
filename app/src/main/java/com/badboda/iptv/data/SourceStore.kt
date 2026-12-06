@@ -110,6 +110,7 @@ class SourceStore(private val context: Context, private val json: Json) {
             val current = p[favKeyFor(profile)] ?: emptySet()
             p[favKeyFor(profile)] = if (on) current + key else current - key
         }
+        if (on) FavoriteOrder.added(context, profile, key)
     }
 
     /** A deleted profile: forget its favorites. */
@@ -144,6 +145,7 @@ class SourceStore(private val context: Context, private val json: Json) {
             on = key !in current
             p[favKeyFor(profile)] = if (on) current + key else current - key
         }
+        if (on) FavoriteOrder.added(context, profile, key)
         CloudSync.favoriteChanged(profile, key, on)
     }
 }

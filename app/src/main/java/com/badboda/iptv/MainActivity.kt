@@ -89,6 +89,15 @@ class MainActivity : ComponentActivity() {
         handlePlayLink(intent)
     }
 
+    /** The remote's / keyboard's search key: search by voice. */
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent?): Boolean {
+        if (keyCode == android.view.KeyEvent.KEYCODE_SEARCH) {
+            com.badboda.iptv.ui.VoiceSearch.requests.intValue++
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         handlePlayLink(intent)
@@ -97,7 +106,14 @@ class MainActivity : ComponentActivity() {
     /** badboda://play?url=…&title=… — from the TV home screen's "Play Next" row. */
     private fun handlePlayLink(intent: android.content.Intent?) {
         val data = intent?.data ?: return
-        if (data.scheme != "badboda" || data.host != "play") return
+        if (data.scheme != "badboda") return
+        if (data.host == "open") {
+            // Opened once the library is loaded (AppNavigation).
+            com.badboda.iptv.player.TvChannel.pendingLink.value = data
+            setIntent(android.content.Intent(this, MainActivity::class.java))
+            return
+        }
+        if (data.host != "play") return
         val url = data.getQueryParameter("url") ?: return
         val title = data.getQueryParameter("title").orEmpty()
         val image = data.getQueryParameter("image")
@@ -208,6 +224,43 @@ fun AppNavigation(vm: MainViewModel = viewModel()) {
     }
 
     UpdateDialog(vm)
+
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // A card from the TV home screen's Favorites row: open it once the library is here.
+    val link = com.badboda.iptv.player.TvChannel.pendingLink.value
+    androidx.compose.runtime.LaunchedEffect(link, state.library) {
+        val lib = state.library ?: return@LaunchedEffect
+        val uri = link ?: return@LaunchedEffect
+        com.badboda.iptv.player.TvChannel.pendingLink.value = null
+        val id = uri.getQueryParameter("id") ?: return@LaunchedEffect
+        when (uri.getQueryParameter("kind")) {
+            "LIVE" -> {
+                val i = lib.live.indexOfFirst { it.id == id }
+                if (i >= 0) {
+                    val queue = lib.live.filter { it.url.isNotEmpty() }
+                    com.badboda.iptv.player.PlayerActivity.start(
+                        context = context,
+                        items = queue.map { com.badboda.iptv.player.PlayItem(it.name, it.url) },
+                        index = queue.indexOf(lib.live[i]).coerceAtLeast(0),
+                        isLive = true,
+                        userAgent = state.active?.userAgent.orEmpty(),
+                    )
+                }
+            }
+            "SERIES" -> lib.series.firstOrNull { it.id == id }?.let(openItem)
+            else -> lib.movies.firstOrNull { it.id == id }?.let(openItem)
+        }
+    }
+    // Keep the TV home screen's Favorites row (main profile) up to date.
+    androidx.compose.runtime.LaunchedEffect(state.library, state.favorites) {
+        val lib = state.library ?: return@LaunchedEffect
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val store = (context.applicationContext as BadbodaApp).store
+            val keys = store.snapshotFavorites(com.badboda.iptv.data.Profiles.MAIN)
+            val favs = (lib.movies + lib.series + lib.live).filter { com.badboda.iptv.data.favKey(lib.sourceId, it) in keys }
+            com.badboda.iptv.player.TvChannel.sync(context, favs)
+        }
+    }
 
     NavHost(
         navController = nav,

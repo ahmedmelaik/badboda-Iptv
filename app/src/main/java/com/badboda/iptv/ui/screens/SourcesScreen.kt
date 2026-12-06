@@ -124,6 +124,7 @@ fun SourcesScreen(
                 }
             }
             item { ProfilesSettings() }
+            item { HiddenCategoriesSettings() }
             if (com.badboda.iptv.data.CloudSync.enabled) {
                 item { SyncSettings() }
             }
@@ -181,6 +182,34 @@ private fun ProfilesSettings() {
         }
         TextButton(onClick = { com.badboda.iptv.data.Profiles.openPicker() }) { Text(stringResource(R.string.profile_switch)) }
         TextButton(onClick = { com.badboda.iptv.data.Profiles.openPicker(manage = true) }) { Text(stringResource(R.string.profiles_manage)) }
+    }
+}
+
+/** How many categories this profile hides, with "Show all". */
+@Composable
+private fun HiddenCategoriesSettings() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val version = com.badboda.iptv.data.HiddenCategories.version.intValue
+    val profile by com.badboda.iptv.data.Profiles.active.collectAsState()
+    val count = remember(version, profile) { com.badboda.iptv.data.HiddenCategories.all(context).size }
+    if (count == 0) return
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp)
+            .softCard(androidx.compose.foundation.shape.RoundedCornerShape(18.dp), 18.dp)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.hidden_categories), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(R.string.hidden_categories_fmt, count),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        TextButton(onClick = { com.badboda.iptv.data.HiddenCategories.unhideAll(context) }) { Text(stringResource(R.string.show_all)) }
     }
 }
 

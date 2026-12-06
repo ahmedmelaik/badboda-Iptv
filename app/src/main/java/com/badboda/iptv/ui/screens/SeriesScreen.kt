@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -128,6 +129,8 @@ fun SeriesScreen(
     var resumeTick by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumeTick++ }
     val progress = remember(resumeTick) { ResumeStore.all(context).associate { it.url to it.progress } }
+    val watchedVersion = com.badboda.iptv.data.Watched.version.intValue
+    val watched = remember(resumeTick, watchedVersion) { com.badboda.iptv.data.Watched.all(context) }
 
     val episodes = info?.episodes
     val seasons = remember(episodes) { episodes.orEmpty().map { it.season }.distinct().sorted() }
@@ -176,14 +179,16 @@ fun SeriesScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                // Plays the first episode of the season not watched yet.
+                val nextIndex = seasonEpisodes.indexOfFirst { it.url !in watched }.takeIf { it >= 0 } ?: 0
                 Button(
-                    onClick = { if (seasonEpisodes.isNotEmpty()) playEpisode(0) },
+                    onClick = { if (seasonEpisodes.isNotEmpty()) playEpisode(nextIndex) },
                     enabled = seasonEpisodes.isNotEmpty(),
                     modifier = Modifier.weight(1f).height(52.dp).focusRequester(playFocus),
                 ) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
-                    val first = seasonEpisodes.firstOrNull()
+                    val first = seasonEpisodes.getOrNull(nextIndex)
                     Text(
                         if (first != null) stringResource(R.string.play_episode_fmt, first.season, first.number)
                         else stringResource(R.string.play),
@@ -243,11 +248,22 @@ fun SeriesScreen(
             }
             else -> {
                 item {
-                    Text(
-                        stringResource(R.string.episodes),
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
-                    )
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            stringResource(R.string.episodes),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        val allSeen = seasonEpisodes.isNotEmpty() && seasonEpisodes.all { it.url in watched }
+                        TextButton(onClick = {
+                            com.badboda.iptv.data.Watched.setMany(context, seasonEpisodes.map { it.url }, !allSeen)
+                        }) {
+                            Text(stringResource(if (allSeen) R.string.season_unmark else R.string.season_mark_watched))
+                        }
+                    }
                 }
                 if (seasons.size > 1) {
                     item {
@@ -272,8 +288,18 @@ fun SeriesScreen(
                         seriesName = item.name,
                         fallbackImage = fallbackImage,
                         progress = progress[ep.url],
+                        watched = ep.url in watched,
                         userAgent = state.active?.userAgent.orEmpty(),
                         onClick = { playEpisode(i) },
+                        onLongClick = {
+                            val now = ep.url !in watched
+                            com.badboda.iptv.data.Watched.set(context, ep.url, now)
+                            Toast.makeText(
+                                context,
+                                if (now) R.string.marked_watched else R.string.marked_unwatched,
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        },
                     )
                 }
             }
@@ -314,11 +340,14 @@ private fun EpisodeRow(
     seriesName: String,
     fallbackImage: String?,
     progress: Float?,
+    watched: Boolean,
     userAgent: String,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
 ) {
     FocusCard(
         onClick = onClick,
+        onLongClick = onLongClick,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
         focusedScale = 1.02f,
     ) {
@@ -355,7 +384,20 @@ private fun EpisodeRow(
                             .padding(horizontal = 5.dp, vertical = 1.dp),
                     )
                 }
-                if (progress != null && progress > 0f) {
+                if (watched) {
+                    // Watched: dimmed picture with a check.
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
+                    Box(
+                        Modifier
+                            .align(Alignment.TopStart)
+                            .padding(5.dp)
+                            .size(22.dp)
+                            .background(MaterialTheme.colorScheme.secondary, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.watched), tint = Color.White, modifier = Modifier.size(15.dp))
+                    }
+                } else if (progress != null && progress > 0f) {
                     LinearProgressIndicator(
                         progress = { progress },
                         modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp),

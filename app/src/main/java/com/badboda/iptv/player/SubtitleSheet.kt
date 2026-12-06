@@ -76,6 +76,14 @@ internal fun SubtitleSheet(
     onSize: (Int) -> Unit,
     onDownloaded: (Subtitles.Saved) -> Unit,
     onClose: () -> Unit,
+    live: Boolean = false,
+    speed: Float = 1f,
+    onSpeed: (Float) -> Unit = {},
+    sleepOption: Int = 0,
+    sleepEndsAt: Long = 0L,
+    onSleep: (Int) -> Unit = {},
+    previousChannel: String? = null,
+    onPreviousChannel: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -133,7 +141,7 @@ internal fun SubtitleSheet(
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                stringResource(R.string.subtitles),
+                stringResource(R.string.player_options),
                 style = MaterialTheme.typography.titleMedium,
                 color = Color.White,
                 modifier = Modifier.weight(1f),
@@ -144,14 +152,66 @@ internal fun SubtitleSheet(
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            if (previousChannel != null) {
+                item {
+                    SheetRow(
+                        text = "↺  " + stringResource(R.string.previous_channel_fmt, previousChannel),
+                        selected = false,
+                        onClick = onPreviousChannel,
+                    )
+                }
+            }
+            // ---- Sleep timer (also for channels)
+            item { SectionTitle(stringResource(R.string.sleep_timer) + sleepRemaining(sleepEndsAt)) }
             item {
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    val options = buildList {
+                        add(0 to stringResource(R.string.sleep_off))
+                        listOf(15, 30, 60, 90).forEach { add(it to stringResource(R.string.sleep_min_fmt, it)) }
+                        if (!live) add(PlayerActivity.SLEEP_END_OF_ITEM to stringResource(R.string.sleep_end))
+                    }
+                    options.forEachIndexed { i, (value, label) ->
+                        FilterChip(
+                            selected = sleepOption == value,
+                            onClick = { onSleep(value) },
+                            label = { Text(label) },
+                            modifier = if (i == 0) Modifier.focusRequester(firstFocus) else Modifier,
+                        )
+                    }
+                }
+            }
+            if (!live) {
+                // ---- Speed
+                item { SectionTitle(stringResource(R.string.playback_speed)) }
+                item {
+                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                    androidx.compose.foundation.layout.FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        listOf(0.75f, 1f, 1.25f, 1.5f, 2f).forEach { s ->
+                            FilterChip(
+                                selected = speed == s,
+                                onClick = { onSpeed(s) },
+                                label = { Text(if (s == 1f) stringResource(R.string.speed_normal) else "${s}x".replace(".0x", "x")) },
+                            )
+                        }
+                    }
+                }
+                item { SectionTitle(stringResource(R.string.subtitles)) }
+            }
+            if (!live) item {
                 SheetRow(
                     text = stringResource(R.string.subs_off),
                     selected = textDisabled || tracks.none { it.selected },
-                    modifier = Modifier.focusRequester(firstFocus),
                     onClick = onOff,
                 )
             }
+            if (!live) {
             items(tracks, key = { "${it.group.mediaTrackGroup.id}/${it.index}" }) { t ->
                 SheetRow(text = t.label, selected = !textDisabled && t.selected, onClick = { onSelect(t) })
             }
@@ -269,6 +329,7 @@ internal fun SubtitleSheet(
                     )
                 }
             }
+            }
         }
     }
 }
@@ -349,4 +410,19 @@ private fun ResultRow(r: Subtitles.Result, loading: Boolean, onClick: () -> Unit
         }
         if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
     }
+}
+
+/** " · 23 min" left on the sleep timer, or "". */
+@Composable
+private fun sleepRemaining(endsAt: Long): String {
+    if (endsAt <= 0L) return ""
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(endsAt) {
+        while (true) {
+            now = System.currentTimeMillis()
+            kotlinx.coroutines.delay(15_000)
+        }
+    }
+    val min = ((endsAt - now) / 60_000L + 1).coerceAtLeast(1)
+    return " · " + stringResource(R.string.sleep_left_fmt, min)
 }

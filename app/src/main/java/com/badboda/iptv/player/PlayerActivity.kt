@@ -187,6 +187,15 @@ class PlayerActivity : ComponentActivity() {
     private val subtitlesOpen = mutableStateOf(false)
     private val textTracks = mutableStateOf<List<TextTrack>>(emptyList())
     private val subtitleSize = mutableIntStateOf(1)
+
+    // Playback speed (movies / episodes) and sleep timer: 0 = off, minutes, or SLEEP_END_OF_ITEM.
+    private val speed = androidx.compose.runtime.mutableFloatStateOf(1f)
+    private val sleepOption = mutableIntStateOf(0)
+    private val sleepEndsAt = androidx.compose.runtime.mutableLongStateOf(0L)
+    private var sleepJob: kotlinx.coroutines.Job? = null
+
+    /** The channel watched before this one (-1 = none), for "Previous channel". */
+    private val previousChannel = mutableIntStateOf(-1)
     private var pendingSubtitleId: String? = null
     private val hud = mutableStateOf<String?>(null)
     private val position = mutableLongStateOf(0L)
@@ -212,6 +221,7 @@ class PlayerActivity : ComponentActivity() {
         val dur = duration.longValue
         val remaining = dur - position.longValue
         return isEpisodeQueue && player?.hasNextMediaItem() == true && dur > 60_000 &&
+            sleepOption.intValue != SLEEP_END_OF_ITEM &&
             remaining in 1L..NEXT_COUNTDOWN_MS && countdownCancelledFor.intValue != currentIndex.intValue
     }
 
@@ -222,7 +232,25 @@ class PlayerActivity : ComponentActivity() {
 
     private val listener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            // Sleep timer "end of this episode": stop instead of playing the next one.
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO && sleepOption.intValue == SLEEP_END_OF_ITEM) {
+                player?.pause()
+                finish()
+                return
+            }
+            // The episode before played to its end: mark it watched.
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO && !PlaybackQueue.isLive) {
+                PlaybackQueue.items.getOrNull(currentIndex.intValue)?.let {
+                    com.badboda.iptv.data.Watched.set(this@PlayerActivity, it.url, true)
+                }
+            }
             retries = 0
+            if (PlaybackQueue.isLive) {
+                val old = currentIndex.intValue
+                val new = player?.currentMediaItemIndex ?: 0
+                if (old != new) previousChannel.intValue = old
+                PlaybackQueue.items.getOrNull(new)?.let { com.badboda.iptv.data.RecentChannels.add(this@PlayerActivity, it.url) }
+            }
             currentIndex.intValue = player?.currentMediaItemIndex ?: 0
             mediaItem?.mediaMetadata?.title?.let { showOverlay(it.toString()) }
         }
@@ -398,9 +426,10 @@ class PlayerActivity : ComponentActivity() {
                                     channelListOpen.value = true
                                 }
                             }
-                            if (!PlaybackQueue.isLive) {
-                                RoundAction(AppIcons.Subtitles, getString(R.string.subtitles)) { openSubtitles() }
-                            }
+                            RoundAction(
+                                if (PlaybackQueue.isLive) AppIcons.Timer else AppIcons.Subtitles,
+                                getString(R.string.player_options),
+                            ) { openSubtitles() }
                             RoundAction(AppIcons.AspectRatio, getString(R.string.picture_size)) { cycleResizeMode() }
                             if (pipSupported()) {
                                 RoundAction(AppIcons.Pip, getString(R.string.pip)) { enterPip() }
@@ -650,6 +679,8 @@ class PlayerActivity : ComponentActivity() {
         val items = if (q.isLive) q.items.map { it.toMediaItem() }
         else q.items.map { it.toMediaItem(Subtitles.saved(this, it.url)) }
         exo.setMediaItems(items, index, start)
+        if (!q.isLive && speed.floatValue != 1f) exo.setPlaybackSpeed(speed.floatValue)
+        if (q.isLive) q.items.getOrNull(index)?.let { com.badboda.iptv.data.RecentChannels.add(this, it.url) }
         if (q.isLive) exo.repeatMode = Player.REPEAT_MODE_ALL
         exo.playWhenReady = true
         exo.prepare()
@@ -689,6 +720,10 @@ class PlayerActivity : ComponentActivity() {
         val pos = p.currentPosition
         val dur = p.duration
         val keep = dur > 0 && pos > 10_000 && pos < dur - 30_000
+        // Seen to the end (or past 90 %): watched.
+        if (!PlaybackQueue.isLive && dur > 60_000 && (pos >= dur - 30_000 || pos >= dur * 0.9)) {
+            com.badboda.iptv.data.Watched.set(this, url, true)
+        }
         resumePrefs.edit().apply {
             if (keep) putLong(url, pos) else remove(url)
         }.apply()
@@ -903,6 +938,19 @@ class PlayerActivity : ComponentActivity() {
             val controllerShown = playerView?.isControllerFullyVisible == true
             val live = PlaybackQueue.isLive
             val zapWithDpad = live && !controllerShown
+            if (live && event.keyCode == KeyEvent.KEYCODE_LAST_CHANNEL) {
+                goToPreviousChannel()
+                swallowKeyUp = event.keyCode
+                return true
+            }
+            // Channels: Right (or Info) opens the options (sleep timer); Left / Menu the channel list.
+            if (live && !controllerShown &&
+                (event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT || event.keyCode == KeyEvent.KEYCODE_INFO)
+            ) {
+                openSubtitles()
+                swallowKeyUp = event.keyCode
+                return true
+            }
             if (live && !controllerShown && PlaybackQueue.items.size > 1 &&
                 (event.keyCode == KeyEvent.KEYCODE_MENU || event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT)
             ) {
@@ -997,6 +1045,37 @@ class PlayerActivity : ComponentActivity() {
         if (p.playbackState == Player.STATE_IDLE) p.prepare()
     }
 
+    /** Back to the channel watched before (remote: the "Last" / "Previous channel" key). */
+    private fun goToPreviousChannel() {
+        val p = player ?: return
+        val prev = previousChannel.intValue
+        if (!PlaybackQueue.isLive || prev !in PlaybackQueue.items.indices) return
+        p.seekTo(prev, C.TIME_UNSET)
+        p.play()
+    }
+
+    private fun setSpeed(s: Float) {
+        speed.floatValue = s
+        player?.setPlaybackSpeed(s)
+    }
+
+    /** 0 = off, N minutes, or [SLEEP_END_OF_ITEM]. When the time is up: pause and close. */
+    private fun setSleep(option: Int) {
+        sleepJob?.cancel()
+        sleepOption.intValue = option
+        sleepEndsAt.longValue = 0L
+        if (option > 0) {
+            val ms = option * 60_000L
+            sleepEndsAt.longValue = System.currentTimeMillis() + ms
+            sleepJob = lifecycleScope.launch {
+                delay(ms)
+                player?.pause()
+                android.widget.Toast.makeText(this@PlayerActivity, R.string.sleep_done, android.widget.Toast.LENGTH_LONG).show()
+                finish()
+            }
+        }
+    }
+
     private fun openSubtitles() {
         playerView?.hideController()
         subtitlesOpen.value = true
@@ -1045,6 +1124,15 @@ class PlayerActivity : ComponentActivity() {
                 },
                 onDownloaded = { attachSubtitle(it) },
                 onClose = { subtitlesOpen.value = false },
+                live = PlaybackQueue.isLive,
+                speed = speed.floatValue,
+                onSpeed = { setSpeed(it) },
+                sleepOption = sleepOption.intValue,
+                sleepEndsAt = sleepEndsAt.longValue,
+                onSleep = { setSleep(it) },
+                previousChannel = PlaybackQueue.items.getOrNull(previousChannel.intValue)
+                    ?.takeIf { PlaybackQueue.isLive }?.title,
+                onPreviousChannel = { goToPreviousChannel(); subtitlesOpen.value = false },
             )
         }
     }
@@ -1053,6 +1141,7 @@ class PlayerActivity : ComponentActivity() {
         /** Typical TV intro length; "Skip intro" jumps this far ahead. */
         private const val INTRO_SKIP_MS = 85_000L
         private const val NEXT_COUNTDOWN_MS = 15_000L
+        const val SLEEP_END_OF_ITEM = -1
 
         fun start(context: Context, items: List<PlayItem>, index: Int, isLive: Boolean, userAgent: String) {
             if (items.isEmpty()) return

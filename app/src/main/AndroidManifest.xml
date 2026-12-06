@@ -43,6 +43,9 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="badboda" android:host="play" />
+                <!-- The "Favorites" row on the TV home screen -->
+                <data android:scheme="badboda" android:host="open" />
+                <data android:scheme="badboda" android:host="home" />
             </intent-filter>
         </activity>
 

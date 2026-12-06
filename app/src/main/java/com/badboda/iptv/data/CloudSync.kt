@@ -254,6 +254,11 @@ object CloudSync {
             val first = !prefs().getBoolean("seen_fav", false)
             scope.launch { applyFavorites(acc, snap.documents, first) }
         }
+        listeners += col(acc, "watched").addSnapshotListener { snap, _ ->
+            snap ?: return@addSnapshotListener
+            val first = !prefs().getBoolean("seen_watched", false)
+            scope.launch { applyWatched(acc, snap.documents, first) }
+        }
         listeners += col(acc, "resume").addSnapshotListener { snap, _ ->
             snap ?: return@addSnapshotListener
             val first = !prefs().getBoolean("seen_resume", false)
@@ -323,6 +328,31 @@ object CloudSync {
         }
     }
 
+    private fun applyWatched(acc: String, docs: List<DocumentSnapshot>, first: Boolean) {
+        val remote = mutableSetOf<Pair<String, String>>()
+        for (d in docs) {
+            val url = d.getString("u") ?: continue
+            val profile = profileOf(d)
+            remote += profile to url
+            val t = d.getLong("t") ?: 0L
+            if (t <= Watched.time(app, profile, url)) continue
+            Watched.applyFromSync(app, profile, url, d.getBoolean("on") == true, t)
+        }
+        if (first) {
+            for (p in Profiles.all.value) {
+                Watched.allWithTimes(app, p.id).filter { (p.id to it.key) !in remote }.forEach { (url, t) ->
+                    col(acc, "watched").document(docId(p.id, url))
+                        .set(mapOf("u" to url, "pf" to p.id, "on" to (t > 0), "t" to kotlin.math.abs(t)))
+                }
+            }
+            prefs().edit().putBoolean("seen_watched", true).apply()
+        }
+    }
+
+    fun watchedChanged(profile: String, url: String, on: Boolean, t: Long) = local { acc ->
+        col(acc, "watched").document(docId(profile, url)).set(mapOf("u" to url, "pf" to profile, "on" to on, "t" to t))
+    }
+
     private fun applyResume(acc: String, docs: List<DocumentSnapshot>, first: Boolean) {
         val remote = mutableSetOf<Pair<String, String>>()
         var changed = false
@@ -385,7 +415,7 @@ object CloudSync {
         if (::app.isInitialized) scope.launch { runCatching { store.clearFavorites(id) } }
         local { acc ->
             col(acc, "profiles").document(id).set(mapOf("del" to true, "t" to System.currentTimeMillis()))
-            for (name in listOf("fav", "resume")) {
+            for (name in listOf("fav", "resume", "watched")) {
                 col(acc, name).whereEqualTo("pf", id).get()
                     .addOnSuccessListener { snap -> snap.documents.forEach { it.reference.delete() } }
             }
