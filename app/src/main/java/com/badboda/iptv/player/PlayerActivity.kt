@@ -320,6 +320,7 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        hud.value = null
         tickJob?.cancel()
         releasePlayer()
     }
@@ -357,6 +358,11 @@ class PlayerActivity : ComponentActivity() {
 
             // Gesture layer: only while the controls are hidden, so it never blocks their buttons.
             if (touch && !controlsVisible.value && !channelListOpen.value && !subtitlesOpen.value && !inPip.value) {
+                // Volume / brightness swipes don't start in the top and bottom strips, where the
+                // phone's own gestures are (notifications, Home / recent apps).
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                val gestureBottom = androidx.compose.foundation.layout.WindowInsets.systemGestures.getBottom(density)
+                val gestureTop = androidx.compose.foundation.layout.WindowInsets.systemGestures.getTop(density)
                 Box(
                     Modifier
                         .fillMaxSize()
@@ -373,15 +379,25 @@ class PlayerActivity : ComponentActivity() {
                                 },
                             )
                         }
-                        .pointerInput(Unit) {
+                        .pointerInput(gestureTop, gestureBottom) {
                             var leftSide = false
+                            var active = false
                             detectVerticalDragGestures(
-                                onDragStart = { start -> leftSide = start.x < size.width / 2f },
+                                onDragStart = { start ->
+                                    leftSide = start.x < size.width / 2f
+                                    val top = maxOf(gestureTop.toFloat(), 56.dp.toPx())
+                                    val bottom = size.height - maxOf(gestureBottom.toFloat(), 0f) - 72.dp.toPx()
+                                    active = start.y in top..bottom
+                                },
                                 onVerticalDrag = { change, dragAmount ->
-                                    change.consume()
-                                    adjustBy(leftSide, -dragAmount / size.height)
+                                    if (active) {
+                                        change.consume()
+                                        adjustBy(leftSide, -dragAmount / size.height)
+                                    }
                                 },
                                 onDragEnd = { hideHudSoon() },
+                                // Interrupted (e.g. the phone's Home gesture took over): hide it too.
+                                onDragCancel = { hideHudSoon() },
                             )
                         },
                 )
@@ -766,10 +782,11 @@ class PlayerActivity : ComponentActivity() {
         hideHudSoon()
     }
 
-    private fun hideHudSoon() {
+    /** Hides the volume / brightness / size label after [ms] (always: nothing can leave it stuck). */
+    private fun hideHudSoon(ms: Long = 700) {
         hudJob?.cancel()
         hudJob = lifecycleScope.launch {
-            delay(700)
+            delay(ms)
             hud.value = null
         }
     }
@@ -790,8 +807,8 @@ class PlayerActivity : ComponentActivity() {
             val next = (current + fraction).coerceIn(0.02f, 1f)
             lp.screenBrightness = next
             window.attributes = lp
-            hudJob?.cancel()
             hud.value = "☀  ${(next * 100).toInt()}%"
+            hideHudSoon(1200)
         } else {
             val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
             volumeCarry += fraction * max
@@ -802,8 +819,8 @@ class PlayerActivity : ComponentActivity() {
                 audio.setStreamVolume(AudioManager.STREAM_MUSIC, vol, 0)
             }
             val now = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
-            hudJob?.cancel()
             hud.value = "🔊  ${if (max > 0) now * 100 / max else 0}%"
+            hideHudSoon(1200)
         }
     }
 
@@ -851,6 +868,7 @@ class PlayerActivity : ComponentActivity() {
         playerView?.useController = !isInPictureInPictureMode
         if (isInPictureInPictureMode) {
             playerView?.hideController()
+            hud.value = null
             channelListOpen.value = false
         }
     }
