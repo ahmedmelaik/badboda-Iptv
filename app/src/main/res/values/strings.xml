@@ -292,4 +292,5 @@
     <string name="tv_channel_favorites">Badboda – Favorites</string>
     <string name="theme_amoled">Black (AMOLED)</string>
     <string name="continue_episode_fmt">Continue S%1$d · E%2$d</string>
+    <string name="continue_from_fmt">Continue from %1$d%%</string>
 </resources>

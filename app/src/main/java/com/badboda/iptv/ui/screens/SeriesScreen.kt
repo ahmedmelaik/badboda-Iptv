@@ -424,13 +424,31 @@ private fun EpisodeRow(
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
+                // Watched: grey title + green "✓ Watched". Started: purple title + amber "Continue from 45 %".
+                val started = !watched && progress != null && progress > 0f
                 Text(
                     stringResource(R.string.episode_fmt, ep.number, ep.title),
                     style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = when {
+                        watched -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                        started -> MaterialTheme.colorScheme.primary
+                        else -> MaterialTheme.colorScheme.onSurface
+                    },
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                when {
+                    watched -> Text(
+                        "✓ " + stringResource(R.string.watched),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color(0xFF5FD38D),
+                    )
+                    started -> Text(
+                        "▶ " + stringResource(R.string.continue_from_fmt, ((progress ?: 0f) * 100).toInt()),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color(0xFFFFB547),
+                    )
+                }
                 if (!ep.rating.isNullOrBlank()) {
                     Text(
                         "★ ${ep.rating}",
