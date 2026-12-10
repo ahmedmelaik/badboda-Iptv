@@ -46,6 +46,18 @@ val DarkColors = darkColorScheme(
     error = Color(0xFFFF8A9A),
 )
 
+/** AMOLED: true black (pixels off), so it saves power on OLED screens. */
+val AmoledColors = DarkColors.copy(
+    background = Color.Black,
+    surface = Color(0xFF0B0B0F),
+    surfaceVariant = Color(0xFF16161C),
+    surfaceContainer = Color(0xFF0B0B0F),
+    surfaceContainerHigh = Color(0xFF111116),
+    surfaceContainerHighest = Color(0xFF17171D),
+    surfaceContainerLow = Color(0xFF060608),
+    surfaceContainerLowest = Color.Black,
+)
+
 /** Light: soft neumorphic lavender-white, like the white reference screens. */
 val LightColors = lightColorScheme(
     primary = Color(0xFF8C7AF2),
@@ -159,14 +171,15 @@ private fun appTypography(f: AppFonts): Typography {
 }
 
 @Composable
-fun BadbodaTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun BadbodaTheme(dark: Boolean = isSystemInDarkTheme(), amoled: Boolean = false, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val typography = remember { appTypography(AppFonts.get(context)) }
-    val colors = if (dark) DarkColors else LightColors
+    val black = dark && amoled
+    val colors = if (black) AmoledColors else if (dark) DarkColors else LightColors
     MaterialTheme(colorScheme = colors, typography = typography) {
         // No Surface at the root, so set the default text / icon colour here.
         CompositionLocalProvider(
-            LocalAppStyle provides if (dark) DarkStyle else LightStyle,
+            LocalAppStyle provides if (black) AmoledStyle else if (dark) DarkStyle else LightStyle,
             LocalContentColor provides colors.onBackground,
             LocalTextStyle provides typography.bodyMedium,
             content = content,

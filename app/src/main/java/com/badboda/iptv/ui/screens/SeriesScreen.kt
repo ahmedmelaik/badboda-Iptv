@@ -135,6 +135,16 @@ fun SeriesScreen(
     val episodes = info?.episodes
     val seasons = remember(episodes) { episodes.orEmpty().map { it.season }.distinct().sorted() }
     var season by remember(seasons) { mutableIntStateOf(seasons.firstOrNull() ?: 1) }
+    // Where the viewer is in this series: the episode started most recently, otherwise the one
+    // after the last watched episode. Its season opens by itself (also when coming back).
+    val resumeTarget = remember(episodes, resumeTick, watchedVersion) {
+        val eps = episodes.orEmpty().sortedWith(compareBy({ it.season }, { it.number }))
+        if (eps.isEmpty()) return@remember null
+        val started = ResumeStore.all(context).associate { it.url to it.time }
+        eps.filter { it.url in started }.maxByOrNull { started[it.url] ?: 0L }
+            ?: eps.indexOfLast { it.url in watched }.takeIf { it >= 0 }?.let { eps.getOrNull(it + 1) }
+    }
+    LaunchedEffect(resumeTarget) { resumeTarget?.let { season = it.season } }
     val seasonEpisodes = remember(episodes, season) { episodes.orEmpty().filter { it.season == season } }
     val d = info?.details ?: Details()
     val fallbackImage = d.backdrop ?: d.poster ?: item.logo
@@ -179,8 +189,11 @@ fun SeriesScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Plays the first episode of the season not watched yet.
-                val nextIndex = seasonEpisodes.indexOfFirst { it.url !in watched }.takeIf { it >= 0 } ?: 0
+                // Continue where the viewer stopped; otherwise the first episode of the season not watched yet.
+                val resumeIndex = resumeTarget?.let { t -> seasonEpisodes.indexOfFirst { it.url == t.url } } ?: -1
+                val nextIndex = resumeIndex.takeIf { it >= 0 }
+                    ?: seasonEpisodes.indexOfFirst { it.url !in watched }.takeIf { it >= 0 } ?: 0
+                val resuming = resumeIndex >= 0 && (progress[seasonEpisodes[resumeIndex].url] ?: 0f) > 0f
                 Button(
                     onClick = { if (seasonEpisodes.isNotEmpty()) playEpisode(nextIndex) },
                     enabled = seasonEpisodes.isNotEmpty(),
@@ -190,8 +203,11 @@ fun SeriesScreen(
                     Spacer(Modifier.width(6.dp))
                     val first = seasonEpisodes.getOrNull(nextIndex)
                     Text(
-                        if (first != null) stringResource(R.string.play_episode_fmt, first.season, first.number)
-                        else stringResource(R.string.play),
+                        when {
+                            first == null -> stringResource(R.string.play)
+                            resuming -> stringResource(R.string.continue_episode_fmt, first.season, first.number)
+                            else -> stringResource(R.string.play_episode_fmt, first.season, first.number)
+                        },
                         maxLines = 1,
                     )
                 }

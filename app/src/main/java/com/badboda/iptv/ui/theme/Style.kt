@@ -59,6 +59,17 @@ val DarkStyle = AppStyle(
     bar = Color(0xCC1A1530),
 )
 
+/** True black background, no glow (OLED pixels stay off); cards are a faint grey. */
+val AmoledStyle = DarkStyle.copy(
+    base = Color.Black,
+    glowA = Color.Transparent,
+    glowB = Color.Transparent,
+    card = Color(0x10FFFFFF),
+    cardEdgeTop = Color(0x22FFFFFF),
+    cardEdgeBottom = Color(0x08FFFFFF),
+    bar = Color(0xF0000000),
+)
+
 val LightStyle = AppStyle(
     dark = false,
     base = Color(0xFFECEEF6),

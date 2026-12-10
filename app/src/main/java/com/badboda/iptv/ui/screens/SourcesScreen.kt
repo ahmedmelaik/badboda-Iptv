@@ -373,11 +373,13 @@ private fun ThemeSettings() {
     ) {
         Text(stringResource(R.string.theme_title), style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
                 com.badboda.iptv.data.AppPrefs.THEME_SYSTEM to R.string.theme_system,
                 com.badboda.iptv.data.AppPrefs.THEME_LIGHT to R.string.theme_light,
                 com.badboda.iptv.data.AppPrefs.THEME_DARK to R.string.theme_dark,
+                com.badboda.iptv.data.AppPrefs.THEME_AMOLED to R.string.theme_amoled,
             ).forEach { (value, label) ->
                 androidx.compose.material3.FilterChip(
                     selected = mode == value,

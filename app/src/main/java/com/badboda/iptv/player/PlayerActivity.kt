@@ -346,6 +346,7 @@ class PlayerActivity : ComponentActivity() {
                         isFocusable = true
                         resizeMode = this@PlayerActivity.resizeMode
                         styleSubtitles(this)
+                        styleControls(this)
                         setControllerVisibilityListener(
                             PlayerView.ControllerVisibilityListener { v ->
                                 controlsVisible.value = v == android.view.View.VISIBLE
@@ -1098,6 +1099,62 @@ class PlayerActivity : ComponentActivity() {
     private fun openSubtitles() {
         playerView?.hideController()
         subtitlesOpen.value = true
+    }
+
+    /**
+     * The player's own buttons: a dark round backdrop so they show on any picture, purple with a
+     * white ring (and a little bigger) when focused with the remote, lighter while pressed.
+     * The progress bar uses the app colour and lights up when focused.
+     */
+    private fun styleControls(view: PlayerView) {
+        val accent = 0xFF8B6CFF.toInt()
+        val density = resources.displayMetrics.density
+        fun oval(fill: Int, stroke: Int = 0) = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.OVAL
+            setColor(fill)
+            if (stroke != 0) setStroke((3 * density).toInt(), stroke)
+        }
+        fun buttonBackground() = android.graphics.drawable.StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_pressed), oval(0xFFC3B2FF.toInt(), android.graphics.Color.WHITE))
+            addState(intArrayOf(android.R.attr.state_focused), oval(accent, android.graphics.Color.WHITE))
+            addState(intArrayOf(), oval(0x73000000))
+        }
+        val names = listOf(
+            "exo_play_pause", "exo_prev", "exo_next", "exo_rew", "exo_ffwd",
+            "exo_rew_with_amount", "exo_ffwd_with_amount", "exo_settings", "exo_audio_track",
+            "exo_subtitle", "exo_fullscreen", "exo_overflow_show", "exo_overflow_hide",
+            "exo_repeat_toggle", "exo_shuffle", "exo_vr",
+        )
+        // Resource ids live under the app's namespace (the debug suffix isn't part of it).
+        fun idOf(name: String) = resources.getIdentifier(name, "id", packageName).takeIf { it != 0 }
+            ?: resources.getIdentifier(name, "id", "com.badboda.iptv")
+        for (name in names) {
+            val id = idOf(name)
+            if (id == 0) continue
+            val b = view.findViewById<android.view.View>(id) ?: continue
+            b.background = buttonBackground()
+            b.setOnFocusChangeListener { v, focused ->
+                v.animate().scaleX(if (focused) 1.18f else 1f).scaleY(if (focused) 1.18f else 1f).setDuration(120).start()
+            }
+        }
+        val barId = idOf("exo_progress")
+        view.findViewById<androidx.media3.ui.DefaultTimeBar>(barId)?.apply {
+            setPlayedColor(accent)
+            setScrubberColor(accent)
+            setBufferedColor(0x66FFFFFF)
+            setUnplayedColor(0x33FFFFFF)
+            background = android.graphics.drawable.StateListDrawable().apply {
+                addState(
+                    intArrayOf(android.R.attr.state_focused),
+                    android.graphics.drawable.GradientDrawable().apply {
+                        cornerRadius = 12 * density
+                        setColor(0x408B6CFF)
+                        setStroke((2 * density).toInt(), accent)
+                    },
+                )
+                addState(intArrayOf(), android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+            }
+        }
     }
 
     private fun styleSubtitles(view: PlayerView? = playerView) {

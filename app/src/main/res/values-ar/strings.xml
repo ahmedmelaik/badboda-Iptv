@@ -288,4 +288,6 @@
     <string name="hidden_categories_fmt">%1$d مخفي في البروفايل ده</string>
     <string name="show_all">إظهار الكل</string>
     <string name="tv_channel_favorites">Badboda – المفضلة</string>
+    <string name="theme_amoled">أسود (AMOLED)</string>
+    <string name="continue_episode_fmt">كمّل م%1$d · ح%2$d</string>
 </resources>

@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val mode by com.badboda.iptv.data.AppPrefs.themeMode
             val dark = when (mode) {
-                com.badboda.iptv.data.AppPrefs.THEME_DARK -> true
+                com.badboda.iptv.data.AppPrefs.THEME_DARK, com.badboda.iptv.data.AppPrefs.THEME_AMOLED -> true
                 com.badboda.iptv.data.AppPrefs.THEME_LIGHT -> false
                 else -> androidx.compose.foundation.isSystemInDarkTheme()
             }
@@ -80,7 +80,7 @@ class MainActivity : ComponentActivity() {
                 com.badboda.iptv.data.AppPrefs.EFFECTS_FULL -> false
                 else -> remember { this@MainActivity.isTv() }
             }
-            BadbodaTheme(dark = dark) {
+            BadbodaTheme(dark = dark, amoled = mode == com.badboda.iptv.data.AppPrefs.THEME_AMOLED) {
                 androidx.compose.runtime.CompositionLocalProvider(com.badboda.iptv.ui.theme.LocalLightEffects provides light) {
                     AppRoot(showSplash)
                 }
