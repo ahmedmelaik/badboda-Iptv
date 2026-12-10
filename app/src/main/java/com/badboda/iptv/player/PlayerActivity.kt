@@ -1119,42 +1119,41 @@ class PlayerActivity : ComponentActivity() {
             addState(intArrayOf(android.R.attr.state_focused), oval(accent, android.graphics.Color.WHITE))
             addState(intArrayOf(), oval(0x73000000))
         }
-        val names = listOf(
-            "exo_play_pause", "exo_prev", "exo_next", "exo_rew", "exo_ffwd",
-            "exo_rew_with_amount", "exo_ffwd_with_amount", "exo_settings", "exo_audio_track",
-            "exo_subtitle", "exo_fullscreen", "exo_overflow_show", "exo_overflow_hide",
-            "exo_repeat_toggle", "exo_shuffle", "exo_vr",
-        )
-        // Resource ids live under the app's namespace (the debug suffix isn't part of it).
-        fun idOf(name: String) = resources.getIdentifier(name, "id", packageName).takeIf { it != 0 }
-            ?: resources.getIdentifier(name, "id", "com.badboda.iptv")
-        for (name in names) {
-            val id = idOf(name)
-            if (id == 0) continue
-            val b = view.findViewById<android.view.View>(id) ?: continue
-            b.background = buttonBackground()
-            b.setOnFocusChangeListener { v, focused ->
-                v.animate().scaleX(if (focused) 1.18f else 1f).scaleY(if (focused) 1.18f else 1f).setDuration(120).start()
+        // Walk the control bar's views (no resource names: they don't survive the optimized build).
+        fun walk(v: android.view.View) {
+            when (v) {
+                is androidx.media3.ui.DefaultTimeBar -> v.apply {
+                    setPlayedColor(accent)
+                    setScrubberColor(accent)
+                    setBufferedColor(0x66FFFFFF)
+                    setUnplayedColor(0x33FFFFFF)
+                    background = android.graphics.drawable.StateListDrawable().apply {
+                        addState(
+                            intArrayOf(android.R.attr.state_focused),
+                            android.graphics.drawable.GradientDrawable().apply {
+                                cornerRadius = 12 * density
+                                setColor(0x408B6CFF)
+                                setStroke((2 * density).toInt(), accent)
+                            },
+                        )
+                        addState(intArrayOf(), android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+                    }
+                }
+                is android.widget.ImageButton, is android.widget.ImageView -> if (v.isFocusable || v.isClickable) {
+                    v.background = buttonBackground()
+                    if (v is android.widget.ImageView) {
+                        val pad = (6 * density).toInt()
+                        if (v.paddingLeft < pad) v.setPadding(pad, pad, pad, pad)
+                    }
+                    v.setOnFocusChangeListener { x, focused ->
+                        x.animate().scaleX(if (focused) 1.18f else 1f).scaleY(if (focused) 1.18f else 1f).setDuration(120).start()
+                    }
+                }
+                is android.view.ViewGroup -> for (i in 0 until v.childCount) walk(v.getChildAt(i))
+                else -> Unit
             }
         }
-        val barId = idOf("exo_progress")
-        view.findViewById<androidx.media3.ui.DefaultTimeBar>(barId)?.apply {
-            setPlayedColor(accent)
-            setScrubberColor(accent)
-            setBufferedColor(0x66FFFFFF)
-            setUnplayedColor(0x33FFFFFF)
-            background = android.graphics.drawable.StateListDrawable().apply {
-                addState(
-                    intArrayOf(android.R.attr.state_focused),
-                    android.graphics.drawable.GradientDrawable().apply {
-                        cornerRadius = 12 * density
-                        setColor(0x408B6CFF)
-                        setStroke((2 * density).toInt(), accent)
-                    },
-                )
-                addState(intArrayOf(), android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
-            }
-        }
+        view.post { walk(view) }
     }
 
     private fun styleSubtitles(view: PlayerView? = playerView) {
