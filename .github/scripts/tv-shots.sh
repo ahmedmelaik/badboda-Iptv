@@ -32,6 +32,14 @@ adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 1; adb shell input keyevent KE
 adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 2
 adb exec-out screencap -p > shots/tv-10-series-episodes.png
 shot HOME downloads tv-8-downloads 10
+# Player controls: open a movie, press Play, show the controls and move the focus.
+shot HOME movie tv-11-player-prep 12
+adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 6
+adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 2
+adb exec-out screencap -p > shots/tv-11-player.png
+adb shell input keyevent KEYCODE_DPAD_LEFT; sleep 1
+adb exec-out screencap -p > shots/tv-12-player-focus.png
+rm -f shots/tv-11-player-prep.png
 rm -f shots/warmup.png
 # Smoothness and crashes, for checking the optimized build.
 adb shell dumpsys gfxinfo "$PKG" > shots/gfxinfo.txt || true
