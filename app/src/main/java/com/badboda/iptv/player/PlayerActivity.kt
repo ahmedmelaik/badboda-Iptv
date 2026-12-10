@@ -1139,7 +1139,7 @@ class PlayerActivity : ComponentActivity() {
                         addState(intArrayOf(), android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
                     }
                 }
-                is android.widget.ImageButton, is android.widget.ImageView -> if (v.isFocusable || v.isClickable) {
+                is android.widget.ImageButton, is android.widget.ImageView, is android.widget.Button -> if (v.isFocusable || v.isClickable) {
                     v.background = buttonBackground()
                     if (v is android.widget.ImageView) {
                         val pad = (6 * density).toInt()
