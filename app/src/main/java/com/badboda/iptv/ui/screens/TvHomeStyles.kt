@@ -160,7 +160,7 @@ private fun HeroButton(
     LaunchedEffect(focused) { onFocus(focused) }
     val light = LocalLightEffects.current
     val scale by animateFloatAsState(if (focused) 1.08f else 1f, label = "heroBtn")
-    val accent = MaterialTheme.colorScheme.primary
+    val accent = Color(0xFF7A55F5) // strong purple: white text stays readable on it
     val bg = when {
         focused -> accent
         primary -> Color.White
