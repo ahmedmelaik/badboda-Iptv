@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -201,6 +202,17 @@ private fun DrawScope.drawLiveArt(p: Palette) {
     val bt = tl + Offset(tvW - badge.width * 0.75f, -badge.height * 0.45f)
     drawRoundRect(p.accent, bt, badge, CornerRadius(badge.height / 2f))
     drawCircle(Color.White, radius = badge.height * 0.16f, center = bt + Offset(badge.height * 0.5f, badge.height / 2f))
+    drawContext.canvas.nativeCanvas.drawText(
+        "LIVE",
+        bt.x + badge.height * 0.85f,
+        bt.y + badge.height * 0.72f,
+        android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.WHITE
+            textSize = badge.height * 0.62f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            letterSpacing = 0.06f
+        },
+    )
     // Feet.
     drawLine(Color.White.copy(alpha = 0.9f), Offset(c.x - tvW * 0.2f, tl.y + tvH), Offset(c.x - tvW * 0.27f, tl.y + tvH + 12.dp.toPx()), 4.dp.toPx(), StrokeCap.Round)
     drawLine(Color.White.copy(alpha = 0.9f), Offset(c.x + tvW * 0.2f, tl.y + tvH), Offset(c.x + tvW * 0.27f, tl.y + tvH + 12.dp.toPx()), 4.dp.toPx(), StrokeCap.Round)
@@ -250,14 +262,14 @@ private fun DrawScope.drawMoviesArt(p: Palette) {
     drawRoundRect(Color.White.copy(alpha = 0.85f), bl + Offset(bw * 0.1f, bh * 0.42f), Size(bw * 0.8f, 3.dp.toPx()), CornerRadius(2f))
     drawRoundRect(Color.White.copy(alpha = 0.6f), bl + Offset(bw * 0.1f, bh * 0.62f), Size(bw * 0.55f, 3.dp.toPx()), CornerRadius(2f))
     val armH = bh * 0.24f
-    rotate(-18f, pivot = bl) {
-        drawRoundRect(Color(0xFF241A14), bl + Offset(0f, -armH - 3.dp.toPx()), Size(bw, armH), CornerRadius(5.dp.toPx()))
+    rotate(-14f, pivot = bl) {
+        drawRoundRect(Color(0xFF241A14), bl + Offset(0f, -armH + 2.dp.toPx()), Size(bw, armH), CornerRadius(5.dp.toPx()))
         var sx = bl.x + 6.dp.toPx()
         while (sx < bl.x + bw - 10.dp.toPx()) {
             drawPath(
                 Path().apply {
-                    moveTo(sx, bl.y - 3.dp.toPx()); lineTo(sx + armH * 0.55f, bl.y - 3.dp.toPx())
-                    lineTo(sx + armH * 1.0f, bl.y - armH - 3.dp.toPx()); lineTo(sx + armH * 0.45f, bl.y - armH - 3.dp.toPx()); close()
+                    moveTo(sx, bl.y + 2.dp.toPx()); lineTo(sx + armH * 0.55f, bl.y + 2.dp.toPx())
+                    lineTo(sx + armH * 1.0f, bl.y - armH + 2.dp.toPx()); lineTo(sx + armH * 0.45f, bl.y - armH + 2.dp.toPx()); close()
                 },
                 p.accent,
             )
