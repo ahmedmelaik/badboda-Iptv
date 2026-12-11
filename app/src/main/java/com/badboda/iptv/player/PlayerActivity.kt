@@ -1139,13 +1139,16 @@ class PlayerActivity : ComponentActivity() {
                         addState(intArrayOf(), android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
                     }
                 }
-                // -10 / +10: their icon IS their background, so keep it and draw the focus on top.
+                // -10 / +10 (Buttons with the amount as text): their icon is Media3's own drawable.
                 is android.widget.Button -> if (v.isFocusable || v.isClickable) {
-                    v.foreground = android.graphics.drawable.StateListDrawable().apply {
-                        addState(intArrayOf(android.R.attr.state_pressed), oval(0x66C3B2FF, android.graphics.Color.WHITE))
-                        addState(intArrayOf(android.R.attr.state_focused), oval(0x558B6CFF, android.graphics.Color.WHITE))
-                        addState(intArrayOf(), android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+                    // Keep Media3's own drawable (the icon) and put the focus circle under it.
+                    val ring = android.graphics.drawable.StateListDrawable().apply {
+                        addState(intArrayOf(android.R.attr.state_pressed), oval(0xFFC3B2FF.toInt(), android.graphics.Color.WHITE))
+                        addState(intArrayOf(android.R.attr.state_focused), oval(accent, android.graphics.Color.WHITE))
+                        addState(intArrayOf(), oval(0x73000000))
                     }
+                    val old = v.background
+                    v.background = if (old != null) android.graphics.drawable.LayerDrawable(arrayOf(ring, old)) else ring
                     v.setOnFocusChangeListener { x, focused ->
                         x.animate().scaleX(if (focused) 1.18f else 1f).scaleY(if (focused) 1.18f else 1f).setDuration(120).start()
                     }
