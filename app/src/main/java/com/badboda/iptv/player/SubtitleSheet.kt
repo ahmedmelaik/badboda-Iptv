@@ -84,6 +84,10 @@ internal fun SubtitleSheet(
     onSleep: (Int) -> Unit = {},
     previousChannel: String? = null,
     onPreviousChannel: () -> Unit = {},
+    audioTracks: List<AudioTrack> = emptyList(),
+    onAudio: (AudioTrack) -> Unit = {},
+    streamInfo: Boolean = false,
+    onStreamInfo: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -183,6 +187,21 @@ internal fun SubtitleSheet(
                         )
                     }
                 }
+            }
+            // ---- Audio language / dub (only when there's a choice)
+            if (audioTracks.size > 1) {
+                item { SectionTitle(stringResource(R.string.audio_tracks)) }
+                items(audioTracks, key = { "a${it.group.mediaTrackGroup.id}/${it.index}" }) { t ->
+                    SheetRow(text = t.label, selected = t.selected, onClick = { onAudio(t) })
+                }
+            }
+            // ---- Stream info box on / off
+            item {
+                SheetRow(
+                    text = "ⓘ  " + stringResource(R.string.stream_info),
+                    selected = streamInfo,
+                    onClick = { onStreamInfo(!streamInfo) },
+                )
             }
             if (!live) {
                 // ---- Speed

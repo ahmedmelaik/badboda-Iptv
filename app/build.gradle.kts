@@ -31,8 +31,8 @@ android {
         applicationId = "com.badboda.iptv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 43
-        versionName = "1.21.1"
+        versionCode = 44
+        versionName = "1.22.0"
         buildConfigField("String", "TMDB_TOKEN", "\"$tmdbToken\"")
         buildConfigField("String", "OPENSUBTITLES_KEY", "\"$openSubtitlesKey\"")
         buildConfigField("boolean", "SYNC_ENABLED", syncEnabled.toString())

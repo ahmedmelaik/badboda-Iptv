@@ -220,6 +220,19 @@ fun HomeScreen(
             )
         }
     }
+    // Switching section. Live (if set in Settings): start the last channel watched at once,
+    // queued with the rest of its category so channel up / down works.
+    val openTab: (Tab) -> Unit = { t ->
+        val entering = t == Tab.LIVE && tab != Tab.LIVE
+        tab = t
+        if (entering && com.badboda.iptv.data.AppPrefs.openLastChannel(context)) {
+            val live = lib?.live.orEmpty().filter { it.url.isNotEmpty() }
+            com.badboda.iptv.data.RecentChannels.items(context, live).firstOrNull()?.let { last ->
+                val queue = live.filter { it.group == last.group }
+                play(queue, queue.indexOf(last).coerceAtLeast(0))
+            }
+        }
+    }
     val toggleFav: (Item) -> Unit = { item ->
         val wasFav = vm.isFavorite(item)
         vm.toggleFavorite(item)
@@ -259,7 +272,7 @@ fun HomeScreen(
             state = viewState,
             onManageCategories = { manageCategories = tab },
             tab = tab,
-            onTab = { tab = it; query = "" },
+            onTab = { openTab(it); query = "" },
             categories = categories,
             category = category,
             onCategory = { category = it },
@@ -306,7 +319,7 @@ fun HomeScreen(
             onFavorites = if (phone) ({ tab = Tab.FAVORITES }) else null,
             onDownloads = onOpenDownloads,
         )
-        if (!phone) TabsRow(tab = tab, onTab = { tab = it }, requestInitialFocus = tv, includeHome = !tv)
+        if (!phone) TabsRow(tab = tab, onTab = { openTab(it) }, requestInitialFocus = tv, includeHome = !tv)
 
         when {
             lib == null && state.loading -> LoadingBox(stringResource(R.string.loading))
@@ -339,7 +352,7 @@ fun HomeScreen(
                             userAgent = state.active?.userAgent.orEmpty(),
                         )
                     },
-                    onTab = { tab = it },
+                    onTab = { openTab(it) },
                 )
             }
             else -> {
@@ -412,7 +425,7 @@ fun HomeScreen(
     if (phone && !searching) {
         BottomBar(
             tab = tab,
-            onTab = { tab = it; query = ""; searching = false },
+            onTab = { openTab(it); query = ""; searching = false },
             onSearch = { searching = true },
             modifier = Modifier.align(Alignment.BottomCenter),
         )

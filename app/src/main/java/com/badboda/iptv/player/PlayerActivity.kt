@@ -57,6 +57,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -191,6 +193,16 @@ class PlayerActivity : ComponentActivity() {
     private val channelListOpen = mutableStateOf(false)
     private val subtitlesOpen = mutableStateOf(false)
     private val textTracks = mutableStateOf<List<TextTrack>>(emptyList())
+    private val audioTracks = mutableStateOf<List<AudioTrack>>(emptyList())
+    private val showStreamInfo = mutableStateOf(false)
+    private val measuredFps = androidx.compose.runtime.mutableFloatStateOf(0f)
+    private val bandwidthMeter by lazy { androidx.media3.exoplayer.upstream.DefaultBandwidthMeter.getSingletonInstance(this) }
+    private val frameMeter = FrameRateMeter { rate ->
+        runOnUiThread {
+            measuredFps.floatValue = rate
+            if (com.badboda.iptv.data.AppPrefs.matchFrameRate(this, isTvDevice) && !inPip.value) matchDisplayRate(rate)
+        }
+    }
     private val subtitleSize = mutableIntStateOf(1)
 
     // Playback speed (movies / episodes) and sleep timer: 0 = off, minutes, or SLEEP_END_OF_ITEM.
@@ -250,6 +262,8 @@ class PlayerActivity : ComponentActivity() {
                 }
             }
             retries = 0
+            frameMeter.reset()
+            measuredFps.floatValue = 0f
             if (PlaybackQueue.isLive) {
                 val old = currentIndex.intValue
                 val new = player?.currentMediaItemIndex ?: 0
@@ -262,6 +276,7 @@ class PlayerActivity : ComponentActivity() {
 
         override fun onTracksChanged(tracks: Tracks) {
             readTextTracks(tracks)
+            audioTracks.value = audioTracksOf(tracks) { getString(R.string.audio_track_fmt, it) }
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -304,6 +319,7 @@ class PlayerActivity : ComponentActivity() {
             return
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        showStreamInfo.value = com.badboda.iptv.data.AppPrefs.streamInfo(this)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowCompat.getInsetsController(window, window.decorView).apply {
             hide(WindowInsetsCompat.Type.systemBars())
@@ -333,6 +349,7 @@ class PlayerActivity : ComponentActivity() {
         hud.value = null
         tickJob?.cancel()
         releasePlayer()
+        resetDisplayRate()
     }
 
     // ---------------------------------------------------------------- UI
@@ -429,6 +446,7 @@ class PlayerActivity : ComponentActivity() {
                 TopActions(touch)
                 TitleOverlay()
                 Hud()
+                StreamInfo()
                 SkipIntroButton()
                 NextEpisodeCountdown()
                 ChannelList()
@@ -510,6 +528,9 @@ class PlayerActivity : ComponentActivity() {
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            if (PlaybackQueue.isLive) {
+                EpgNowNext(item.url, PlaybackQueue.userAgent, Modifier.padding(top = 8.dp))
+            }
         }
     }
 
@@ -528,15 +549,56 @@ class PlayerActivity : ComponentActivity() {
             exit = fadeOut(),
             modifier = Modifier.align(androidx.compose.ui.AbsoluteAlignment.TopLeft).padding(24.dp),
         ) {
-            Text(
-                text = overlayTitle.value,
-                style = MaterialTheme.typography.titleLarge,
-                color = Color.White,
-                modifier = Modifier
+            Column(
+                Modifier
                     .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
                     .padding(horizontal = 18.dp, vertical = 10.dp),
-            )
+            ) {
+                Text(
+                    text = overlayTitle.value,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Color.White,
+                )
+                // Channels: what's on now / next under the name.
+                val item = PlaybackQueue.items.getOrNull(currentIndex.intValue)
+                if (PlaybackQueue.isLive && item != null) {
+                    EpgNowNext(item.url, PlaybackQueue.userAgent, Modifier.padding(top = 8.dp))
+                }
+            }
         }
+    }
+
+    /** Resolution, codecs, frame rate, network speed: top right, while switched on. */
+    @Composable
+    private fun androidx.compose.foundation.layout.BoxScope.StreamInfo() {
+        if (!showStreamInfo.value) return
+        var lines by remember { mutableStateOf(emptyList<String>()) }
+        LaunchedEffect(Unit) {
+            while (true) {
+                player?.let { p ->
+                    @Suppress("DEPRECATION")
+                    val refresh = (if (Build.VERSION.SDK_INT >= 30) display else windowManager.defaultDisplay)?.mode?.refreshRate ?: 0f
+                    lines = streamInfoLines(p, measuredFps.floatValue, bandwidthMeter.bitrateEstimate, refresh)
+                }
+                delay(1000)
+            }
+        }
+        if (lines.isNotEmpty()) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                StreamInfoBox(
+                    lines,
+                    Modifier.align(androidx.compose.ui.AbsoluteAlignment.TopRight).padding(top = 80.dp, end = 24.dp),
+                )
+            }
+        }
+    }
+
+    private fun selectAudioTrack(t: AudioTrack) {
+        val p = player ?: return
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+            .setOverrideForType(TrackSelectionOverride(t.group.mediaTrackGroup, t.index))
+            .apply { t.group.getTrackFormat(t.index).language?.takeIf { it.isNotBlank() && it != "und" }?.let { setPreferredAudioLanguage(it) } }
+            .build()
     }
 
     /** Brightness / volume / seek feedback in the middle of the screen. */
@@ -661,12 +723,7 @@ class PlayerActivity : ComponentActivity() {
                 LazyColumn(state = listState, contentPadding = PaddingValues(8.dp)) {
                     itemsIndexed(PlaybackQueue.items) { i, item ->
                         val current = i == currentIndex.intValue
-                        Text(
-                            item.title,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = if (current) MaterialTheme.colorScheme.primary else Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .then(if (current) Modifier.focusRequester(focus) else Modifier)
@@ -679,8 +736,17 @@ class PlayerActivity : ComponentActivity() {
                                     }
                                     channelListOpen.value = false
                                 }
-                                .padding(horizontal = 12.dp, vertical = 12.dp),
-                        )
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                        ) {
+                            Text(
+                                item.title,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (current) MaterialTheme.colorScheme.primary else Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            EpgNowLine(item.url, PlaybackQueue.userAgent, Modifier.padding(top = 2.dp))
+                        }
                     }
                 }
             }
@@ -708,11 +774,14 @@ class PlayerActivity : ComponentActivity() {
             .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, httpFactory)))
             .setAudioAttributes(AudioAttributes.DEFAULT, true)
             .setHandleAudioBecomingNoisy(true)
+            .setBandwidthMeter(bandwidthMeter)
             .build()
 
         val index = q.index.coerceIn(0, q.items.lastIndex)
         val start = if (q.isLive) C.TIME_UNSET else resumePrefs.getLong(q.items[index].url, 0L)
         exo.addListener(listener)
+        frameMeter.reset()
+        exo.setVideoFrameMetadataListener(frameMeter)
         exo.trackSelectionParameters = subtitleParams(exo.trackSelectionParameters.buildUpon()).build()
         val items = if (q.isLive) q.items.map { it.toMediaItem() }
         else q.items.map { it.toMediaItem(Subtitles.saved(this, it.url)) }
@@ -734,6 +803,7 @@ class PlayerActivity : ComponentActivity() {
         PlaybackQueue.index = p.currentMediaItemIndex
         if (!PlaybackQueue.isLive) saveResume(p)
         p.removeListener(listener)
+        p.clearVideoFrameMetadataListener(frameMeter)
         p.release()
         player = null
         playerView?.player = null
@@ -1270,6 +1340,13 @@ class PlayerActivity : ComponentActivity() {
                 previousChannel = PlaybackQueue.items.getOrNull(previousChannel.intValue)
                     ?.takeIf { PlaybackQueue.isLive }?.title,
                 onPreviousChannel = { goToPreviousChannel(); subtitlesOpen.value = false },
+                audioTracks = audioTracks.value,
+                onAudio = { selectAudioTrack(it) },
+                streamInfo = showStreamInfo.value,
+                onStreamInfo = {
+                    showStreamInfo.value = it
+                    com.badboda.iptv.data.AppPrefs.setStreamInfo(this@PlayerActivity, it)
+                },
             )
         }
     }

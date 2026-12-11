@@ -293,4 +293,13 @@
     <string name="theme_amoled">Black (AMOLED)</string>
     <string name="continue_episode_fmt">Continue S%1$d · E%2$d</string>
     <string name="continue_from_fmt">Continue from %1$d%%</string>
+    <string name="epg_now">Now</string>
+    <string name="epg_next">Next</string>
+    <string name="audio_tracks">Audio</string>
+    <string name="audio_track_fmt">Track %d</string>
+    <string name="stream_info">Stream info</string>
+    <string name="match_fps_title">Match frame rate</string>
+    <string name="match_fps_hint">The TV switches its refresh rate to suit the video, for smoother motion. The screen may go black for a second when it switches.</string>
+    <string name="open_last_channel_title">Open Live on the last channel</string>
+    <string name="open_last_channel_hint">Opening Live plays the channel you watched last right away.</string>
 </resources>

@@ -38,6 +38,8 @@ for i in 1 2 3 4; do adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 0.7; done
 adb exec-out screencap -p > shots/tv-20-settings-focus.png
 for i in 1 2 3; do adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 0.7; done; sleep 1
 adb exec-out screencap -p > shots/tv-21-settings-focus2.png
+for i in 1 2 3 4 5 6 7 8; do adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 0.6; done; sleep 1
+adb exec-out screencap -p > shots/tv-23-settings-playback.png
 # Player controls: open a movie, press Play, show the controls and move the focus.
 shot HOME movie tv-11-player-prep 12
 adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 6
@@ -57,6 +59,9 @@ adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 0.6
 adb exec-out screencap -p > shots/tv-17-player-bottom.png
 adb shell input keyevent KEYCODE_DPAD_UP; sleep 0.6; adb shell input keyevent KEYCODE_DPAD_UP; sleep 0.6
 adb exec-out screencap -p > shots/tv-18-player-up.png
+# Options panel (Back hides the controls, Up opens it).
+adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_DPAD_UP; sleep 2
+adb exec-out screencap -p > shots/tv-22-player-options.png
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml shots/player-ui.xml >/dev/null 2>&1 || true
 tr '>' '\n' < shots/player-ui.xml 2>/dev/null | grep -E 'focused="true"|exo_' | sed -E 's/.*resource-id="([^"]*)".*class="([^"]*)".*focused="([^"]*)".*/\1 \2 focused=\3/' | head -30 || true
 rm -f shots/tv-11-player-prep.png

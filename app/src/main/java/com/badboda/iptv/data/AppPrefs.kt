@@ -38,6 +38,18 @@ object AppPrefs {
         prefs(context).edit().putString("effects", mode).apply()
     }
 
+    /** TV: switch the screen's refresh rate to the video's frame rate (on by default on TVs). */
+    fun matchFrameRate(context: Context, tv: Boolean): Boolean = prefs(context).getBoolean("match_fps", tv)
+    fun setMatchFrameRate(context: Context, on: Boolean) = prefs(context).edit().putBoolean("match_fps", on).apply()
+
+    /** Opening Live plays the last channel watched at once. */
+    fun openLastChannel(context: Context): Boolean = prefs(context).getBoolean("open_last_channel", false)
+    fun setOpenLastChannel(context: Context, on: Boolean) = prefs(context).edit().putBoolean("open_last_channel", on).apply()
+
+    /** The player's stream info box (resolution, codec, speed) stays on. */
+    fun streamInfo(context: Context): Boolean = prefs(context).getBoolean("stream_info", false)
+    fun setStreamInfo(context: Context, on: Boolean) = prefs(context).edit().putBoolean("stream_info", on).apply()
+
     fun onboarded(context: Context): Boolean = prefs(context).getBoolean("onboarded", false)
     fun setOnboarded(context: Context) = prefs(context).edit().putBoolean("onboarded", true).apply()
 }

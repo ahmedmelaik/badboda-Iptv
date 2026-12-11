@@ -8,12 +8,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -26,6 +28,12 @@ fun UpdateDialog(vm: MainViewModel) {
     val release = u.release ?: return
     val downloading = u.downloadId != null
     val p = u.progress
+    // The remote starts on the main button, so it's clear what OK will do.
+    val mainFocus = remember { FocusRequester() }
+    LaunchedEffect(downloading, p == 1f, p == -1f) {
+        kotlinx.coroutines.delay(150)
+        runCatching { mainFocus.requestFocus() }
+    }
     AlertDialog(
         onDismissRequest = { if (!downloading) vm.dismissUpdate() },
         title = { Text(stringResource(R.string.update_title_fmt, release.versionName)) },
@@ -62,19 +70,27 @@ fun UpdateDialog(vm: MainViewModel) {
         },
         confirmButton = {
             when {
-                !downloading || p == -1f -> Button(onClick = { vm.startUpdate() }) { Text(stringResource(R.string.update_now)) }
-                p == 1f -> Button(onClick = { vm.installDownloadedUpdate() }) { Text(stringResource(R.string.update_install)) }
+                !downloading || p == -1f -> DialogButton(
+                    stringResource(R.string.update_now), { vm.startUpdate() }, Modifier.focusRequester(mainFocus), primary = true,
+                )
+                p == 1f -> DialogButton(
+                    stringResource(R.string.update_install), { vm.installDownloadedUpdate() }, Modifier.focusRequester(mainFocus), primary = true,
+                )
                 else -> Unit
             }
         },
         dismissButton = {
             if (!downloading) {
                 Column {
-                    TextButton(onClick = { vm.dismissUpdate() }) { Text(stringResource(R.string.later)) }
-                    TextButton(onClick = { vm.skipUpdate() }) { Text(stringResource(R.string.update_skip)) }
+                    DialogButton(stringResource(R.string.later), { vm.dismissUpdate() })
+                    DialogButton(stringResource(R.string.update_skip), { vm.skipUpdate() })
                 }
             } else {
-                TextButton(onClick = { vm.dismissUpdate() }) { Text(stringResource(R.string.close)) }
+                DialogButton(
+                    stringResource(R.string.close),
+                    { vm.dismissUpdate() },
+                    if (p != 1f && p != -1f) Modifier.focusRequester(mainFocus) else Modifier,
+                )
             }
         },
     )

@@ -291,4 +291,13 @@
     <string name="theme_amoled">أسود (AMOLED)</string>
     <string name="continue_episode_fmt">كمّل م%1$d · ح%2$d</string>
     <string name="continue_from_fmt">كمّل من %1$d%%</string>
+    <string name="epg_now">الآن</string>
+    <string name="epg_next">التالي</string>
+    <string name="audio_tracks">الصوت</string>
+    <string name="audio_track_fmt">صوت %d</string>
+    <string name="stream_info">معلومات البث</string>
+    <string name="match_fps_title">مطابقة سرعة الشاشة للفيديو</string>
+    <string name="match_fps_hint">التي في يغيّر معدل تحديث الشاشة على حسب الفيديو عشان الحركة تبقى ناعمة. ممكن الشاشة تسوّد ثانية وهي بتغيّر.</string>
+    <string name="open_last_channel_title">اللايف يفتح على آخر قناة</string>
+    <string name="open_last_channel_hint">أول ما تفتح اللايف يشغّل آخر قناة كنت بتتفرج عليها على طول.</string>
 </resources>

@@ -45,6 +45,8 @@ import com.badboda.iptv.R
 import com.badboda.iptv.ui.TvTextField
 import kotlinx.coroutines.launch
 import com.badboda.iptv.ui.isTv
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.clickable
 import com.badboda.iptv.data.Source
 import com.badboda.iptv.data.SourceType
 import com.badboda.iptv.ui.FocusCard
@@ -140,6 +142,7 @@ fun SourcesScreen(
             }
             item {
                 DownloadSettings()
+                PlaybackSettings()
             }
             item {
                 UpdatesCard(updatesEnabled, updateChecking, updateMessage, onCheckUpdates)
@@ -560,6 +563,59 @@ private fun DownloadSettings() {
                 wifiOnly = it
                 com.badboda.iptv.data.Downloads.setWifiOnly(context, it)
             },
+        )
+    }
+}
+
+/** Player options: open Live on the last channel; on TVs, match the screen to the video's frame rate. */
+@Composable
+private fun PlaybackSettings() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val tv = remember { context.isTv() }
+    var lastChannel by remember { mutableStateOf(com.badboda.iptv.data.AppPrefs.openLastChannel(context)) }
+    SwitchCard(
+        title = stringResource(R.string.open_last_channel_title),
+        hint = stringResource(R.string.open_last_channel_hint),
+        checked = lastChannel,
+    ) {
+        lastChannel = it
+        com.badboda.iptv.data.AppPrefs.setOpenLastChannel(context, it)
+    }
+    if (tv) {
+        var fps by remember { mutableStateOf(com.badboda.iptv.data.AppPrefs.matchFrameRate(context, true)) }
+        SwitchCard(
+            title = stringResource(R.string.match_fps_title),
+            hint = stringResource(R.string.match_fps_hint),
+            checked = fps,
+        ) {
+            fps = it
+            com.badboda.iptv.data.AppPrefs.setMatchFrameRate(context, it)
+        }
+    }
+}
+
+/** A settings card with a title, a hint and an on / off switch. The whole card toggles it. */
+@Composable
+private fun SwitchCard(title: String, hint: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp)
+            .settingsCard()
+            .clickable { onChange(!checked) }
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(4.dp))
+            Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(12.dp))
+        androidx.compose.material3.Switch(
+            checked = checked,
+            onCheckedChange = null,
+            modifier = Modifier.focusProperties { canFocus = false },
         )
     }
 }
