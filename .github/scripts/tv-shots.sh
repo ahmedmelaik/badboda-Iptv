@@ -39,6 +39,12 @@ adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 2
 adb exec-out screencap -p > shots/tv-11-player.png
 adb shell input keyevent KEYCODE_DPAD_LEFT; sleep 1
 adb exec-out screencap -p > shots/tv-12-player-focus.png
+# Past the first button (focus must stay on the player), then back onto -10.
+adb shell input keyevent KEYCODE_DPAD_LEFT; sleep 0.5; adb shell input keyevent KEYCODE_DPAD_LEFT; sleep 0.5
+adb shell input keyevent KEYCODE_DPAD_LEFT; sleep 1
+adb exec-out screencap -p > shots/tv-13-player-edge.png
+adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1
+adb exec-out screencap -p > shots/tv-14-player-rew.png
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml shots/player-ui.xml >/dev/null 2>&1 || true
 tr '>' '\n' < shots/player-ui.xml 2>/dev/null | grep -E 'focused="true"|exo_' | sed -E 's/.*resource-id="([^"]*)".*class="([^"]*)".*focused="([^"]*)".*/\1 \2 focused=\3/' | head -30 || true
 rm -f shots/tv-11-player-prep.png

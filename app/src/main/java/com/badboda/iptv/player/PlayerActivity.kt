@@ -334,7 +334,7 @@ class PlayerActivity : ComponentActivity() {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             AndroidView(
                 factory = { ctx ->
-                    PlayerView(ctx).apply {
+                    TvPlayerView(ctx).apply {
                         playerView = this
                         player = this@PlayerActivity.player
                         setShowNextButton(true)
@@ -1139,7 +1139,18 @@ class PlayerActivity : ComponentActivity() {
                         addState(intArrayOf(), android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
                     }
                 }
-                is android.widget.ImageButton, is android.widget.ImageView, is android.widget.Button -> if (v.isFocusable || v.isClickable) {
+                // -10 / +10: their icon IS their background, so keep it and draw the focus on top.
+                is android.widget.Button -> if (v.isFocusable || v.isClickable) {
+                    v.foreground = android.graphics.drawable.StateListDrawable().apply {
+                        addState(intArrayOf(android.R.attr.state_pressed), oval(0x66C3B2FF, android.graphics.Color.WHITE))
+                        addState(intArrayOf(android.R.attr.state_focused), oval(0x558B6CFF, android.graphics.Color.WHITE))
+                        addState(intArrayOf(), android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+                    }
+                    v.setOnFocusChangeListener { x, focused ->
+                        x.animate().scaleX(if (focused) 1.18f else 1f).scaleY(if (focused) 1.18f else 1f).setDuration(120).start()
+                    }
+                }
+                is android.widget.ImageButton, is android.widget.ImageView -> if (v.isFocusable || v.isClickable) {
                     v.background = buttonBackground()
                     if (v is android.widget.ImageView) {
                         val pad = (6 * density).toInt()
@@ -1228,3 +1239,24 @@ class PlayerActivity : ComponentActivity() {
         }
     }
 }
+
+/**
+ * PlayerView whose remote focus stays on its own buttons: moving past the first / last button
+ * would otherwise send the focus to the (invisible) screen behind, and the remote would stop
+ * reaching the player.
+ */
+@OptIn(UnstableApi::class)
+private class TvPlayerView(context: android.content.Context) : PlayerView(context) {
+    override fun focusSearch(focused: android.view.View?, direction: Int): android.view.View? {
+        val next = super.focusSearch(focused, direction)
+        if (next == null) return focused
+        var v: android.view.ViewParent? = next.parent
+        if (next === this) return next
+        while (v != null) {
+            if (v === this) return next
+            v = v.parent
+        }
+        return focused ?: next
+    }
+}
+
