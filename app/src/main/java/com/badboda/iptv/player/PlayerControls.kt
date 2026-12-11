@@ -219,7 +219,7 @@ private fun ControlButton(
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
-                alpha = if (enabled) 1f else 0.35f
+                alpha = if (enabled || focused) 1f else 0.4f
                 shadowElevation = if (focused) 18.dp.toPx() else 0f
                 shape = CircleShape
                 spotShadowColor = Accent
@@ -234,17 +234,17 @@ private fun ControlButton(
                 },
             )
             .border(if (focused) 3.dp else 1.dp, if (focused) Color.White else Color.White.copy(alpha = 0.25f), CircleShape)
-            .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick),
+            .clickable(interactionSource = source, indication = null) { if (enabled) onClick() },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(size * 0.5f))
+        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(size * 0.62f))
         if (label != null) {
             Text(
                 label,
                 color = Color.White,
-                fontSize = (size.value * 0.17f).sp,
+                fontSize = (size.value * 0.15f).sp,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.offset(y = 2.dp),
+                modifier = Modifier.offset(y = 1.5.dp),
             )
         }
     }
