@@ -2,6 +2,10 @@ package com.badboda.iptv.ui.theme
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -167,5 +171,22 @@ fun Modifier.softCard(shape: Shape, corner: Dp, fill: Color? = null): Modifier {
             width = 1.dp,
             brush = Brush.verticalGradient(listOf(s.cardEdgeTop, s.cardEdgeBottom)),
             shape = shape,
+        )
+}
+
+/**
+ * A settings card that lights up while the remote focus is on anything inside it:
+ * purple tint and a thick purple border, so it's clear which setting you're on.
+ */
+fun Modifier.settingsCard(): Modifier = androidx.compose.ui.composed {
+    var focused by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
+    val accent = androidx.compose.material3.MaterialTheme.colorScheme.primary
+    val base = LocalAppStyle.current.card
+    this
+        .onFocusChanged { focused = it.hasFocus }
+        .softCard(shape, 18.dp, fill = if (focused) accent.copy(alpha = 0.16f).compositeOver(base) else null)
+        .then(
+            if (focused) Modifier.border(3.dp, accent, shape) else Modifier,
         )
 }

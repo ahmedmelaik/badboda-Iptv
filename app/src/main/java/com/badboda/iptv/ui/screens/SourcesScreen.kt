@@ -1,6 +1,7 @@
 package com.badboda.iptv.ui.screens
 
 import com.badboda.iptv.ui.theme.softCard
+import com.badboda.iptv.ui.theme.settingsCard
 import com.badboda.iptv.ui.theme.appBackground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -170,7 +171,7 @@ private fun ProfilesSettings() {
         Modifier
             .fillMaxWidth()
             .padding(top = 16.dp)
-            .softCard(androidx.compose.foundation.shape.RoundedCornerShape(18.dp), 18.dp)
+            .settingsCard()
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -197,7 +198,7 @@ private fun HiddenCategoriesSettings() {
         Modifier
             .fillMaxWidth()
             .padding(top = 12.dp)
-            .softCard(androidx.compose.foundation.shape.RoundedCornerShape(18.dp), 18.dp)
+            .settingsCard()
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -226,7 +227,7 @@ internal fun SyncSettings(modifier: Modifier = Modifier) {
         modifier
             .fillMaxWidth()
             .padding(top = 16.dp)
-            .softCard(androidx.compose.foundation.shape.RoundedCornerShape(18.dp), 18.dp)
+            .settingsCard()
             .padding(16.dp),
     ) {
         Text(stringResource(R.string.sync_title), style = MaterialTheme.typography.titleMedium)
@@ -368,7 +369,7 @@ private fun ThemeSettings() {
         Modifier
             .fillMaxWidth()
             .padding(top = 16.dp)
-            .softCard(androidx.compose.foundation.shape.RoundedCornerShape(18.dp), 18.dp)
+            .settingsCard()
             .padding(16.dp),
     ) {
         Text(stringResource(R.string.theme_title), style = MaterialTheme.typography.titleMedium)
@@ -422,7 +423,7 @@ private fun TmdbSettings(current: String, onSave: (String) -> Unit) {
         Modifier
             .fillMaxWidth()
             .padding(top = 16.dp)
-            .softCard(androidx.compose.foundation.shape.RoundedCornerShape(18.dp), 18.dp)
+            .settingsCard()
             .padding(16.dp),
     ) {
         Text(stringResource(R.string.tmdb_title), style = MaterialTheme.typography.titleMedium)
@@ -469,7 +470,7 @@ private fun SubtitleSettings() {
         Modifier
             .fillMaxWidth()
             .padding(top = 12.dp)
-            .softCard(androidx.compose.foundation.shape.RoundedCornerShape(18.dp), 18.dp)
+            .settingsCard()
             .padding(16.dp),
     ) {
         Text(stringResource(R.string.subs_settings_title), style = MaterialTheme.typography.titleMedium)
@@ -539,7 +540,7 @@ private fun DownloadSettings() {
         Modifier
             .fillMaxWidth()
             .padding(top = 12.dp)
-            .softCard(androidx.compose.foundation.shape.RoundedCornerShape(18.dp), 18.dp)
+            .settingsCard()
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -570,7 +571,7 @@ private fun UpdatesCard(enabled: Boolean, checking: Boolean, message: String?, o
         Modifier
             .fillMaxWidth()
             .padding(top = 12.dp)
-            .softCard(androidx.compose.foundation.shape.RoundedCornerShape(18.dp), 18.dp)
+            .settingsCard()
             .padding(16.dp),
     ) {
         Text(stringResource(R.string.updates_title), style = MaterialTheme.typography.titleMedium)

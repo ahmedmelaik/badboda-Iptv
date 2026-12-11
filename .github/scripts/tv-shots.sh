@@ -32,6 +32,12 @@ adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 1; adb shell input keyevent KE
 adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 2
 adb exec-out screencap -p > shots/tv-10-series-episodes.png
 shot HOME downloads tv-8-downloads 10
+# Settings: the card holding the focus should light up.
+shot HOME sources tv-19-settings 10
+for i in 1 2 3 4; do adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 0.7; done; sleep 1
+adb exec-out screencap -p > shots/tv-20-settings-focus.png
+for i in 1 2 3; do adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 0.7; done; sleep 1
+adb exec-out screencap -p > shots/tv-21-settings-focus2.png
 # Player controls: open a movie, press Play, show the controls and move the focus.
 shot HOME movie tv-11-player-prep 12
 adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 6
