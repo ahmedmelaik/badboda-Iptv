@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+
 package com.badboda.iptv.player
 
 import android.view.KeyEvent as NativeKeyEvent
