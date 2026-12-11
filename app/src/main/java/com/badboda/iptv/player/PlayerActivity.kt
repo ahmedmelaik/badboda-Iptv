@@ -183,6 +183,10 @@ class PlayerActivity : ComponentActivity() {
     private val overlayTitle = mutableStateOf("")
     private val overlayVisible = mutableStateOf(false)
     private val controlsVisible = mutableStateOf(false)
+    private val isPlaying = mutableStateOf(false)
+    private val buffering = mutableStateOf(false)
+    private val controlsTouched = androidx.compose.runtime.mutableLongStateOf(0L)
+    private val focusSeekRequest = mutableIntStateOf(0)
     private val inPip = mutableStateOf(false)
     private val channelListOpen = mutableStateOf(false)
     private val subtitlesOpen = mutableStateOf(false)
@@ -260,7 +264,12 @@ class PlayerActivity : ComponentActivity() {
             readTextTracks(tracks)
         }
 
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            buffering.value = playbackState == Player.STATE_BUFFERING
+        }
+
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            this@PlayerActivity.isPlaying.value = isPlaying
             if (isPlaying) retries = 0
         }
 
@@ -334,24 +343,15 @@ class PlayerActivity : ComponentActivity() {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             AndroidView(
                 factory = { ctx ->
-                    TvPlayerView(ctx).apply {
+                    PlayerView(ctx).apply {
                         playerView = this
                         player = this@PlayerActivity.player
-                        setShowNextButton(true)
-                        setShowPreviousButton(true)
-                        // Subtitles have their own panel (embedded tracks + online search).
-                        setShowSubtitleButton(false)
-                        controllerShowTimeoutMs = 4000
+                        // Our own controls (PlayerControls.kt) instead of Media3's.
+                        useController = false
                         keepScreenOn = true
                         isFocusable = true
                         resizeMode = this@PlayerActivity.resizeMode
                         styleSubtitles(this)
-                        styleControls(this)
-                        setControllerVisibilityListener(
-                            PlayerView.ControllerVisibilityListener { v ->
-                                controlsVisible.value = v == android.view.View.VISIBLE
-                            },
-                        )
                         requestFocus()
                     }
                 },
@@ -370,10 +370,10 @@ class PlayerActivity : ComponentActivity() {
                         .fillMaxSize()
                         .pointerInput(Unit) {
                             detectTapGestures(
-                                onTap = { playerView?.showController() },
+                                onTap = { showControls() },
                                 onDoubleTap = { offset ->
                                     if (PlaybackQueue.isLive) {
-                                        playerView?.showController()
+                                        showControls()
                                     } else {
                                         val back = offset.x < size.width / 2f
                                         seekBy(if (back) -10_000L else 10_000L)
@@ -406,6 +406,26 @@ class PlayerActivity : ComponentActivity() {
             }
 
             if (!inPip.value) {
+                // Hide the controls 4 s after the last touch / key, while something plays.
+                LaunchedEffect(controlsVisible.value, controlsTouched.longValue, isPlaying.value) {
+                    if (controlsVisible.value && isPlaying.value) {
+                        delay(4000)
+                        controlsVisible.value = false
+                    }
+                }
+                PlayerControls(
+                    visible = controlsVisible.value && !channelListOpen.value && !subtitlesOpen.value,
+                    tv = !touch,
+                    live = PlaybackQueue.isLive,
+                    playing = isPlaying.value,
+                    buffering = buffering.value,
+                    position = position.longValue,
+                    duration = duration.longValue,
+                    hasPrevious = PlaybackQueue.isLive || currentIndex.intValue > 0 || position.longValue > 3000,
+                    hasNext = currentIndex.intValue < PlaybackQueue.items.size - 1,
+                    focusSeekRequest = focusSeekRequest.intValue,
+                    actions = controlsActions,
+                )
                 TopActions(touch)
                 TitleOverlay()
                 Hud()
@@ -440,7 +460,7 @@ class PlayerActivity : ComponentActivity() {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (PlaybackQueue.isLive && PlaybackQueue.items.size > 1) {
                                 RoundAction(Icons.Filled.Menu, getString(R.string.channel_list)) {
-                                    playerView?.hideController()
+                                    hideControls()
                                     channelListOpen.value = true
                                 }
                             }
@@ -867,9 +887,8 @@ class PlayerActivity : ComponentActivity() {
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         inPip.value = isInPictureInPictureMode
-        playerView?.useController = !isInPictureInPictureMode
+        if (isInPictureInPictureMode) controlsVisible.value = false
         if (isInPictureInPictureMode) {
-            playerView?.hideController()
             hud.value = null
             channelListOpen.value = false
         }
@@ -922,7 +941,22 @@ class PlayerActivity : ComponentActivity() {
             return super.dispatchKeyEvent(event)
         }
         val p = player
-        val controllerHidden = playerView?.isControllerFullyVisible != true
+        // Media keys (any state).
+        if (p0MediaKey(event)) return true
+        if (event.action == KeyEvent.ACTION_UP && event.keyCode == swallowKeyUp) {
+            swallowKeyUp = -1
+            return true
+        }
+        // Controls on screen: Compose moves the focus; every key keeps them up; Back hides them.
+        if (controlsVisible.value && !inPip.value) {
+            controlsTouched.longValue = System.currentTimeMillis()
+            if (event.keyCode == KeyEvent.KEYCODE_BACK) {
+                if (event.action == KeyEvent.ACTION_UP) hideControls()
+                return true
+            }
+            return super.dispatchKeyEvent(event)
+        }
+        val controllerHidden = true
         val okKey = event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER ||
             event.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
         if (event.action == KeyEvent.ACTION_DOWN && controllerHidden && p != null) {
@@ -949,13 +983,28 @@ class PlayerActivity : ComponentActivity() {
                 swallowKeyUp = event.keyCode
                 return true
             }
-        }
-        if (event.action == KeyEvent.ACTION_UP && event.keyCode == swallowKeyUp) {
-            swallowKeyUp = -1
-            return true
+            // Movies / episodes with the controls hidden: ←/→ seek, OK shows the controls,
+            // ↓ shows them with the focus on the seek bar.
+            if (!PlaybackQueue.isLive) {
+                when (event.keyCode) {
+                    KeyEvent.KEYCODE_DPAD_LEFT -> { seekBy(-10_000L); swallowKeyUp = event.keyCode; return true }
+                    KeyEvent.KEYCODE_DPAD_RIGHT -> { seekBy(10_000L); swallowKeyUp = event.keyCode; return true }
+                    KeyEvent.KEYCODE_DPAD_DOWN -> {
+                        focusSeekRequest.intValue++
+                        showControls()
+                        swallowKeyUp = event.keyCode
+                        return true
+                    }
+                }
+            }
+            if (okKey) {
+                showControls()
+                swallowKeyUp = event.keyCode
+                return true
+            }
         }
         if (p != null && event.action == KeyEvent.ACTION_DOWN) {
-            val controllerShown = playerView?.isControllerFullyVisible == true
+            val controllerShown = controlsVisible.value
             val live = PlaybackQueue.isLive
             val zapWithDpad = live && !controllerShown
             if (live && event.keyCode == KeyEvent.KEYCODE_LAST_CHANNEL) {
@@ -991,7 +1040,75 @@ class PlayerActivity : ComponentActivity() {
                 return true
             }
         }
-        return playerView?.dispatchKeyEvent(event) == true || super.dispatchKeyEvent(event)
+        return super.dispatchKeyEvent(event)
+    }
+
+    /** Play / pause / seek / next / previous keys on remotes and headsets. */
+    private fun p0MediaKey(event: KeyEvent): Boolean {
+        val p = player ?: return false
+        val handled = when (event.keyCode) {
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK, KeyEvent.KEYCODE_MEDIA_PLAY,
+            KeyEvent.KEYCODE_MEDIA_PAUSE, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, KeyEvent.KEYCODE_MEDIA_REWIND,
+            KeyEvent.KEYCODE_MEDIA_NEXT, KeyEvent.KEYCODE_MEDIA_PREVIOUS -> true
+            else -> false
+        }
+        if (!handled) return false
+        if (event.action != KeyEvent.ACTION_DOWN) return true
+        when (event.keyCode) {
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK -> togglePlay()
+            KeyEvent.KEYCODE_MEDIA_PLAY -> p.play()
+            KeyEvent.KEYCODE_MEDIA_PAUSE -> p.pause()
+            KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> if (!PlaybackQueue.isLive) seekBy(30_000L)
+            KeyEvent.KEYCODE_MEDIA_REWIND -> if (!PlaybackQueue.isLive) seekBy(-10_000L)
+            KeyEvent.KEYCODE_MEDIA_NEXT -> if (PlaybackQueue.isLive) zap(p, 1) else if (p.hasNextMediaItem()) p.seekToNextMediaItem()
+            KeyEvent.KEYCODE_MEDIA_PREVIOUS -> if (PlaybackQueue.isLive) zap(p, -1) else p.seekToPrevious()
+        }
+        return true
+    }
+
+    private fun togglePlay() {
+        val p = player ?: return
+        if (p.isPlaying) p.pause() else {
+            if (p.playbackState == Player.STATE_ENDED) p.seekTo(0)
+            if (p.playbackState == Player.STATE_IDLE) p.prepare()
+            p.play()
+        }
+    }
+
+    private fun showControls() {
+        controlsTouched.longValue = System.currentTimeMillis()
+        controlsVisible.value = true
+    }
+
+    private fun hideControls() {
+        controlsVisible.value = false
+    }
+
+    private val controlsActions by lazy {
+        ControlsActions(
+            playPause = { togglePlay() },
+            seekBy = { seekBy(it, withHud = false) },
+            seekTo = { player?.seekTo(it) },
+            previous = {
+                val p = player
+                if (p != null) {
+                    if (PlaybackQueue.isLive) zap(p, -1) else p.seekToPrevious()
+                }
+            },
+            next = {
+                val p = player
+                if (p != null) {
+                    if (PlaybackQueue.isLive) zap(p, 1) else if (p.hasNextMediaItem()) p.seekToNextMediaItem()
+                }
+            },
+            options = { openSubtitles() },
+            aspect = { cycleResizeMode() },
+            channelList = if (PlaybackQueue.isLive && PlaybackQueue.items.size > 1) {
+                { hideControls(); channelListOpen.value = true }
+            } else null,
+            bump = { controlsTouched.longValue = System.currentTimeMillis() },
+            hide = { hideControls() },
+        )
     }
 
     // ---------------------------------------------------------------- subtitles
@@ -1097,77 +1214,8 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private fun openSubtitles() {
-        playerView?.hideController()
+        hideControls()
         subtitlesOpen.value = true
-    }
-
-    /**
-     * The player's own buttons: a dark round backdrop so they show on any picture, purple with a
-     * white ring (and a little bigger) when focused with the remote, lighter while pressed.
-     * The progress bar uses the app colour and lights up when focused.
-     */
-    private fun styleControls(view: PlayerView) {
-        val accent = 0xFF8B6CFF.toInt()
-        val density = resources.displayMetrics.density
-        fun oval(fill: Int, stroke: Int = 0) = android.graphics.drawable.GradientDrawable().apply {
-            shape = android.graphics.drawable.GradientDrawable.OVAL
-            setColor(fill)
-            if (stroke != 0) setStroke((3 * density).toInt(), stroke)
-        }
-        fun buttonBackground() = android.graphics.drawable.StateListDrawable().apply {
-            addState(intArrayOf(android.R.attr.state_pressed), oval(0xFFC3B2FF.toInt(), android.graphics.Color.WHITE))
-            addState(intArrayOf(android.R.attr.state_focused), oval(accent, android.graphics.Color.WHITE))
-            addState(intArrayOf(), oval(0x73000000))
-        }
-        // Walk the control bar's views (no resource names: they don't survive the optimized build).
-        fun walk(v: android.view.View) {
-            when (v) {
-                is androidx.media3.ui.DefaultTimeBar -> v.apply {
-                    setPlayedColor(accent)
-                    setScrubberColor(accent)
-                    setBufferedColor(0x66FFFFFF)
-                    setUnplayedColor(0x33FFFFFF)
-                    background = android.graphics.drawable.StateListDrawable().apply {
-                        addState(
-                            intArrayOf(android.R.attr.state_focused),
-                            android.graphics.drawable.GradientDrawable().apply {
-                                cornerRadius = 12 * density
-                                setColor(0x408B6CFF)
-                                setStroke((2 * density).toInt(), accent)
-                            },
-                        )
-                        addState(intArrayOf(), android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
-                    }
-                }
-                // -10 / +10 (Buttons with the amount as text): their icon is Media3's own drawable.
-                is android.widget.Button -> if (v.isFocusable || v.isClickable) {
-                    // Keep Media3's own drawable (the icon) and put the focus circle under it.
-                    val ring = android.graphics.drawable.StateListDrawable().apply {
-                        addState(intArrayOf(android.R.attr.state_pressed), oval(0xFFC3B2FF.toInt(), android.graphics.Color.WHITE))
-                        addState(intArrayOf(android.R.attr.state_focused), oval(accent, android.graphics.Color.WHITE))
-                        addState(intArrayOf(), oval(0x73000000))
-                    }
-                    val old = v.background
-                    v.background = if (old != null) android.graphics.drawable.LayerDrawable(arrayOf(ring, old)) else ring
-                    v.setOnFocusChangeListener { x, focused ->
-                        x.animate().scaleX(if (focused) 1.18f else 1f).scaleY(if (focused) 1.18f else 1f).setDuration(120).start()
-                    }
-                }
-                is android.widget.ImageButton, is android.widget.ImageView -> if (v.isFocusable || v.isClickable) {
-                    v.background = buttonBackground()
-                    if (v is android.widget.ImageView) {
-                        val pad = (6 * density).toInt()
-                        if (v.paddingLeft < pad) v.setPadding(pad, pad, pad, pad)
-                    }
-                    v.setOnFocusChangeListener { x, focused ->
-                        x.animate().scaleX(if (focused) 1.18f else 1f).scaleY(if (focused) 1.18f else 1f).setDuration(120).start()
-                    }
-                }
-                is android.view.ViewGroup -> for (i in 0 until v.childCount) walk(v.getChildAt(i))
-                else -> Unit
-            }
-        }
-        view.post { walk(view) }
     }
 
     private fun styleSubtitles(view: PlayerView? = playerView) {
@@ -1242,24 +1290,3 @@ class PlayerActivity : ComponentActivity() {
         }
     }
 }
-
-/**
- * PlayerView whose remote focus stays on its own buttons: moving past the first / last button
- * would otherwise send the focus to the (invisible) screen behind, and the remote would stop
- * reaching the player.
- */
-@OptIn(UnstableApi::class)
-private class TvPlayerView(context: android.content.Context) : PlayerView(context) {
-    override fun focusSearch(focused: android.view.View?, direction: Int): android.view.View? {
-        val next = super.focusSearch(focused, direction)
-        if (next == null) return focused
-        var v: android.view.ViewParent? = next.parent
-        if (next === this) return next
-        while (v != null) {
-            if (v === this) return next
-            v = v.parent
-        }
-        return focused ?: next
-    }
-}
-
