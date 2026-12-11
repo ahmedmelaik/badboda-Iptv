@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -146,7 +147,7 @@ internal fun BoxScope.PlayerControls(
                     horizontalArrangement = Arrangement.spacedBy(if (tv) 28.dp else 18.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ControlButton(AppIcons.SkipPrevious, size = 56.dp, enabled = hasPrevious) { actions.bump(); actions.previous() }
+                    ControlButton(AppIcons.SkipPrevious, size = 56.dp, enabled = hasPrevious, modifier = Modifier.focusProperties { left = FocusRequester.Cancel }) { actions.bump(); actions.previous() }
                     if (!live) {
                         ControlButton(AppIcons.Replay, label = "10", size = 60.dp) { actions.bump(); actions.seekBy(-10_000) }
                     }
@@ -154,7 +155,7 @@ internal fun BoxScope.PlayerControls(
                     if (!live) {
                         ControlButton(AppIcons.Forward, label = "10", size = 60.dp) { actions.bump(); actions.seekBy(10_000) }
                     }
-                    ControlButton(AppIcons.SkipNext, size = 56.dp, enabled = hasNext) { actions.bump(); actions.next() }
+                    ControlButton(AppIcons.SkipNext, size = 56.dp, enabled = hasNext, modifier = Modifier.focusProperties { right = FocusRequester.Cancel }) { actions.bump(); actions.next() }
                 }
 
                 // Bottom: seek bar (movies / episodes), then options on TV
@@ -181,10 +182,14 @@ internal fun BoxScope.PlayerControls(
                     if (tv) {
                         Spacer(Modifier.height(14.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            PillButton(if (live) AppIcons.Timer else AppIcons.Subtitles) { actions.bump(); actions.options() }
-                            PillButton(AppIcons.AspectRatio) { actions.bump(); actions.aspect() }
-                            actions.channelList?.let { list ->
-                                PillButton(Icons.Filled.Menu) { actions.bump(); list() }
+                            PillButton(if (live) AppIcons.Timer else AppIcons.Subtitles, Modifier.focusProperties { left = FocusRequester.Cancel }) { actions.bump(); actions.options() }
+                            val list = actions.channelList
+                            PillButton(
+                                AppIcons.AspectRatio,
+                                if (list == null) Modifier.focusProperties { right = FocusRequester.Cancel } else Modifier,
+                            ) { actions.bump(); actions.aspect() }
+                            if (list != null) {
+                                PillButton(Icons.Filled.Menu, Modifier.focusProperties { right = FocusRequester.Cancel }) { actions.bump(); list() }
                             }
                         }
                     }
@@ -209,12 +214,13 @@ private fun ControlButton(
     label: String? = null,
     size: Dp,
     enabled: Boolean = true,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val source = remember { MutableInteractionSource() }
     val (focused, pressed, scale) = rememberButtonLook(source)
     Box(
-        Modifier
+        modifier
             .size(size)
             .graphicsLayer {
                 scaleX = scale
@@ -292,11 +298,11 @@ private fun PlayButton(playing: Boolean, buffering: Boolean, modifier: Modifier,
 }
 
 @Composable
-private fun PillButton(icon: ImageVector, onClick: () -> Unit) {
+private fun PillButton(icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val (focused, pressed, scale) = rememberButtonLook(source)
     Box(
-        Modifier
+        modifier
             .height(46.dp)
             .width(76.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
