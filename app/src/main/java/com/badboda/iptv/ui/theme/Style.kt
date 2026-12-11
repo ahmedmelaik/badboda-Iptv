@@ -178,12 +178,13 @@ fun Modifier.softCard(shape: Shape, corner: Dp, fill: Color? = null): Modifier {
  * A settings card that lights up while the remote focus is on anything inside it:
  * purple tint and a thick purple border, so it's clear which setting you're on.
  */
-fun Modifier.settingsCard(): Modifier = androidx.compose.ui.composed {
+@androidx.compose.runtime.Composable
+fun Modifier.settingsCard(): Modifier {
     var focused by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
     val accent = androidx.compose.material3.MaterialTheme.colorScheme.primary
     val base = LocalAppStyle.current.card
-    this
+    return this
         .onFocusChanged { focused = it.hasFocus }
         .softCard(shape, 18.dp, fill = if (focused) accent.copy(alpha = 0.16f).compositeOver(base) else null)
         .then(
