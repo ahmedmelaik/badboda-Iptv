@@ -239,8 +239,11 @@ internal fun CinematicHome(
         onPlay = onPlay,
         onLongPress = onLongPress,
         header = {
-            if (hero != null) {
-                item(key = "hero") {
+            // Always the first item (even before the playlist loads), so the page opens at the top.
+            item(key = "hero") {
+                if (hero == null) {
+                    Spacer(Modifier.fillMaxWidth().height(380.dp))
+                } else {
                     Column(
                         Modifier
                             .fillMaxWidth()
@@ -305,7 +308,7 @@ private fun HeroText(h: HeroInfo, modifier: Modifier = Modifier) {
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                     modifier = Modifier
-                        .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp))
+                        .background(Color(0xFF7A55F5), RoundedCornerShape(8.dp))
                         .padding(horizontal = 10.dp, vertical = 3.dp),
                 )
                 Text(h.meta, color = Color.White.copy(alpha = 0.85f), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -469,8 +472,10 @@ internal fun GlassHome(
             modifier = Modifier.weight(1f),
             skipRecentAdded = true,
             header = {
-                if (hero != null) {
-                    item(key = "hero") {
+                item(key = "hero") {
+                    if (hero == null) {
+                        Spacer(Modifier.fillMaxWidth().height(320.dp))
+                    } else {
                         GlassHeroCard(
                             hero = hero,
                             count = picks.size,
