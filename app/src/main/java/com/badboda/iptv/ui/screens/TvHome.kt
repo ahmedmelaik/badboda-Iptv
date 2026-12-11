@@ -682,21 +682,13 @@ private fun TvHomeFeed(
 
         item {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
             ) {
-                SectionTile(Tab.LIVE, sectionCounts[Tab.LIVE] ?: 0, Color(0xFF6D4AFF), Modifier.weight(1f), onTab) { tint ->
-                    NavIcon(1, true, tint, 44.dp)
-                }
-                SectionTile(Tab.MOVIES, sectionCounts[Tab.MOVIES] ?: 0, Color(0xFFE0527A), Modifier.weight(1f), onTab) { tint ->
-                    NavIcon(2, true, tint, 44.dp)
-                }
-                SectionTile(Tab.SERIES, sectionCounts[Tab.SERIES] ?: 0, Color(0xFF1FB5A3), Modifier.weight(1f), onTab) { tint ->
-                    NavIcon(3, true, tint, 44.dp)
-                }
-                SectionTile(Tab.FAVORITES, sectionCounts[Tab.FAVORITES] ?: 0, Color(0xFFE5A13A), Modifier.weight(1f), onTab) { tint ->
-                    Icon(Icons.Filled.Favorite, null, tint = tint, modifier = Modifier.size(42.dp))
-                }
+                SectionPoster(Tab.LIVE, sectionCounts[Tab.LIVE] ?: 0, Modifier.weight(1f), onTab)
+                SectionPoster(Tab.MOVIES, sectionCounts[Tab.MOVIES] ?: 0, Modifier.weight(1f), onTab)
+                SectionPoster(Tab.SERIES, sectionCounts[Tab.SERIES] ?: 0, Modifier.weight(1f), onTab)
+                SectionPoster(Tab.FAVORITES, sectionCounts[Tab.FAVORITES] ?: 0, Modifier.weight(1f), onTab)
             }
         }
         if (resume.isNotEmpty()) {
