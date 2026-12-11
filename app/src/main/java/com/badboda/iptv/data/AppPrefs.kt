@@ -19,6 +19,7 @@ object AppPrefs {
     fun load(context: Context) {
         themeMode.value = prefs(context).getString("theme", THEME_SYSTEM) ?: THEME_SYSTEM
         effects.value = prefs(context).getString("effects", EFFECTS_AUTO) ?: EFFECTS_AUTO
+        tvHome.value = prefs(context).getString("tv_home", HOME_CLASSIC) ?: HOME_CLASSIC
     }
 
     fun setThemeMode(context: Context, mode: String) {
@@ -30,6 +31,16 @@ object AppPrefs {
     const val EFFECTS_AUTO = "auto"
     const val EFFECTS_FULL = "full"
     const val EFFECTS_LIGHT = "light"
+
+    /** TV home look: the section posters ("classic"), a big film backdrop ("cinematic") or "glass". */
+    const val HOME_CLASSIC = "classic"
+    const val HOME_CINEMATIC = "cinematic"
+    const val HOME_GLASS = "glass"
+    val tvHome = mutableStateOf(HOME_CLASSIC)
+    fun setTvHome(context: Context, style: String) {
+        tvHome.value = style
+        prefs(context).edit().putString("tv_home", style).apply()
+    }
 
     val effects = mutableStateOf(EFFECTS_AUTO)
 

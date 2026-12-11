@@ -414,6 +414,26 @@ private fun ThemeSettings() {
                 )
             }
         }
+        // TV home look: the section posters, a cinematic backdrop, or floating glass.
+        if (remember { context.isTv() }) {
+            Spacer(Modifier.height(14.dp))
+            val home by com.badboda.iptv.data.AppPrefs.tvHome
+            Text(stringResource(R.string.home_style_title), style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    com.badboda.iptv.data.AppPrefs.HOME_CLASSIC to R.string.home_style_classic,
+                    com.badboda.iptv.data.AppPrefs.HOME_CINEMATIC to R.string.home_style_cinematic,
+                    com.badboda.iptv.data.AppPrefs.HOME_GLASS to R.string.home_style_glass,
+                ).forEach { (value, label) ->
+                    androidx.compose.material3.FilterChip(
+                        selected = home == value,
+                        onClick = { com.badboda.iptv.data.AppPrefs.setTvHome(context, value) },
+                        label = { Text(stringResource(label)) },
+                    )
+                }
+            }
+        }
     }
 }
 

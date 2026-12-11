@@ -22,6 +22,18 @@ shot HOME none tv-1-home 15
 # Move the focus onto the first card to show the focus glow.
 adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 2
 adb exec-out screencap -p > shots/tv-2-home-focus.png
+# The other home looks.
+adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es tab HOME --es screen none --es homeStyle cinematic; sleep 15
+adb exec-out screencap -p > shots/tv-24-home-cinematic.png
+adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1.5
+adb exec-out screencap -p > shots/tv-25-home-cinematic-focus.png
+adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es tab HOME --es screen none --es homeStyle glass; sleep 15
+adb exec-out screencap -p > shots/tv-26-home-glass.png
+adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1.5
+adb exec-out screencap -p > shots/tv-27-home-glass-focus.png
+adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es tab MOVIES --es screen none; sleep 12
+adb exec-out screencap -p > shots/tv-28-movies-glass.png
+adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es tab HOME --es screen none --es homeStyle classic; sleep 8
 shot LIVE none tv-3-live 12
 shot MOVIES none tv-4-movies 12
 shot SERIES none tv-5-series 12

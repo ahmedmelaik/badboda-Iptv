@@ -300,4 +300,12 @@
     <string name="match_fps_hint">التي في يغيّر معدل تحديث الشاشة على حسب الفيديو عشان الحركة تبقى ناعمة. ممكن الشاشة تسوّد ثانية وهي بتغيّر.</string>
     <string name="open_last_channel_title">اللايف يفتح على آخر قناة</string>
     <string name="open_last_channel_hint">أول ما تفتح اللايف يشغّل آخر قناة كنت بتتفرج عليها على طول.</string>
+    <string name="home_style_title">شكل الصفحة الرئيسية (التي في)</string>
+    <string name="home_style_classic">كلاسيك</string>
+    <string name="home_style_cinematic">سينمائي</string>
+    <string name="home_style_glass">زجاجي</string>
+    <string name="hero_watch">شاهد</string>
+    <string name="trending">مميز</string>
+    <string name="new_series">مسلسلات جديدة</string>
+    <string name="you_might_like">ممكن يعجبك</string>
 </resources>

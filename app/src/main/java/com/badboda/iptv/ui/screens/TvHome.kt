@@ -115,8 +115,19 @@ internal fun TvLayout(
 ) {
     val lib = state.library
     val searchFocus = remember { FocusRequester() }
-    Row(Modifier.fillMaxSize().appBackground().statusBarsPadding()) {
+    val homeStyle by com.badboda.iptv.data.AppPrefs.tvHome
+    val glass = homeStyle == com.badboda.iptv.data.AppPrefs.HOME_GLASS
+    val cinematicHome = homeStyle == com.badboda.iptv.data.AppPrefs.HOME_CINEMATIC &&
+        tab == Tab.HOME && query.isBlank() && lib != null
+    var backdrop by remember { mutableStateOf<HeroInfo?>(null) }
+    // Glass and Cinematic are dark looks: white text over pictures and colour.
+    val forceDark = (glass || homeStyle == com.badboda.iptv.data.AppPrefs.HOME_CINEMATIC) && !LocalAppStyle.current.dark
+    MaybeDark(forceDark) {
+    Box(Modifier.fillMaxSize().then(if (glass) Modifier.glassBackground() else Modifier.appBackground())) {
+    if (cinematicHome) CinematicBackdrop(backdrop)
+    Row(Modifier.fillMaxSize().statusBarsPadding()) {
         NavRail(
+            glass = glass,
             tab = tab,
             onTab = onTab,
             onSearch = { runCatching { searchFocus.requestFocus() } },
@@ -124,7 +135,15 @@ internal fun TvLayout(
             onSettings = onSettings,
             requestInitialFocus = requestInitialFocus,
         )
-        Column(Modifier.weight(1f).fillMaxHeight().padding(end = 20.dp)) {
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .then(
+                    if (glass) Modifier.padding(top = 18.dp, bottom = 18.dp, end = 22.dp).glassPanel().padding(horizontal = 20.dp)
+                    else Modifier.padding(end = 20.dp),
+                ),
+        ) {
             TvTopBar(
                 title = stringResource(tab.label),
                 count = if (tab == Tab.HOME && query.isBlank()) null else visible.size,
@@ -141,6 +160,27 @@ internal fun TvLayout(
                     body = state.error,
                     actionLabel = stringResource(R.string.retry),
                     onAction = onRefresh,
+                )
+                tab == Tab.HOME && query.isBlank() && homeStyle == com.badboda.iptv.data.AppPrefs.HOME_CINEMATIC -> CinematicHome(
+                    lib = lib,
+                    state = state,
+                    resume = resume,
+                    favorites = favorites,
+                    onResume = onResume,
+                    onRemoveResume = onRemoveResume,
+                    onPlay = onPlay,
+                    onLongPress = onLongPress,
+                    backdrop = { backdrop = it },
+                )
+                tab == Tab.HOME && query.isBlank() && glass -> GlassHome(
+                    lib = lib,
+                    state = state,
+                    resume = resume,
+                    favorites = favorites,
+                    onResume = onResume,
+                    onRemoveResume = onRemoveResume,
+                    onPlay = onPlay,
+                    onLongPress = onLongPress,
                 )
                 tab == Tab.HOME && query.isBlank() -> TvHomeFeed(
                     sectionCounts = sectionCounts,
@@ -170,12 +210,20 @@ internal fun TvLayout(
             }
         }
     }
+    }
+    }
+}
+
+@Composable
+private fun MaybeDark(on: Boolean, content: @Composable () -> Unit) {
+    if (on) com.badboda.iptv.ui.theme.BadbodaTheme(dark = true, content = content) else content()
 }
 
 // ------------------------------------------------------------------ side rail
 
 @Composable
 private fun NavRail(
+    glass: Boolean = false,
     tab: Tab,
     onTab: (Tab) -> Unit,
     onSearch: () -> Unit,
@@ -191,7 +239,11 @@ private fun NavRail(
             .padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 16.dp)
             .width(80.dp)
             .fillMaxHeight()
-            .softCard(RoundedCornerShape(30.dp), 30.dp, if (style.dark) Color(0x22FFFFFF) else null)
+            .then(
+                // Glass: a floating see-through pill; otherwise the usual soft card.
+                if (glass) Modifier.glassPanel(40)
+                else Modifier.softCard(RoundedCornerShape(30.dp), 30.dp, if (style.dark) Color(0x22FFFFFF) else null),
+            )
             .verticalScroll(rememberScrollState())
             .padding(vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -762,7 +814,7 @@ private fun SectionTile(
 }
 
 @Composable
-private fun TvSection(title: String) {
+internal fun TvSection(title: String) {
     Text(
         title,
         style = MaterialTheme.typography.titleLarge,

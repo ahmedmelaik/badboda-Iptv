@@ -57,6 +57,9 @@ class MainActivity : ComponentActivity() {
             DemoLaunch.active = true
             DemoLaunch.tab = intent.getStringExtra("tab")?.let { t -> Tab.entries.firstOrNull { it.name == t } }
             DemoLaunch.screen = intent.getStringExtra("screen")?.takeIf { it.isNotBlank() && it != "none" }
+            intent.getStringExtra("homeStyle")?.takeIf { it.isNotBlank() }?.let {
+                com.badboda.iptv.data.AppPrefs.setTvHome(this, it)
+            }
         }
         // Splash animation when the app is opened from the launcher (not after a rotation, demo, or a link).
         com.badboda.iptv.player.CastRemote.init(this)

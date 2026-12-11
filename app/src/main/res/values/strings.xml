@@ -302,4 +302,12 @@
     <string name="match_fps_hint">The TV switches its refresh rate to suit the video, for smoother motion. The screen may go black for a second when it switches.</string>
     <string name="open_last_channel_title">Open Live on the last channel</string>
     <string name="open_last_channel_hint">Opening Live plays the channel you watched last right away.</string>
+    <string name="home_style_title">Home look (TV)</string>
+    <string name="home_style_classic">Classic</string>
+    <string name="home_style_cinematic">Cinematic</string>
+    <string name="home_style_glass">Glass</string>
+    <string name="hero_watch">Watch</string>
+    <string name="trending">Trending</string>
+    <string name="new_series">New series</string>
+    <string name="you_might_like">You might like</string>
 </resources>
