@@ -33,6 +33,13 @@ adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1.5
 adb exec-out screencap -p > shots/tv-27-home-glass-focus.png
 adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es tab MOVIES --es screen none; sleep 12
 adb exec-out screencap -p > shots/tv-28-movies-glass.png
+# Upright tablet size (800 dp wide): Glass in one column, then Cinematic.
+adb shell wm size 1200x1920; adb shell wm density 240; sleep 3
+adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es tab HOME --es screen none; sleep 14
+adb exec-out screencap -p > shots/tv-29-tablet-glass.png
+adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es tab HOME --es screen none --es homeStyle cinematic; sleep 14
+adb exec-out screencap -p > shots/tv-30-tablet-cinematic.png
+adb shell wm size reset; adb shell wm density reset; sleep 3
 adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es tab HOME --es screen none --es homeStyle classic; sleep 8
 shot LIVE none tv-3-live 12
 shot MOVIES none tv-4-movies 12

@@ -415,7 +415,9 @@ private fun ThemeSettings() {
             }
         }
         // TV home look: the section posters, a cinematic backdrop, or floating glass.
-        if (remember { context.isTv() }) {
+        // TV and tablets (the big-screen layout).
+        val bigScreen = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600
+        if (remember { context.isTv() } || bigScreen) {
             Spacer(Modifier.height(14.dp))
             val home by com.badboda.iptv.data.AppPrefs.tvHome
             Text(stringResource(R.string.home_style_title), style = MaterialTheme.typography.titleSmall)

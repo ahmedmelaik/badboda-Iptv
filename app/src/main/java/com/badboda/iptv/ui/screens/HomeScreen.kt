@@ -130,7 +130,10 @@ fun HomeScreen(
     val tv = remember { context.isTv() }
     val wide = LocalConfiguration.current.screenWidthDp >= 720
 
-    val phone = !tv && !wide
+    // Tablets: a chosen home look (Cinematic / Glass) uses the big-screen layout even in portrait.
+    val tablet = LocalConfiguration.current.smallestScreenWidthDp >= 600
+    val homeLook by com.badboda.iptv.data.AppPrefs.tvHome
+    val phone = !tv && !wide && !(tablet && homeLook != com.badboda.iptv.data.AppPrefs.HOME_CLASSIC)
     var tab by rememberSaveable { mutableStateOf(com.badboda.iptv.ui.DemoLaunch.tab ?: Tab.HOME) }
     var resume by remember { mutableStateOf(ResumeStore.all(context)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resume = ResumeStore.all(context) }

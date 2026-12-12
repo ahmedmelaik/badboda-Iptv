@@ -429,9 +429,11 @@ internal fun GlassHome(
     val because = remember(lib, resume) { becauseYouWatched(lib, resume) }
     val mightLike = remember(lib, because) { because?.second ?: recentItems(lib, 30).drop(8).take(15) }
 
+    // Narrow screens (a tablet held upright): one column, the side lists become rows.
+    val twoColumns = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 900
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         // Left column
-        LazyColumn(
+        if (twoColumns) LazyColumn(
             Modifier.width(290.dp).fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             contentPadding = PaddingValues(vertical = 6.dp),
@@ -463,7 +465,7 @@ internal fun GlassHome(
         HomeRows(
             lib = lib,
             state = state,
-            resume = emptyList(), // shown on the left
+            resume = if (twoColumns) emptyList() else resume, // two columns: shown on the left
             favorites = favorites,
             onResume = onResume,
             onRemoveResume = onRemoveResume,
@@ -486,6 +488,16 @@ internal fun GlassHome(
                             onNext = { index.intValue = (index.intValue + 1) % picks.size },
                             onFocus = { heroFocused = it },
                         )
+                    }
+                }
+                if (!twoColumns && newSeries.isNotEmpty()) {
+                    item(key = "new-title") { TvSection(stringResource(R.string.new_series)) }
+                    item(key = "new") {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            newSeries.forEachIndexed { i, s ->
+                                Box(Modifier.weight(1f)) { WideTile(s) { onPlay(newSeries, i) } }
+                            }
+                        }
                     }
                 }
                 if (mightLike.isNotEmpty()) {
