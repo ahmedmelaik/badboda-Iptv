@@ -200,7 +200,29 @@ class PlayerActivity : ComponentActivity() {
     private val frameMeter = FrameRateMeter { rate ->
         runOnUiThread {
             measuredFps.floatValue = rate
-            if (com.badboda.iptv.data.AppPrefs.matchFrameRate(this, isTvDevice) && !inPip.value) matchDisplayRate(rate)
+            if (com.badboda.iptv.data.AppPrefs.matchFrameRate(this, isTvDevice) && !inPip.value && matchDisplayRate(rate)) {
+                watchPictureAfterRateSwitch()
+            }
+        }
+    }
+
+    /**
+     * After the screen switched its refresh rate: if no picture comes back within a few seconds
+     * (some TVs keep sound but show black), go back to the normal rate and turn the option off.
+     */
+    private fun watchPictureAfterRateSwitch() {
+        lifecycleScope.launch {
+            val switchedAt = android.os.SystemClock.elapsedRealtime()
+            kotlinx.coroutines.delay(5000)
+            val p = player ?: return@launch
+            if (!p.isPlaying) return@launch
+            if (frameMeter.lastFrameAt < switchedAt + 500) {
+                resetDisplayRate()
+                com.badboda.iptv.data.AppPrefs.setMatchFrameRate(this@PlayerActivity, false)
+                // Re-attach the picture so the video shows again at the normal rate.
+                playerView?.let { v -> v.player = null; v.player = p }
+                Toast.makeText(this@PlayerActivity, R.string.match_fps_failed, Toast.LENGTH_LONG).show()
+            }
         }
     }
     private val subtitleSize = mutableIntStateOf(1)

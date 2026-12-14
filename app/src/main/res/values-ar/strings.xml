@@ -308,4 +308,5 @@
     <string name="trending">مميز</string>
     <string name="new_series">مسلسلات جديدة</string>
     <string name="you_might_like">ممكن يعجبك</string>
+    <string name="match_fps_failed">الشاشة دي مش بتدعم تغيير سرعة الشاشة، فقفلنا \"مطابقة سرعة الشاشة\".</string>
 </resources>

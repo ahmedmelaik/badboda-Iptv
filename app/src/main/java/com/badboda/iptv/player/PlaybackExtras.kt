@@ -79,6 +79,10 @@ internal class FrameRateMeter(private val onRate: (Float) -> Unit) : VideoFrameM
     private val stamps = ArrayList<Long>(64)
     @Volatile private var done = false
 
+    /** When the last video frame was drawn (elapsedRealtime ms): a picture is really showing. */
+    @Volatile var lastFrameAt = 0L
+        private set
+
     fun reset() {
         synchronized(stamps) { stamps.clear() }
         done = false
@@ -90,6 +94,7 @@ internal class FrameRateMeter(private val onRate: (Float) -> Unit) : VideoFrameM
         format: Format,
         mediaFormat: android.media.MediaFormat?,
     ) {
+        lastFrameAt = android.os.SystemClock.elapsedRealtime()
         if (done) return
         if (format.frameRate > 0f) {
             done = true

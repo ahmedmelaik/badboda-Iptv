@@ -50,8 +50,11 @@ object AppPrefs {
     }
 
     /** TV: switch the screen's refresh rate to the video's frame rate (on by default on TVs). */
-    fun matchFrameRate(context: Context, tv: Boolean): Boolean = prefs(context).getBoolean("match_fps", tv)
-    fun setMatchFrameRate(context: Context, on: Boolean) = prefs(context).edit().putBoolean("match_fps", on).apply()
+    // Off unless switched on: on some TVs / boxes the picture goes black (sound only) after the
+    // screen changes its refresh rate. [tv] is kept for callers; it no longer turns it on.
+    @Suppress("UNUSED_PARAMETER")
+    fun matchFrameRate(context: Context, tv: Boolean): Boolean = prefs(context).getBoolean("match_fps2", false)
+    fun setMatchFrameRate(context: Context, on: Boolean) = prefs(context).edit().putBoolean("match_fps2", on).apply()
 
     /** Opening Live plays the last channel watched at once. */
     fun openLastChannel(context: Context): Boolean = prefs(context).getBoolean("open_last_channel", false)
