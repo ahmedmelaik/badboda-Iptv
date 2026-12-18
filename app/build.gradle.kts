@@ -31,13 +31,13 @@ android {
         applicationId = "com.badboda.iptv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 47
-        versionName = "1.23.2"
+        versionCode = 48
+        versionName = "1.24.0"
         buildConfigField("String", "TMDB_TOKEN", "\"$tmdbToken\"")
         buildConfigField("String", "OPENSUBTITLES_KEY", "\"$openSubtitlesKey\"")
         buildConfigField("boolean", "SYNC_ENABLED", syncEnabled.toString())
         // In-app updates come from this repo's GitHub Releases (sideloaded builds only).
-        buildConfigField("String", "UPDATE_REPO", "\"ahmedmelaik/badboda-Iptv\"")
+        buildConfigField("String", "UPDATE_REPO", "\"ahmedmelaik/badboda-iptv-releases\"")
         buildConfigField("boolean", "SELF_UPDATE", "false")
     }
 

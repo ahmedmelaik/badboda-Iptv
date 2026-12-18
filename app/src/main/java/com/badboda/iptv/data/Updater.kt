@@ -37,16 +37,22 @@ class Updater(private val context: Context, private val http: OkHttpClient, priv
     suspend fun check(): Release? = withContext(Dispatchers.IO) {
         if (!enabled) return@withContext null
         val request = Request.Builder()
-            .url("https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases/latest")
+            // The public releases repo holds every platform (android-…, windows-…, tizen-…):
+            // take the newest Android one.
+            .url("https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases?per_page=30")
             .header("Accept", "application/vnd.github+json")
             .build()
         http.newCall(request).execute().use { resp ->
             if (!resp.isSuccessful) throw HttpStatusException(resp.code)
-            val o = json.parseToJsonElement(resp.body?.string().orEmpty()).obj() ?: return@withContext null
+            val all = json.parseToJsonElement(resp.body?.string().orEmpty()).arr().orEmpty().mapNotNull { it.obj() }
             prefs.edit().putLong("checked_at", System.currentTimeMillis()).apply()
+            fun codeOf(o: kotlinx.serialization.json.JsonObject) =
+                Regex("""versionCode:\s*(\d+)""").find(o.str("body").orEmpty())?.groupValues?.get(1)?.toIntOrNull()
+            val o = all
+                .filter { it.str("tag_name").orEmpty().startsWith("android-") && it.str("prerelease") != "true" && it.str("draft") != "true" }
+                .maxByOrNull { codeOf(it) ?: 0 } ?: return@withContext null
             val notes = o.str("body").orEmpty()
-            val code = Regex("""versionCode:\s*(\d+)""").find(notes)?.groupValues?.get(1)?.toIntOrNull()
-                ?: return@withContext null
+            val code = codeOf(o) ?: return@withContext null
             if (code <= BuildConfig.VERSION_CODE) return@withContext null
             val apk = o["assets"].arr().orEmpty().mapNotNull { it.obj() }
                 .firstOrNull { it.str("name")?.endsWith(".apk") == true } ?: return@withContext null

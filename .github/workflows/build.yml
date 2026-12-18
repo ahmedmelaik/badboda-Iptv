@@ -94,6 +94,7 @@ jobs:
         if: env.BADBODA_KEYSTORE != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
         run: |
           VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           VERSION_CODE=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
@@ -103,6 +104,15 @@ jobs:
             --title "Badboda IPTV ${VERSION} (build ${GITHUB_RUN_NUMBER})" \
             --notes "$(printf 'APK للتجربة على الجوال والتلفزيون. نزّل الملف وثبّته (فعّل التثبيت من مصادر غير معروفة).\n\nversionCode: %s' "$VERSION_CODE")" \
             --target "$GITHUB_SHA"
+          # The public download / update page (the code repo can be private).
+          if [ -n "$RELEASES_TOKEN" ]; then
+            GH_TOKEN="$RELEASES_TOKEN" gh release create "android-${TAG}" "Badboda-IPTV-${VERSION}.apk" \
+              --repo ahmedmelaik/badboda-iptv-releases \
+              --title "Badboda IPTV for Android ${VERSION}" \
+              --notes "$(printf 'Android (phone, tablet, TV). نزّل الملف وثبّته (فعّل التثبيت من مصادر غير معروفة).\n\nversionCode: %s' "$VERSION_CODE")"
+          else
+            echo "::warning::RELEASES_TOKEN is not set: not published to badboda-iptv-releases"
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
