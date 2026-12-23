@@ -15,7 +15,7 @@ import com.badboda.iptv.data.Item
 import com.badboda.iptv.ui.isTv
 
 /**
- * A "Badboda – Favorites" row on the Android TV home screen with the main profile's favorites.
+ * A "Boda TV – Favorites" row on the Android TV home screen with the main profile's favorites.
  * Each card opens the title in the app (movie / series page) or plays the channel.
  */
 object TvChannel {

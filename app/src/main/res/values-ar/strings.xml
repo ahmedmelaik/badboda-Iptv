@@ -22,9 +22,9 @@
     <string name="cancel">إلغاء</string>
     <string name="delete_confirm">حذف «%1$s»؟</string>
 
-    <string name="welcome_title">أهلًا بك في Badboda IPTV</string>
+    <string name="welcome_title">أهلًا بك في Boda TV</string>
     <string name="welcome_body">أضف حساب Xtream Codes أو قائمة M3U عشان تبدأ.</string>
-    <string name="disclaimer">Badboda IPTV مشغّل وسائط فقط، ولا يوفّر أو يحتوي على أي قنوات أو محتوى.</string>
+    <string name="disclaimer">Boda TV مشغّل وسائط فقط، ولا يوفّر أو يحتوي على أي قنوات أو محتوى.</string>
 
     <string name="loading">جاري تحميل القائمة…</string>
     <string name="error_title">تعذّر تحميل القائمة</string>
@@ -142,7 +142,7 @@
     <string name="update_now">تحديث</string>
     <string name="update_install">تثبيت</string>
     <string name="update_installing">بيفتح شاشة التثبيت…</string>
-    <string name="update_allow_install">اسمح لـ Badboda بـ \"تثبيت تطبيقات غير معروفة\" في الصفحة اللي اتفتحت، وارجع دوس تثبيت.</string>
+    <string name="update_allow_install">اسمح لـ Boda TV بـ \"تثبيت تطبيقات غير معروفة\" في الصفحة اللي اتفتحت، وارجع دوس تثبيت.</string>
     <string name="update_skip">تخطي النسخة دي</string>
     <string name="later">بعدين</string>
     <string name="update_none">عندك آخر نسخة.</string>
@@ -189,7 +189,7 @@
     <string name="ob_skip">تخطي</string>
     <string name="ob_next">التالي</string>
     <string name="ob_start">يلا نبدأ</string>
-    <string name="ob1_title">أهلًا بيك في Badboda IPTV</string>
+    <string name="ob1_title">أهلًا بيك في Boda TV</string>
     <string name="ob1_body">قنواتك وأفلامك ومسلسلاتك في مكان واحد، على الموبايل والتي في.</string>
     <string name="ob2_title">ضيف اشتراكك</string>
     <string name="ob2_body">ادخل بحساب Xtream Codes أو الصق رابط M3U، وتقدر تضيف أكتر من اشتراك.</string>
@@ -287,7 +287,7 @@
     <string name="hidden_categories">التصنيفات المخفية</string>
     <string name="hidden_categories_fmt">%1$d مخفي في البروفايل ده</string>
     <string name="show_all">إظهار الكل</string>
-    <string name="tv_channel_favorites">Badboda – المفضلة</string>
+    <string name="tv_channel_favorites">Boda TV – المفضلة</string>
     <string name="theme_amoled">أسود (AMOLED)</string>
     <string name="continue_episode_fmt">كمّل م%1$d · ح%2$d</string>
     <string name="continue_from_fmt">كمّل من %1$d%%</string>

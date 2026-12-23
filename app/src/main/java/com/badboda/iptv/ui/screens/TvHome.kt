@@ -360,7 +360,7 @@ private fun TvTopBar(
                 }
             }
             Text(
-                "Badboda IPTV  ·  $sourceName",
+                "Boda TV  ·  $sourceName",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

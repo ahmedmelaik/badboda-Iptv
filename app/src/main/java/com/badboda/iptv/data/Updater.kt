@@ -80,7 +80,7 @@ class Updater(private val context: Context, private val http: OkHttpClient, priv
         val name = "badboda-update-${release.versionCode}.apk"
         dir?.listFiles()?.filter { it.name.startsWith("badboda-update") }?.forEach { it.delete() }
         val request = DownloadManager.Request(Uri.parse(release.apkUrl))
-            .setTitle("Badboda IPTV ${release.versionName}")
+            .setTitle("Boda TV ${release.versionName}")
             .setMimeType(APK_MIME)
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
             .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, name)

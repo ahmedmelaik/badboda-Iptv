@@ -458,8 +458,8 @@ private fun TopBar(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Badboda", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-        Text(" IPTV", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.secondary)
+        Text("Boda", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+        Text(" TV", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.secondary)
         Spacer(Modifier.width(16.dp))
         if (searching) {
             TvTextField(
@@ -792,8 +792,8 @@ private fun WelcomeScreen(onAddSource: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row {
-            Text("Badboda", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
-            Text(" IPTV", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.secondary)
+            Text("Boda", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
+            Text(" TV", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.secondary)
         }
         Spacer(Modifier.height(12.dp))
         Text(stringResource(R.string.welcome_title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)

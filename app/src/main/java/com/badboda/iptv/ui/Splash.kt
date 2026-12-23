@@ -57,7 +57,7 @@ private val StandWhite = Color(0xFFECECF4)
 /**
  * Opening animation (about 1.8 s): glow rings pulse out, the TV screen pops in, the play
  * button spins into place, the stand draws itself, a light sweep crosses the screen, then
- * "Badboda" comes up letter by letter with the "IPTV" badge. Then [onDone].
+ * "Boda" comes up letter by letter with the "TV" badge. Then [onDone].
  */
 @Composable
 fun AnimatedSplash(onDone: () -> Unit) {
@@ -66,7 +66,7 @@ fun AnimatedSplash(onDone: () -> Unit) {
     val play = remember { Animatable(0f) }
     val stand = remember { Animatable(0f) }
     val shine = remember { Animatable(0f) }
-    val name = "Badboda"
+    val name = "Boda"
     val letters = remember { List(name.length) { Animatable(0f) } }
     val badge = remember { Animatable(0f) }
 
@@ -172,7 +172,7 @@ fun AnimatedSplash(onDone: () -> Unit) {
                             )
                             .padding(horizontal = 10.dp, vertical = 3.dp),
                     ) {
-                        Text("IPTV", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text("TV", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
