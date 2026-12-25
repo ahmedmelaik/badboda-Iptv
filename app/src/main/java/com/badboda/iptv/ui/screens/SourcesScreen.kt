@@ -133,6 +133,7 @@ fun SourcesScreen(
             }
             item {
                 ThemeSettings()
+                LanguageSettings()
             }
             item {
                 TmdbSettings(tmdbToken, onSaveTmdbToken)
@@ -364,6 +365,42 @@ private fun android.content.Context.findActivity(): android.app.Activity? {
 }
 
 /** Day / night look: like the phone, always light, or always dark. */
+/** The app's language: the device's, or one of the translations. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun LanguageSettings() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val activity = remember(context) {
+        var c: android.content.Context? = context
+        while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
+        c as? android.app.Activity
+    }
+    val current = remember { com.badboda.iptv.data.AppLanguage.current(context) }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp)
+            .settingsCard()
+            .padding(16.dp),
+    ) {
+        Text(stringResource(R.string.language_title), style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(10.dp))
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            (listOf("" to stringResource(R.string.language_system)) + com.badboda.iptv.data.AppLanguage.choices)
+                .forEach { (code, label) ->
+                    androidx.compose.material3.FilterChip(
+                        selected = current == code,
+                        onClick = { activity?.let { com.badboda.iptv.data.AppLanguage.set(it, code) } },
+                        label = { Text(label) },
+                    )
+                }
+        }
+    }
+}
+
 @Composable
 private fun ThemeSettings() {
     val context = androidx.compose.ui.platform.LocalContext.current

@@ -49,7 +49,18 @@ object Subtitles {
     )
 
     /** A subtitle file saved on the device for one video. */
-    data class Saved(val path: String, val language: String, val label: String)
+    /** A subtitle file kept on the device. [local]: picked from the device (not OpenSubtitles). */
+    data class Saved(
+        val path: String,
+        val language: String,
+        val label: String,
+        val mime: String = MIME_SRT,
+        val local: Boolean = false,
+    )
+
+    const val MIME_SRT = "application/x-subrip"
+    const val MIME_VTT = "text/vtt"
+    const val MIME_SSA = "text/x-ssa"
 
     private const val BASE = "https://api.opensubtitles.com/api/v1"
     private val userAgent get() = "Badboda IPTV v${BuildConfig.VERSION_NAME}"
@@ -217,6 +228,61 @@ object Subtitles {
         saved
     }
 
+    // ------------------------------------------------------------ a file from the device
+
+    /**
+     * Copies a subtitle file the user picked (SRT, WebVTT or ASS/SSA) into the app, as UTF-8
+     * (old Arabic files are often Windows-1256), and keeps it with this video like a download.
+     */
+    suspend fun importLocal(context: Context, videoUrl: String, uri: android.net.Uri): Saved = withContext(Dispatchers.IO) {
+        val resolver = context.contentResolver
+        val name = runCatching {
+            resolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
+        }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "subtitle.srt"
+        val bytes = resolver.openInputStream(uri)?.use { input ->
+            val out = java.io.ByteArrayOutputStream()
+            val buf = ByteArray(16 * 1024)
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                out.write(buf, 0, n)
+                if (out.size() > 8 * 1024 * 1024) throw java.io.IOException("File too large for a subtitle")
+            }
+            out.toByteArray()
+        } ?: throw java.io.IOException("Cannot open file")
+        val language = guessLanguage(name)
+        val text = decode(bytes, language)
+        val head = text.trimStart('\uFEFF', ' ', '\n', '\r').take(400)
+        val (mime, ext) = when {
+            name.endsWith(".vtt", true) || head.startsWith("WEBVTT") -> MIME_VTT to "vtt"
+            name.endsWith(".ass", true) || name.endsWith(".ssa", true) || head.contains("[Script Info]") -> MIME_SSA to "ass"
+            text.contains("-->") -> MIME_SRT to "srt"
+            else -> throw java.io.IOException("Not a subtitle file")
+        }
+        val dir = File(context.filesDir, "subtitles").apply { mkdirs() }
+        val file = File(dir, "${hash(videoUrl)}_local_${hash(name + bytes.size)}.$ext")
+        file.writeText(text, Charsets.UTF_8)
+        val saved = Saved(file.absolutePath, language, name.substringBeforeLast('.'), mime, local = true)
+        remember(context, videoUrl, saved)
+        saved
+    }
+
+    /** "Movie.2019.ar.srt", "Movie_Arabic.srt" → "ar"; unknown → "und". */
+    private fun guessLanguage(name: String): String {
+        val words = name.lowercase().substringBeforeLast('.').split('.', '_', '-', ' ', '[', ']', '(', ')')
+        val map = mapOf(
+            "ar" to "ar", "ara" to "ar", "arabic" to "ar", "عربي" to "ar",
+            "en" to "en", "eng" to "en", "english" to "en",
+            "fr" to "fr", "fre" to "fr", "fra" to "fr", "french" to "fr",
+            "es" to "es", "spa" to "es", "spanish" to "es",
+            "tr" to "tr", "tur" to "tr", "turkish" to "tr",
+            "de" to "de", "ger" to "de", "deu" to "de", "german" to "de",
+        )
+        return words.asReversed().firstNotNullOfOrNull { map[it] } ?: "und"
+    }
+
     // ------------------------------------------------------------ saved on the device
 
     private fun hash(s: String): String =
@@ -230,14 +296,25 @@ object Subtitles {
         val arr = runCatching { JSONArray(raw) }.getOrNull() ?: return emptyList()
         return (0 until arr.length()).mapNotNull { i ->
             val o = arr.optJSONObject(i) ?: return@mapNotNull null
-            Saved(o.optString("p"), o.optString("l"), o.optString("n")).takeIf { File(it.path).exists() }
+            Saved(
+                o.optString("p"),
+                o.optString("l"),
+                o.optString("n"),
+                o.optString("m").ifBlank { MIME_SRT },
+                o.optBoolean("o", false),
+            ).takeIf { File(it.path).exists() }
         }
     }
 
     private fun remember(context: Context, videoUrl: String, s: Saved) {
         val list = listOf(s) + saved(context, videoUrl).filter { it.path != s.path }
         val arr = JSONArray()
-        list.take(4).forEach { arr.put(JSONObject().put("p", it.path).put("l", it.language).put("n", it.label)) }
+        list.take(4).forEach {
+            arr.put(
+                JSONObject().put("p", it.path).put("l", it.language).put("n", it.label)
+                    .put("m", it.mime).put("o", it.local),
+            )
+        }
         // Older files beyond the last four are removed.
         list.drop(4).forEach { runCatching { File(it.path).delete() } }
         savedPrefs(context).edit().putString(hash(videoUrl), arr.toString()).apply()

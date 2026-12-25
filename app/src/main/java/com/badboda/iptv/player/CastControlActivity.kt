@@ -80,6 +80,10 @@ import com.badboda.iptv.ui.theme.softCard
  * and from the Cast notification.
  */
 class CastControlActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.badboda.iptv.data.AppLanguage.wrap(newBase))
+    }
+
 
     private val askNotifications =
         registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }

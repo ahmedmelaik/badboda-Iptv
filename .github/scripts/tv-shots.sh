@@ -85,6 +85,12 @@ adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui
 tr '>' '\n' < shots/player-ui.xml 2>/dev/null | grep -E 'focused="true"|exo_' | sed -E 's/.*resource-id="([^"]*)".*class="([^"]*)".*focused="([^"]*)".*/\1 \2 focused=\3/' | head -30 || true
 rm -f shots/tv-11-player-prep.png
 rm -f shots/warmup.png
+# Languages: Arabic home, French settings, then back to the device language.
+adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es tab HOME --es screen none --es lang ar; sleep 14
+adb exec-out screencap -p > shots/tv-31-home-ar.png
+adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es tab HOME --es screen sources --es lang fr; sleep 14
+adb exec-out screencap -p > shots/tv-32-settings-fr.png
+adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es tab HOME --es screen sources --es lang system; sleep 8
 # Smoothness and crashes, for checking the optimized build.
 adb shell dumpsys gfxinfo "$PKG" > shots/gfxinfo.txt || true
 adb logcat -d -b crash > shots/crashes.txt || true

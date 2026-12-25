@@ -46,6 +46,10 @@ import com.badboda.iptv.ui.screens.SourcesScreen
 import com.badboda.iptv.ui.theme.BadbodaTheme
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.badboda.iptv.data.AppLanguage.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Status / navigation bar icons follow the phone's dark or light mode, like the app.
@@ -59,6 +63,10 @@ class MainActivity : ComponentActivity() {
             DemoLaunch.screen = intent.getStringExtra("screen")?.takeIf { it.isNotBlank() && it != "none" }
             intent.getStringExtra("homeStyle")?.takeIf { it.isNotBlank() }?.let {
                 com.badboda.iptv.data.AppPrefs.setTvHome(this, it)
+            }
+            // Screenshot tests: "--es lang fr" (or "system").
+            intent.getStringExtra("lang")?.takeIf { it.isNotBlank() }?.let {
+                com.badboda.iptv.data.AppLanguage.set(this, if (it == "system") "" else it)
             }
         }
         // Splash animation when the app is opened from the launcher (not after a rotation, demo, or a link).

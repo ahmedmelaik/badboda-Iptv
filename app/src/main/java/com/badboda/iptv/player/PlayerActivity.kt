@@ -140,9 +140,9 @@ data class PlayItem(
             saved.map { s ->
                 MediaItem.SubtitleConfiguration.Builder(android.net.Uri.fromFile(java.io.File(s.path)))
                     .setId(subtitleId(s))
-                    .setMimeType(MimeTypes.APPLICATION_SUBRIP)
+                    .setMimeType(s.mime)
                     .setLanguage(s.language)
-                    .setLabel(s.label + " · " + "OpenSubtitles")
+                    .setLabel(if (s.local) s.label else s.label + " · " + "OpenSubtitles")
                     .build()
             },
         )
@@ -174,6 +174,10 @@ object PlaybackQueue {
  */
 @OptIn(UnstableApi::class)
 class PlayerActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.badboda.iptv.data.AppLanguage.wrap(newBase))
+    }
+
 
     private var player: ExoPlayer? = null
     private var playerView: PlayerView? = null
@@ -236,6 +240,28 @@ class PlayerActivity : ComponentActivity() {
     /** The channel watched before this one (-1 = none), for "Previous channel". */
     private val previousChannel = mutableIntStateOf(-1)
     private var pendingSubtitleId: String? = null
+
+    /** A subtitle file from the device (phone storage, USB drive, …) for the playing video. */
+    private val subtitlePicker = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        val item = currentItem() ?: return@registerForActivityResult
+        if (uri == null) return@registerForActivityResult
+        lifecycleScope.launch {
+            runCatching { Subtitles.importLocal(this@PlayerActivity, item.url, uri) }
+                .onSuccess { attachSubtitle(it) }
+                .onFailure { Toast.makeText(this@PlayerActivity, R.string.subs_local_failed, Toast.LENGTH_LONG).show() }
+        }
+    }
+
+    private fun pickLocalSubtitle() {
+        subtitlesOpen.value = false
+        try {
+            subtitlePicker.launch(arrayOf("*/*"))
+        } catch (e: android.content.ActivityNotFoundException) {
+            Toast.makeText(this, R.string.subs_local_none, Toast.LENGTH_LONG).show()
+        }
+    }
     private val hud = mutableStateOf<String?>(null)
     private val position = mutableLongStateOf(0L)
     private val duration = mutableLongStateOf(0L)
@@ -1372,6 +1398,7 @@ class PlayerActivity : ComponentActivity() {
                     styleSubtitles()
                 },
                 onDownloaded = { attachSubtitle(it) },
+                onPickLocal = { pickLocalSubtitle() },
                 onClose = { subtitlesOpen.value = false },
                 live = PlaybackQueue.isLive,
                 speed = speed.floatValue,

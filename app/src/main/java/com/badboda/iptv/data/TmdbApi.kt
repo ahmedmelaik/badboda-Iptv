@@ -41,8 +41,19 @@ class TmdbApi(context: Context, private val http: OkHttpClient, private val json
 
     val enabled: Boolean get() = token.isNotBlank()
 
-    private val arabic: Boolean get() = Locale.getDefault().language == "ar"
-    private val lang: String get() = if (arabic) "ar-SA" else "en-US"
+    private val arabic: Boolean get() = AppLanguage.effective() == "ar"
+
+    /** TMDB texts in the app's language (English when TMDB has none in it). */
+    private val lang: String get() = when (AppLanguage.effective()) {
+        "ar" -> "ar-SA"
+        "fr" -> "fr-FR"
+        "es" -> "es-ES"
+        "tr" -> "tr-TR"
+        "de" -> "de-DE"
+        else -> "en-US"
+    }
+    /** Not English: a missing story / biography / episode name is filled from English. */
+    private val needsEnglishFallback: Boolean get() = lang != "en-US"
     private val listSeparator: String get() = if (arabic) "، " else ", "
 
     private suspend fun get(path: String, params: Map<String, String>): JsonObject? = withContext(Dispatchers.IO) {
@@ -114,7 +125,7 @@ class TmdbApi(context: Context, private val http: OkHttpClient, private val json
 
     suspend fun movie(id: Int): Details? {
         val o = get("movie/$id", detailParams()) ?: return null
-        val plot = o.str("overview") ?: if (arabic) get("movie/$id", mapOf("language" to "en-US"))?.str("overview") else null
+        val plot = o.str("overview") ?: if (needsEnglishFallback) get("movie/$id", mapOf("language" to "en-US"))?.str("overview") else null
         val credits = o["credits"].obj()
         return Details(
             title = o.str("title"),
@@ -138,7 +149,7 @@ class TmdbApi(context: Context, private val http: OkHttpClient, private val json
 
     suspend fun tv(id: Int): Details? {
         val o = get("tv/$id", detailParams()) ?: return null
-        val plot = o.str("overview") ?: if (arabic) get("tv/$id", mapOf("language" to "en-US"))?.str("overview") else null
+        val plot = o.str("overview") ?: if (needsEnglishFallback) get("tv/$id", mapOf("language" to "en-US"))?.str("overview") else null
         return Details(
             title = o.str("name"),
             plot = plot,
@@ -172,7 +183,7 @@ class TmdbApi(context: Context, private val http: OkHttpClient, private val json
 
     suspend fun person(id: Int): PersonInfo? {
         val o = get("person/$id", mapOf("language" to lang)) ?: return null
-        val bio = o.str("biography") ?: if (arabic) get("person/$id", mapOf("language" to "en-US"))?.str("biography") else null
+        val bio = o.str("biography") ?: if (needsEnglishFallback) get("person/$id", mapOf("language" to "en-US"))?.str("biography") else null
         return PersonInfo(
             name = o.str("name") ?: "",
             photo = img(o.str("profile_path"), "w342"),
@@ -205,7 +216,7 @@ class TmdbApi(context: Context, private val http: OkHttpClient, private val json
     /** Episodes of one season by episode number, with English filling in untranslated names / stories. */
     suspend fun season(id: Int, season: Int): Map<Int, TmdbEpisode> {
         val main = parseSeason(get("tv/$id/season/$season", mapOf("language" to lang)))
-        if (!arabic) return main
+        if (!needsEnglishFallback) return main
         val needsEnglish = main.values.any { it.plot == null || it.name == null || isGenericName(it.name) }
         if (!needsEnglish) return main
         val english = parseSeason(get("tv/$id/season/$season", mapOf("language" to "en-US")))
@@ -265,7 +276,7 @@ class TmdbApi(context: Context, private val http: OkHttpClient, private val json
         path?.takeIf { it.startsWith("/") }?.let { "https://image.tmdb.org/t/p/$size$it" }
 
     private fun isGenericName(name: String): Boolean =
-        Regex("""^\s*(Episode|الحلقة|حلقة)\s*\d+\s*$""", RegexOption.IGNORE_CASE).matches(name)
+        Regex("""^\s*(Episode|Épisode|Episodio|Bölüm|Folge|الحلقة|حلقة)\s*\d+\s*$""", RegexOption.IGNORE_CASE).matches(name)
 
     private fun overrideKey(rawTitle: String, tv: Boolean) = (if (tv) "tv:" else "movie:") + rawTitle.trim()
 

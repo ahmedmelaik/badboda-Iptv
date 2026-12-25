@@ -9,6 +9,10 @@ import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
 class BadbodaApp : Application(), coil.ImageLoaderFactory {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(com.badboda.iptv.data.AppLanguage.wrap(base))
+    }
+
 
     /**
      * Posters and logos. On TVs (weak CPUs, little memory): 16-bit bitmaps (half the memory),

@@ -76,6 +76,7 @@ internal fun SubtitleSheet(
     onSize: (Int) -> Unit,
     onDownloaded: (Subtitles.Saved) -> Unit,
     onClose: () -> Unit,
+    onPickLocal: () -> Unit = {},
     live: Boolean = false,
     speed: Float = 1f,
     onSpeed: (Float) -> Unit = {},
@@ -233,6 +234,10 @@ internal fun SubtitleSheet(
             if (!live) {
             items(tracks, key = { "${it.group.mediaTrackGroup.id}/${it.index}" }) { t ->
                 SheetRow(text = t.label, selected = !textDisabled && t.selected, onClick = { onSelect(t) })
+            }
+            // A file from the device: phone storage, a USB drive, a network folder…
+            item {
+                SheetRow(text = stringResource(R.string.subs_local), selected = false, onClick = onPickLocal)
             }
 
             item { SectionTitle(stringResource(R.string.subs_size)) }
