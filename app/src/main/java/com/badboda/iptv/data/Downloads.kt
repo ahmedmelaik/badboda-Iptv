@@ -24,7 +24,7 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * The work runs in [DownloadWorker] (WorkManager), so it keeps going when the app is closed,
  * waits for Wi-Fi when asked to, and carries on after a restart from where it stopped.
- * Files go to Downloads/Badboda IPTV/<movie or series>/ (Android 10+, no storage permission) or to
+ * Files go to Downloads/bodtv/<movie or series>/ (Android 10+, no storage permission) or to
  * the app's own Movies folder on older versions.
  *
  * Downloads started by older versions of the app went through Android's DownloadManager; those
@@ -96,7 +96,7 @@ object Downloads {
     // ------------------------------------------------------------ actions
 
     /**
-     * Downloads go to Downloads/Badboda IPTV/<folder>/<file>: one folder per movie or series
+     * Downloads go to Downloads/bodtv/<folder>/<file>: one folder per movie or series
      * ([folder] = its name), so episodes of a series end up together.
      */
     fun start(
@@ -214,7 +214,7 @@ object Downloads {
                 put(MediaStore.Downloads.DISPLAY_NAME, file)
                 put(
                     MediaStore.Downloads.RELATIVE_PATH,
-                    Environment.DIRECTORY_DOWNLOADS + "/Badboda IPTV" + (if (dir.isNotBlank()) "/$dir" else ""),
+                    Environment.DIRECTORY_DOWNLOADS + "/bodtv" + (if (dir.isNotBlank()) "/$dir" else ""),
                 )
                 put(MediaStore.Downloads.MIME_TYPE, mimeFor(file))
                 put(MediaStore.Downloads.IS_PENDING, 1)

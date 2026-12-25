@@ -19,9 +19,9 @@
     <string name="delete">Eliminar</string>
     <string name="cancel">Cancelar</string>
     <string name="delete_confirm">¿Eliminar «%1$s»?</string>
-    <string name="welcome_title">Te damos la bienvenida a Boda TV</string>
+    <string name="welcome_title">Te damos la bienvenida a Bod Tv</string>
     <string name="welcome_body">Añade tu cuenta de Xtream Codes o una lista M3U para empezar.</string>
-    <string name="disclaimer">Boda TV es solo un reproductor multimedia. No ofrece ni incluye canales ni contenido.</string>
+    <string name="disclaimer">Bod Tv es solo un reproductor multimedia. No ofrece ni incluye canales ni contenido.</string>
     <string name="loading">Cargando tu lista…</string>
     <string name="error_title">No se pudo cargar la lista</string>
     <string name="retry">Reintentar</string>
@@ -136,7 +136,7 @@
     <string name="update_now">Actualizar</string>
     <string name="update_install">Instalar</string>
     <string name="update_installing">Abriendo el instalador…</string>
-    <string name="update_allow_install">Permite \"Instalar apps desconocidas\" para Boda TV en la página que se ha abierto, vuelve y pulsa Instalar.</string>
+    <string name="update_allow_install">Permite \"Instalar apps desconocidas\" para Bod Tv en la página que se ha abierto, vuelve y pulsa Instalar.</string>
     <string name="update_skip">Omitir esta versión</string>
     <string name="later">Más tarde</string>
     <string name="update_none">Tienes la última versión.</string>
@@ -183,7 +183,7 @@
     <string name="ob_skip">Omitir</string>
     <string name="ob_next">Siguiente</string>
     <string name="ob_start">Empezar</string>
-    <string name="ob1_title">Te damos la bienvenida a Boda TV</string>
+    <string name="ob1_title">Te damos la bienvenida a Bod Tv</string>
     <string name="ob1_body">Tus canales en directo, películas y series en un solo lugar, en tu móvil y tu TV.</string>
     <string name="ob2_title">Añade tu suscripción</string>
     <string name="ob2_body">Inicia sesión con Xtream Codes o pega un enlace M3U. Puedes añadir más de una.</string>
@@ -243,7 +243,7 @@
     <string name="effects_full">Completos</string>
     <string name="effects_light">Ligeros</string>
     <string name="ok">Aceptar</string>
-    <string name="welcome_google_title">¿Ya usas Boda TV?</string>
+    <string name="welcome_google_title">¿Ya usas Bod Tv?</string>
     <string name="welcome_google_body">Inicia sesión con Google para recuperar tus perfiles, favoritos y Seguir viendo.</string>
     <string name="welcome_google_on">Sincronizado con Google</string>
     <string name="pause">Pausar</string>
@@ -281,7 +281,7 @@
     <string name="hidden_categories">Categorías ocultas</string>
     <string name="hidden_categories_fmt">%1$d ocultas en este perfil</string>
     <string name="show_all">Mostrar todo</string>
-    <string name="tv_channel_favorites">Boda TV – Favoritos</string>
+    <string name="tv_channel_favorites">Bod Tv – Favoritos</string>
     <string name="theme_amoled">Negro (AMOLED)</string>
     <string name="continue_episode_fmt">Seguir T%1$d · E%2$d</string>
     <string name="continue_from_fmt">Seguir desde %1$d%%</string>

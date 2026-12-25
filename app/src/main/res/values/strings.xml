@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Boda TV</string>
+    <string name="app_name" translatable="false">Bod Tv - IPTV Player</string>
 
     <string name="tab_live">Live TV</string>
     <string name="tab_movies">Movies</string>
@@ -24,9 +24,9 @@
     <string name="cancel">Cancel</string>
     <string name="delete_confirm">Delete “%1$s”?</string>
 
-    <string name="welcome_title">Welcome to Boda TV</string>
+    <string name="welcome_title">Welcome to Bod Tv</string>
     <string name="welcome_body">Add your Xtream Codes account or an M3U playlist to get started.</string>
-    <string name="disclaimer">Boda TV is a media player only. It does not provide or include any channels or content.</string>
+    <string name="disclaimer">Bod Tv is a media player only. It does not provide or include any channels or content.</string>
 
     <string name="loading">Loading your playlist…</string>
     <string name="error_title">Couldn\'t load the playlist</string>
@@ -144,7 +144,7 @@
     <string name="update_now">Update</string>
     <string name="update_install">Install</string>
     <string name="update_installing">Opening the installer…</string>
-    <string name="update_allow_install">Allow \"Install unknown apps\" for Boda TV in the page that opened, then come back and tap Install.</string>
+    <string name="update_allow_install">Allow \"Install unknown apps\" for Bod Tv in the page that opened, then come back and tap Install.</string>
     <string name="update_skip">Skip this version</string>
     <string name="later">Later</string>
     <string name="update_none">You have the latest version.</string>
@@ -191,7 +191,7 @@
     <string name="ob_skip">Skip</string>
     <string name="ob_next">Next</string>
     <string name="ob_start">Let\'s start</string>
-    <string name="ob1_title">Welcome to Boda TV</string>
+    <string name="ob1_title">Welcome to Bod Tv</string>
     <string name="ob1_body">Your live channels, movies and series in one place, on your phone and your TV.</string>
     <string name="ob2_title">Add your subscription</string>
     <string name="ob2_body">Sign in with Xtream Codes or paste an M3U link. You can add more than one.</string>
@@ -251,7 +251,7 @@
     <string name="effects_full">Full</string>
     <string name="effects_light">Light</string>
     <string name="ok">OK</string>
-    <string name="welcome_google_title">Already using Boda TV?</string>
+    <string name="welcome_google_title">Already using Bod Tv?</string>
     <string name="welcome_google_body">Sign in with Google to bring back your profiles, favorites and continue watching.</string>
     <string name="welcome_google_on">Synced with Google</string>
     <string name="pause">Pause</string>
@@ -289,7 +289,7 @@
     <string name="hidden_categories">Hidden categories</string>
     <string name="hidden_categories_fmt">%1$d hidden for this profile</string>
     <string name="show_all">Show all</string>
-    <string name="tv_channel_favorites">Boda TV – Favorites</string>
+    <string name="tv_channel_favorites">Bod Tv – Favorites</string>
     <string name="theme_amoled">Black (AMOLED)</string>
     <string name="continue_episode_fmt">Continue S%1$d · E%2$d</string>
     <string name="continue_from_fmt">Continue from %1$d%%</string>

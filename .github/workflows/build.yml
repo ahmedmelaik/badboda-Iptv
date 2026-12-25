@@ -1,4 +1,4 @@
-name: Build Badboda IPTV
+name: Build Bod Tv
 
 on:
   push:
@@ -99,17 +99,17 @@ jobs:
           VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           VERSION_CODE=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
           TAG="v${VERSION}-build${GITHUB_RUN_NUMBER}"
-          cp app/build/outputs/apk/sideload/app-sideload.apk "Boda-TV-${VERSION}.apk"
-          gh release create "$TAG" "Boda-TV-${VERSION}.apk" \
-            --title "Boda TV ${VERSION} (build ${GITHUB_RUN_NUMBER})" \
+          cp app/build/outputs/apk/sideload/app-sideload.apk "Bod-Tv-${VERSION}.apk"
+          gh release create "$TAG" "Bod-Tv-${VERSION}.apk" \
+            --title "Bod Tv - IPTV Player ${VERSION} (build ${GITHUB_RUN_NUMBER})" \
             --notes "$(printf 'APK للتجربة على الجوال والتلفزيون. نزّل الملف وثبّته (فعّل التثبيت من مصادر غير معروفة).\n\nversionCode: %s' "$VERSION_CODE")" \
             --target "$GITHUB_SHA"
           # The public download / update page (the code repo can be private).
           # (The releases repo needs at least one commit, e.g. a README, before releases can be made.)
           if [ -n "$RELEASES_TOKEN" ]; then
-            GH_TOKEN="$RELEASES_TOKEN" gh release create "android-${TAG}" "Boda-TV-${VERSION}.apk" \
+            GH_TOKEN="$RELEASES_TOKEN" gh release create "android-${TAG}" "Bod-Tv-${VERSION}.apk" \
               --repo ahmedmelaik/badboda-iptv-releases \
-              --title "Boda TV for Android ${VERSION}" \
+              --title "Bod Tv - IPTV Player for Android ${VERSION}" \
               --notes "$(printf 'Android (phone, tablet, TV). نزّل الملف وثبّته (فعّل التثبيت من مصادر غير معروفة).\n\nversionCode: %s' "$VERSION_CODE")"
           else
             echo "::warning::RELEASES_TOKEN is not set: not published to badboda-iptv-releases"

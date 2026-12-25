@@ -359,7 +359,7 @@ private fun TvTopBar(
                 }
             }
             Text(
-                "Boda TV  ·  $sourceName",
+                "Bod Tv  ·  $sourceName",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

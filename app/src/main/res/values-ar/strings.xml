@@ -19,9 +19,9 @@
     <string name="delete">حذف</string>
     <string name="cancel">إلغاء</string>
     <string name="delete_confirm">هل تريد حذف «%1$s»؟</string>
-    <string name="welcome_title">مرحبًا بك في Boda TV</string>
+    <string name="welcome_title">مرحبًا بك في Bod Tv</string>
     <string name="welcome_body">أضف حساب Xtream Codes أو قائمة M3U للبدء.</string>
-    <string name="disclaimer">Boda TV مشغّل وسائط فقط، ولا يوفّر أي قنوات أو محتوى ولا يتضمنها.</string>
+    <string name="disclaimer">Bod Tv مشغّل وسائط فقط، ولا يوفّر أي قنوات أو محتوى ولا يتضمنها.</string>
     <string name="loading">جارٍ تحميل القائمة…</string>
     <string name="error_title">تعذّر تحميل القائمة</string>
     <string name="retry">إعادة المحاولة</string>
@@ -136,7 +136,7 @@
     <string name="update_now">تحديث</string>
     <string name="update_install">تثبيت</string>
     <string name="update_installing">جارٍ فتح أداة التثبيت…</string>
-    <string name="update_allow_install">اسمح لـ Boda TV بـ \"تثبيت التطبيقات غير المعروفة\" في الصفحة التي فُتحت، ثم عُد واضغط تثبيت.</string>
+    <string name="update_allow_install">اسمح لـ Bod Tv بـ \"تثبيت التطبيقات غير المعروفة\" في الصفحة التي فُتحت، ثم عُد واضغط تثبيت.</string>
     <string name="update_skip">تخطّي هذا الإصدار</string>
     <string name="later">لاحقًا</string>
     <string name="update_none">لديك أحدث إصدار.</string>
@@ -183,7 +183,7 @@
     <string name="ob_skip">تخطٍّ</string>
     <string name="ob_next">التالي</string>
     <string name="ob_start">لنبدأ</string>
-    <string name="ob1_title">مرحبًا بك في Boda TV</string>
+    <string name="ob1_title">مرحبًا بك في Bod Tv</string>
     <string name="ob1_body">قنواتك وأفلامك ومسلسلاتك في مكان واحد، على هاتفك وتلفازك.</string>
     <string name="ob2_title">أضف اشتراكك</string>
     <string name="ob2_body">سجّل الدخول بحساب Xtream Codes أو الصق رابط M3U. يمكنك إضافة أكثر من اشتراك.</string>
@@ -243,7 +243,7 @@
     <string name="effects_full">كاملة</string>
     <string name="effects_light">خفيفة</string>
     <string name="ok">حسنًا</string>
-    <string name="welcome_google_title">هل تستخدم Boda TV من قبل؟</string>
+    <string name="welcome_google_title">هل تستخدم Bod Tv من قبل؟</string>
     <string name="welcome_google_body">سجّل الدخول بحساب Google لاستعادة ملفاتك الشخصية ومفضلتك ومتابعة المشاهدة.</string>
     <string name="welcome_google_on">متزامن مع Google</string>
     <string name="pause">إيقاف مؤقت</string>
@@ -281,7 +281,7 @@
     <string name="hidden_categories">الأقسام المخفية</string>
     <string name="hidden_categories_fmt">%1$d مخفي في هذا الملف الشخصي</string>
     <string name="show_all">إظهار الكل</string>
-    <string name="tv_channel_favorites">Boda TV – المفضلة</string>
+    <string name="tv_channel_favorites">Bod Tv – المفضلة</string>
     <string name="theme_amoled">أسود (AMOLED)</string>
     <string name="continue_episode_fmt">متابعة م%1$d · ح%2$d</string>
     <string name="continue_from_fmt">متابعة من %1$d%%</string>

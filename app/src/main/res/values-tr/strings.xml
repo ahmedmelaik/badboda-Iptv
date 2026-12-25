@@ -19,9 +19,9 @@
     <string name="delete">Sil</string>
     <string name="cancel">İptal</string>
     <string name="delete_confirm">“%1$s” silinsin mi?</string>
-    <string name="welcome_title">Boda TV\'ye hoş geldiniz</string>
+    <string name="welcome_title">Bod Tv\'ye hoş geldiniz</string>
     <string name="welcome_body">Başlamak için Xtream Codes hesabınızı veya bir M3U listesi ekleyin.</string>
-    <string name="disclaimer">Boda TV yalnızca bir medya oynatıcıdır. Herhangi bir kanal veya içerik sağlamaz ya da içermez.</string>
+    <string name="disclaimer">Bod Tv yalnızca bir medya oynatıcıdır. Herhangi bir kanal veya içerik sağlamaz ya da içermez.</string>
     <string name="loading">Listeniz yükleniyor…</string>
     <string name="error_title">Liste yüklenemedi</string>
     <string name="retry">Tekrar dene</string>
@@ -136,7 +136,7 @@
     <string name="update_now">Güncelle</string>
     <string name="update_install">Yükle</string>
     <string name="update_installing">Yükleyici açılıyor…</string>
-    <string name="update_allow_install">Açılan sayfada Boda TV için \"Bilinmeyen uygulamaları yükle\" iznini verin, sonra geri dönüp Yükle\'ye dokunun.</string>
+    <string name="update_allow_install">Açılan sayfada Bod Tv için \"Bilinmeyen uygulamaları yükle\" iznini verin, sonra geri dönüp Yükle\'ye dokunun.</string>
     <string name="update_skip">Bu sürümü atla</string>
     <string name="later">Sonra</string>
     <string name="update_none">En son sürümü kullanıyorsunuz.</string>
@@ -183,7 +183,7 @@
     <string name="ob_skip">Atla</string>
     <string name="ob_next">İleri</string>
     <string name="ob_start">Başlayalım</string>
-    <string name="ob1_title">Boda TV\'ye hoş geldiniz</string>
+    <string name="ob1_title">Bod Tv\'ye hoş geldiniz</string>
     <string name="ob1_body">Canlı kanallarınız, filmleriniz ve dizileriniz tek yerde; telefonunuzda ve TV\'nizde.</string>
     <string name="ob2_title">Aboneliğinizi ekleyin</string>
     <string name="ob2_body">Xtream Codes ile giriş yapın veya bir M3U bağlantısı yapıştırın. Birden fazla ekleyebilirsiniz.</string>
@@ -243,7 +243,7 @@
     <string name="effects_full">Tam</string>
     <string name="effects_light">Hafif</string>
     <string name="ok">Tamam</string>
-    <string name="welcome_google_title">Boda TV\'yi zaten kullanıyor musunuz?</string>
+    <string name="welcome_google_title">Bod Tv\'yi zaten kullanıyor musunuz?</string>
     <string name="welcome_google_body">Profillerinizi, favorilerinizi ve İzlemeye devam et listenizi geri almak için Google ile giriş yapın.</string>
     <string name="welcome_google_on">Google ile eşitlendi</string>
     <string name="pause">Duraklat</string>
@@ -281,7 +281,7 @@
     <string name="hidden_categories">Gizli kategoriler</string>
     <string name="hidden_categories_fmt">Bu profilde %1$d gizli</string>
     <string name="show_all">Tümünü göster</string>
-    <string name="tv_channel_favorites">Boda TV – Favoriler</string>
+    <string name="tv_channel_favorites">Bod Tv – Favoriler</string>
     <string name="theme_amoled">Siyah (AMOLED)</string>
     <string name="continue_episode_fmt">Devam et S%1$d · B%2$d</string>
     <string name="continue_from_fmt">%%%1$d noktasından devam et</string>
