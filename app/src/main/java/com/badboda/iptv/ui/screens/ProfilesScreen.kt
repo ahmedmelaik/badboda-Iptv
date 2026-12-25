@@ -1,5 +1,6 @@
 package com.badboda.iptv.ui.screens
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -44,7 +45,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -130,8 +130,8 @@ fun ProfileAvatar(profile: Profile, size: Dp, showLock: Boolean = true) {
 @Composable
 fun ProfilesScreen(canClose: Boolean, startManaging: Boolean = false, onClose: () -> Unit) {
     val context = LocalContext.current
-    val profiles by Profiles.all.collectAsState()
-    val active by Profiles.active.collectAsState()
+    val profiles by Profiles.all.collectAsStateWithLifecycle()
+    val active by Profiles.active.collectAsStateWithLifecycle()
     var managing by remember { mutableStateOf(startManaging) }
     var pinFor by remember { mutableStateOf<Pair<Profile, Boolean>?>(null) } // profile, then edit?
     var editing by remember { mutableStateOf<Profile?>(null) }

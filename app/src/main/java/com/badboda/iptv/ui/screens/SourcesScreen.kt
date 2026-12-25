@@ -1,5 +1,6 @@
 package com.badboda.iptv.ui.screens
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.badboda.iptv.ui.theme.softCard
 import com.badboda.iptv.ui.theme.settingsCard
 import com.badboda.iptv.ui.theme.appBackground
@@ -31,7 +32,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -167,8 +167,8 @@ fun SourcesScreen(
 /** Who's watching: current profile, switch, manage. */
 @Composable
 private fun ProfilesSettings() {
-    val profiles by com.badboda.iptv.data.Profiles.all.collectAsState()
-    val active by com.badboda.iptv.data.Profiles.active.collectAsState()
+    val profiles by com.badboda.iptv.data.Profiles.all.collectAsStateWithLifecycle()
+    val active by com.badboda.iptv.data.Profiles.active.collectAsStateWithLifecycle()
     val p = profiles.firstOrNull { it.id == active } ?: return
     Row(
         Modifier
@@ -194,7 +194,7 @@ private fun ProfilesSettings() {
 private fun HiddenCategoriesSettings() {
     val context = androidx.compose.ui.platform.LocalContext.current
     val version = com.badboda.iptv.data.HiddenCategories.version.intValue
-    val profile by com.badboda.iptv.data.Profiles.active.collectAsState()
+    val profile by com.badboda.iptv.data.Profiles.active.collectAsStateWithLifecycle()
     val count = remember(version, profile) { com.badboda.iptv.data.HiddenCategories.all(context).size }
     if (count == 0) return
     Row(

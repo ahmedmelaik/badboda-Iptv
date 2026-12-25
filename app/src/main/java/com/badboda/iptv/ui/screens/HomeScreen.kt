@@ -1,5 +1,6 @@
 package com.badboda.iptv.ui.screens
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.badboda.iptv.ui.theme.focusScale
 import androidx.compose.material.icons.filled.CheckCircle
 import kotlinx.coroutines.launch
@@ -65,7 +66,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -161,7 +161,7 @@ fun HomeScreen(
 
     // Hidden categories (per profile) are left out everywhere.
     val hiddenVersion = com.badboda.iptv.data.HiddenCategories.version.intValue
-    val profileId by com.badboda.iptv.data.Profiles.active.collectAsState()
+    val profileId by com.badboda.iptv.data.Profiles.active.collectAsStateWithLifecycle()
     val lib = remember(state.library, hiddenVersion, profileId) {
         com.badboda.iptv.data.HiddenCategories.apply(context, state.library)
     }
@@ -517,8 +517,8 @@ private fun TopBar(
 /** The current profile's avatar; tap to switch profile. */
 @Composable
 internal fun ProfileButton(size: androidx.compose.ui.unit.Dp = 32.dp) {
-    val profiles by com.badboda.iptv.data.Profiles.all.collectAsState()
-    val active by com.badboda.iptv.data.Profiles.active.collectAsState()
+    val profiles by com.badboda.iptv.data.Profiles.all.collectAsStateWithLifecycle()
+    val active by com.badboda.iptv.data.Profiles.active.collectAsStateWithLifecycle()
     val p = profiles.firstOrNull { it.id == active } ?: return
     IconButton(onClick = { com.badboda.iptv.data.Profiles.openPicker() }) {
         ProfileAvatar(p, size, showLock = false)
