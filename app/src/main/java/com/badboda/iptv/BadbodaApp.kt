@@ -65,7 +65,14 @@ class BadbodaApp : Application(), coil.ImageLoaderFactory {
         com.badboda.iptv.data.Profiles.init(this, getString(R.string.profile_main))
         runCatching { com.badboda.iptv.data.CloudSync.init(this) }
         // Playlists from older versions get their stable ids before anything reads them.
-        kotlinx.coroutines.runBlocking { runCatching { store.migrateIds() } }
+        // That check reads the saved playlists from disk while the app starts, so it runs only
+        // until it has once found every id stable (new playlists get stable ids when added).
+        val flags = getSharedPreferences("startup", MODE_PRIVATE)
+        if (!flags.getBoolean("ids_migrated", false)) {
+            kotlinx.coroutines.runBlocking {
+                runCatching { store.migrateIds() }.onSuccess { flags.edit().putBoolean("ids_migrated", true).apply() }
+            }
+        }
         // Carry on with downloads that were waiting or running when the app was closed.
         runCatching { com.badboda.iptv.data.Downloads.resumeQueue(this) }
     }
