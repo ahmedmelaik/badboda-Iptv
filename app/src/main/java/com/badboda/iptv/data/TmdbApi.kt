@@ -248,7 +248,8 @@ class TmdbApi(context: Context, private val http: OkHttpClient, private val json
     private fun detailParams() = mapOf(
         "language" to lang,
         "append_to_response" to "credits,videos",
-        "include_video_language" to "ar,en,null",
+        // Trailers in the app's language, else English, else with no language set.
+        "include_video_language" to listOf(AppLanguage.effective(), "en", "null").distinct().joinToString(","),
     )
 
     private fun castOf(credits: JsonObject?): String? =

@@ -208,17 +208,7 @@ fun MovieScreen(
         }
         val trailer = d.trailer
         if (trailer != null) {
-            item {
-                OutlinedButton(
-                    onClick = {
-                        val url = if (trailer.startsWith("http")) trailer else "https://www.youtube.com/watch?v=$trailer"
-                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-                    },
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                ) {
-                    Text(stringResource(R.string.trailer))
-                }
-            }
+            item { TrailerButton(trailer) }
         }
         if (details == null || enriching) {
             item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) }

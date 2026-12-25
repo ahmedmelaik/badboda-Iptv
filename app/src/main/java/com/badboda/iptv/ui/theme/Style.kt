@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -189,5 +190,33 @@ fun Modifier.settingsCard(): Modifier {
         .softCard(shape, 18.dp, fill = if (focused) accent.copy(alpha = 0.16f).compositeOver(base) else null)
         .then(
             if (focused) Modifier.border(3.dp, accent, shape) else Modifier,
+        )
+}
+
+/**
+ * A clear remote-control focus for small controls (chips, buttons): a white ring, an accent
+ * tint and a slight grow while focused. Harmless on touch screens (nothing is focused there).
+ */
+@androidx.compose.runtime.Composable
+fun Modifier.tvFocusRing(
+    shape: androidx.compose.ui.graphics.Shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+): Modifier {
+    var focused by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val light = LocalLightEffects.current
+    val scale by androidx.compose.animation.core.animateFloatAsState(
+        if (focused && !light) 1.06f else 1f,
+        label = "focusRing",
+    )
+    return this
+        .onFocusChanged { focused = it.hasFocus }
+        .graphicsLayer { scaleX = scale; scaleY = scale }
+        .then(
+            if (focused) {
+                Modifier
+                    .background(Color(0xFF7A55F5).copy(alpha = 0.45f), shape)
+                    .border(3.dp, Color.White, shape)
+            } else {
+                Modifier
+            },
         )
 }

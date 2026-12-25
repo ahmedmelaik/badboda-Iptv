@@ -1,5 +1,6 @@
 package com.badboda.iptv.ui.screens
 
+import com.badboda.iptv.ui.theme.tvFocusRing
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.badboda.iptv.ui.theme.softCard
 import com.badboda.iptv.ui.theme.settingsCard
@@ -79,7 +80,8 @@ fun SourcesScreen(
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
             )
-            Button(onClick = onAdd) {
+            Button(
+                    modifier = Modifier.tvFocusRing(), onClick = onAdd) {
                 Icon(Icons.Filled.Add, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.add_playlist))
@@ -156,10 +158,12 @@ fun SourcesScreen(
             onDismissRequest = { toDelete = null },
             title = { Text(stringResource(R.string.delete_confirm, source.name)) },
             confirmButton = {
-                TextButton(onClick = { onDelete(source); toDelete = null }) { Text(stringResource(R.string.delete)) }
+                TextButton(
+                    modifier = Modifier.tvFocusRing(), onClick = { onDelete(source); toDelete = null }) { Text(stringResource(R.string.delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { toDelete = null }) { Text(stringResource(R.string.cancel)) }
+                TextButton(
+                    modifier = Modifier.tvFocusRing(), onClick = { toDelete = null }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -185,8 +189,10 @@ private fun ProfilesSettings() {
             Text(stringResource(R.string.profiles), style = MaterialTheme.typography.titleMedium)
             Text(p.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        TextButton(onClick = { com.badboda.iptv.data.Profiles.openPicker() }) { Text(stringResource(R.string.profile_switch)) }
-        TextButton(onClick = { com.badboda.iptv.data.Profiles.openPicker(manage = true) }) { Text(stringResource(R.string.profiles_manage)) }
+        TextButton(
+                    modifier = Modifier.tvFocusRing(), onClick = { com.badboda.iptv.data.Profiles.openPicker() }) { Text(stringResource(R.string.profile_switch)) }
+        TextButton(
+                    modifier = Modifier.tvFocusRing(), onClick = { com.badboda.iptv.data.Profiles.openPicker(manage = true) }) { Text(stringResource(R.string.profiles_manage)) }
     }
 }
 
@@ -214,7 +220,8 @@ private fun HiddenCategoriesSettings() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        TextButton(onClick = { com.badboda.iptv.data.HiddenCategories.unhideAll(context) }) { Text(stringResource(R.string.show_all)) }
+        TextButton(
+                    modifier = Modifier.tvFocusRing(), onClick = { com.badboda.iptv.data.HiddenCategories.unhideAll(context) }) { Text(stringResource(R.string.show_all)) }
     }
 }
 
@@ -250,9 +257,11 @@ internal fun SyncSettings(modifier: Modifier = Modifier) {
         when {
             st.signedIn -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!st.linkedDevice) {
-                    Button(onClick = { linkDialog = true }) { Text(stringResource(R.string.sync_link_tv)) }
+                    Button(
+                    modifier = Modifier.tvFocusRing(), onClick = { linkDialog = true }) { Text(stringResource(R.string.sync_link_tv)) }
                 }
-                androidx.compose.material3.OutlinedButton(onClick = { sync.signOut() }) {
+                androidx.compose.material3.OutlinedButton(
+                    modifier = Modifier.tvFocusRing(), onClick = { sync.signOut() }) {
                     Text(stringResource(R.string.sync_sign_out))
                 }
             }
@@ -270,12 +279,14 @@ internal fun SyncSettings(modifier: Modifier = Modifier) {
                     Spacer(Modifier.width(10.dp))
                     Text(stringResource(R.string.sync_waiting), style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = { sync.stopPairing() }) { Text(stringResource(R.string.cancel)) }
+                    TextButton(
+                    modifier = Modifier.tvFocusRing(), onClick = { sync.stopPairing() }) { Text(stringResource(R.string.cancel)) }
                 }
             }
             else -> {
                 val google: @Composable () -> Unit = {
                     Button(
+                    modifier = Modifier.tvFocusRing(),
                         onClick = {
                             val activity = context.findActivity() ?: return@Button
                             scope.launch { sync.signInWithGoogle(activity) }
@@ -284,7 +295,8 @@ internal fun SyncSettings(modifier: Modifier = Modifier) {
                     ) { Text(stringResource(R.string.sync_sign_in_google)) }
                 }
                 val pair: @Composable () -> Unit = {
-                    androidx.compose.material3.OutlinedButton(onClick = { sync.startPairing() }, enabled = !st.busy) {
+                    androidx.compose.material3.OutlinedButton(
+                    modifier = Modifier.tvFocusRing(), onClick = { sync.startPairing() }, enabled = !st.busy) {
                         Text(stringResource(R.string.sync_use_code))
                     }
                 }
@@ -334,6 +346,7 @@ internal fun SyncSettings(modifier: Modifier = Modifier) {
             },
             confirmButton = {
                 TextButton(
+                    modifier = Modifier.tvFocusRing(),
                     enabled = text.length == 6 && !working,
                     onClick = {
                         working = true
@@ -350,7 +363,8 @@ internal fun SyncSettings(modifier: Modifier = Modifier) {
                     },
                 ) { Text(stringResource(R.string.sync_link)) }
             },
-            dismissButton = { TextButton(onClick = { linkDialog = false }) { Text(stringResource(R.string.cancel)) } },
+            dismissButton = { TextButton(
+                    modifier = Modifier.tvFocusRing(), onClick = { linkDialog = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }
@@ -392,6 +406,7 @@ private fun LanguageSettings() {
             (listOf("" to stringResource(R.string.language_system)) + com.badboda.iptv.data.AppLanguage.choices)
                 .forEach { (code, label) ->
                     androidx.compose.material3.FilterChip(
+                    modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
                         selected = current == code,
                         onClick = { activity?.let { com.badboda.iptv.data.AppLanguage.set(it, code) } },
                         label = { Text(label) },
@@ -423,6 +438,7 @@ private fun ThemeSettings() {
                 com.badboda.iptv.data.AppPrefs.THEME_AMOLED to R.string.theme_amoled,
             ).forEach { (value, label) ->
                 androidx.compose.material3.FilterChip(
+                    modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
                     selected = mode == value,
                     onClick = { com.badboda.iptv.data.AppPrefs.setThemeMode(context, value) },
                     label = { Text(stringResource(label)) },
@@ -445,6 +461,7 @@ private fun ThemeSettings() {
                 com.badboda.iptv.data.AppPrefs.EFFECTS_LIGHT to R.string.effects_light,
             ).forEach { (value, label) ->
                 androidx.compose.material3.FilterChip(
+                    modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
                     selected = effects == value,
                     onClick = { com.badboda.iptv.data.AppPrefs.setEffects(context, value) },
                     label = { Text(stringResource(label)) },
@@ -466,6 +483,7 @@ private fun ThemeSettings() {
                     com.badboda.iptv.data.AppPrefs.HOME_GLASS to R.string.home_style_glass,
                 ).forEach { (value, label) ->
                     androidx.compose.material3.FilterChip(
+                    modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
                         selected = home == value,
                         onClick = { com.badboda.iptv.data.AppPrefs.setTvHome(context, value) },
                         label = { Text(stringResource(label)) },
@@ -505,7 +523,8 @@ private fun TmdbSettings(current: String, onSave: (String) -> Unit) {
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(10.dp))
-        Button(onClick = {
+        Button(
+                    modifier = Modifier.tvFocusRing(), onClick = {
             onSave(text)
             android.widget.Toast.makeText(context, R.string.saved, android.widget.Toast.LENGTH_SHORT).show()
         }) {
@@ -576,7 +595,8 @@ private fun SubtitleSettings() {
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(10.dp))
-        Button(onClick = {
+        Button(
+                    modifier = Modifier.tvFocusRing(), onClick = {
             com.badboda.iptv.data.Subtitles.saveSettings(context, key, user, pass.takeIf { it.isNotEmpty() || user.isBlank() })
             pass = ""
             enabled = com.badboda.iptv.data.Subtitles.enabled(context)
@@ -698,7 +718,8 @@ private fun UpdatesCard(enabled: Boolean, checking: Boolean, message: String?, o
         )
         if (enabled) {
             Spacer(Modifier.height(10.dp))
-            Button(onClick = onCheck, enabled = !checking) {
+            Button(
+                    modifier = Modifier.tvFocusRing(), onClick = onCheck, enabled = !checking) {
                 Text(stringResource(if (checking) R.string.checking else R.string.update_check))
             }
             if (message != null) {

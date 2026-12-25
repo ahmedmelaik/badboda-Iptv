@@ -1,5 +1,6 @@
 package com.badboda.iptv.player
 
+import com.badboda.iptv.ui.theme.tvFocusRing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -184,7 +185,7 @@ internal fun SubtitleSheet(
                             selected = sleepOption == value,
                             onClick = { onSleep(value) },
                             label = { Text(label) },
-                            modifier = if (i == 0) Modifier.focusRequester(firstFocus) else Modifier,
+                            modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).then(if (i == 0) Modifier.focusRequester(firstFocus) else Modifier),
                         )
                     }
                 }
@@ -215,6 +216,7 @@ internal fun SubtitleSheet(
                     ) {
                         listOf(0.75f, 1f, 1.25f, 1.5f, 2f).forEach { s ->
                             FilterChip(
+                    modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
                                 selected = speed == s,
                                 onClick = { onSpeed(s) },
                                 label = { Text(if (s == 1f) stringResource(R.string.speed_normal) else "${s}x".replace(".0x", "x")) },
@@ -246,6 +248,7 @@ internal fun SubtitleSheet(
                     listOf(R.string.subs_size_s, R.string.subs_size_m, R.string.subs_size_l, R.string.subs_size_xl)
                         .forEachIndexed { i, label ->
                             FilterChip(
+                    modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
                                 selected = sizeStep == i,
                                 onClick = { onSize(i) },
                                 label = { Text(stringResource(label)) },
@@ -289,6 +292,7 @@ internal fun SubtitleSheet(
                     ) {
                         listOf("ar" to "العربية", "en" to "English").forEach { (code, label) ->
                             FilterChip(
+                    modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
                                 selected = code in langs,
                                 onClick = {
                                     val next = if (code in langs) langs - code else langs + code

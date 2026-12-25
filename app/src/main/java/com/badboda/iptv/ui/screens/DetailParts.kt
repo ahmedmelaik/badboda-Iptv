@@ -444,3 +444,30 @@ internal fun DetailPage(
         }
     }
 }
+
+
+/**
+ * "Watch trailer": opens the YouTube app, or a browser. A TV without either says so instead of
+ * doing nothing.
+ */
+@Composable
+internal fun TrailerButton(trailer: String, modifier: Modifier = Modifier) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.material3.OutlinedButton(
+        onClick = {
+            val url = if (trailer.startsWith("http")) trailer else "https://www.youtube.com/watch?v=$trailer"
+            val opened = runCatching {
+                context.startActivity(
+                    android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }.isSuccess
+            if (!opened) {
+                android.widget.Toast.makeText(context, com.badboda.iptv.R.string.trailer_no_app, android.widget.Toast.LENGTH_LONG).show()
+            }
+        },
+        modifier = modifier.padding(horizontal = 16.dp),
+    ) {
+        androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(com.badboda.iptv.R.string.trailer))
+    }
+}

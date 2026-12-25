@@ -1,5 +1,6 @@
 package com.badboda.iptv.ui.screens
 
+import com.badboda.iptv.ui.theme.tvFocusRing
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.badboda.iptv.ui.theme.focusScale
 import androidx.compose.material.icons.filled.CheckCircle
@@ -540,7 +541,8 @@ private fun TabsRow(tab: Tab, onTab: (Tab) -> Unit, requestInitialFocus: Boolean
                 selected = t == tab,
                 onClick = { onTab(t) },
                 label = { Text(stringResource(t.label), modifier = Modifier.padding(vertical = 6.dp)) },
-                modifier = if (i == 0) Modifier.focusRequester(firstFocus) else Modifier,
+                modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                    .then(if (i == 0) Modifier.focusRequester(firstFocus) else Modifier),
             )
         }
     }
@@ -596,10 +598,12 @@ private fun CategoryChips(categories: List<String>, selected: String?, onSelect:
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
-            FilterChip(selected = selected == null, onClick = { onSelect(null) }, label = { Text(stringResource(R.string.all)) })
+            FilterChip(
+                    modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)), selected = selected == null, onClick = { onSelect(null) }, label = { Text(stringResource(R.string.all)) })
         }
         items(categories) { c ->
             FilterChip(
+                    modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
                 selected = selected == c,
                 onClick = { onSelect(c) },
                 label = { Text(c.ifBlank { other }, maxLines = 1, overflow = TextOverflow.Ellipsis) },

@@ -1,5 +1,6 @@
 package com.badboda.iptv.ui.screens
 
+import com.badboda.iptv.ui.theme.tvFocusRing
 import com.badboda.iptv.ui.theme.softCard
 import com.badboda.iptv.ui.theme.appBackground
 import androidx.compose.foundation.background
@@ -321,7 +322,8 @@ fun GlobalSearchOverlay(
                     ContentKind.SERIES to R.string.tab_series,
                 )
                 items(kinds) { (k, label) ->
-                    FilterChip(selected = kind == k, onClick = { kind = k }, label = { Text(stringResource(label)) })
+                    FilterChip(
+                    modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)), selected = kind == k, onClick = { kind = k }, label = { Text(stringResource(label)) })
                 }
             }
             if (query.trim().length < 2) {

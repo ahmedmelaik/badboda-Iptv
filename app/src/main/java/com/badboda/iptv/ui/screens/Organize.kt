@@ -1,5 +1,6 @@
 package com.badboda.iptv.ui.screens
 
+import com.badboda.iptv.ui.theme.tvFocusRing
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -111,6 +112,7 @@ internal fun FavoriteSortChips(modifier: Modifier = Modifier) {
             ),
         ) { (m, label) ->
             FilterChip(
+                    modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
                 selected = mode == m,
                 onClick = { FavoriteOrder.setMode(context, m) },
                 label = { Text(stringResource(label)) },
