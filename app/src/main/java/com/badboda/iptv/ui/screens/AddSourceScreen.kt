@@ -66,6 +66,7 @@ fun AddSourceScreen(
     var password by rememberSaveable { mutableStateOf(existing?.password.orEmpty()) }
     var userAgent by rememberSaveable { mutableStateOf(existing?.userAgent.orEmpty()) }
     var liveFormat by rememberSaveable { mutableStateOf(existing?.liveFormat ?: "ts") }
+    var epgUrl by rememberSaveable { mutableStateOf(existing?.epgUrl.orEmpty()) }
     var showAdvanced by rememberSaveable { mutableStateOf(false) }
     var busy by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
@@ -186,6 +187,16 @@ fun AddSourceScreen(
                     modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)), selected = liveFormat == "m3u8", onClick = { liveFormat = "m3u8" }, label = { Text("HLS (m3u8)") })
                     }
                 }
+                if (type == SourceType.M3U) {
+                    // Programme guide: the playlist usually names one itself; this overrides it.
+                    TvTextField(
+                        value = epgUrl,
+                        onValueChange = { epgUrl = it },
+                        label = { Text(stringResource(R.string.field_epg_url)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 TvTextField(
                     value = userAgent,
                     onValueChange = { userAgent = it },
@@ -213,6 +224,7 @@ fun AddSourceScreen(
                         password = if (type == SourceType.XTREAM) password else "",
                         userAgent = userAgent.trim(),
                         liveFormat = liveFormat,
+                        epgUrl = if (type == SourceType.M3U) epgUrl.trim() else "",
                     )
                     onSave(source) { e ->
                         busy = false

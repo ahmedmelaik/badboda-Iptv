@@ -10,4 +10,6 @@ object DemoLaunch {
     var active = false
     var tab: Tab? = null
     var screen: String? = null
+    /** Screenshot tests: open the programme guide once the playlist is in. */
+    var guide = false
 }

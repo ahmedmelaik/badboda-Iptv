@@ -272,13 +272,14 @@ class Repository(
 
     private suspend fun fetch(source: Source): Library = when (source.type) {
         SourceType.M3U -> {
-            val items = loadM3u(source)
+            val (items, guide) = loadM3u(source)
             Library(
                 sourceId = source.id,
                 updatedAt = System.currentTimeMillis(),
                 live = items.filter { it.kind == ContentKind.LIVE },
                 movies = items.filter { it.kind == ContentKind.MOVIE },
                 series = items.filter { it.kind == ContentKind.SERIES },
+                epgUrl = guide,
             )
         }
         SourceType.XTREAM -> coroutineScope {
@@ -289,16 +290,16 @@ class Repository(
         }
     }
 
-    private fun loadM3u(source: Source): List<Item> {
+    private fun loadM3u(source: Source): Pair<List<Item>, String?> {
         val url = source.url.trim()
         if (url.startsWith("asset://")) {
             // Demo playlist bundled in the debug build.
-            return context.assets.open(url.removePrefix("asset://")).bufferedReader().use { M3uParser.parse(it) }
+            return context.assets.open(url.removePrefix("asset://")).bufferedReader().use { M3uParser.parseWithGuide(it) }
         }
         if (url.startsWith("content://") || url.startsWith("file://")) {
             val stream = context.contentResolver.openInputStream(Uri.parse(url))
                 ?: throw IOException("Cannot open file")
-            return stream.bufferedReader().use { M3uParser.parse(it) }
+            return stream.bufferedReader().use { M3uParser.parseWithGuide(it) }
         }
         val request = Request.Builder().url(url)
             .header("User-Agent", source.userAgent.ifBlank { DEFAULT_USER_AGENT })
@@ -306,7 +307,7 @@ class Repository(
         http.newCall(request).execute().use { resp ->
             if (!resp.isSuccessful) throw HttpStatusException(resp.code)
             val body = resp.body ?: throw IOException("Empty response")
-            return body.charStream().buffered().use { M3uParser.parse(it) }
+            return body.charStream().buffered().use { M3uParser.parseWithGuide(it) }
         }
     }
 

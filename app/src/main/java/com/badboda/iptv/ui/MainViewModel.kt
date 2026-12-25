@@ -159,11 +159,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 // Instant start from the saved list; a day-old list is refreshed quietly behind it.
                 _state.update { it.copy(library = cached, loading = false, error = null) }
+                loadGuide(source, cached)
                 if (repo.isStale(cached)) {
                     _state.update { it.copy(loading = true) }
                     try {
                         val fresh = repo.library(source, force = true)
                         _state.update { it.copy(library = fresh, loading = false) }
+                        loadGuide(source, fresh)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -175,6 +177,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         loadJob = viewModelScope.launch { fetch(source, force = true) }
+    }
+
+    private var guideJob: kotlinx.coroutines.Job? = null
+
+    /** M3U playlists: the XMLTV programme guide, loaded in the background (cached for 12 h). */
+    private fun loadGuide(source: Source, lib: com.badboda.iptv.data.Library) {
+        if (source.type != com.badboda.iptv.data.SourceType.M3U) return
+        guideJob?.cancel()
+        guideJob = viewModelScope.launch {
+            com.badboda.iptv.data.Xmltv.load(getApplication(), lib, source.epgUrl, source.userAgent)
+        }
     }
 
     private suspend fun fetch(source: Source, force: Boolean) {
@@ -189,6 +202,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val lib = repo.library(source, force)
                 _state.update { it.copy(library = lib, loading = false) }
+                loadGuide(source, lib)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

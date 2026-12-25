@@ -308,4 +308,8 @@
     <string name="subs_local">فتح ملف ترجمة من الجهاز</string>
     <string name="subs_local_failed">تعذّرت قراءة هذا الملف. اختر ملف ترجمة بصيغة SRT أو VTT أو ASS.</string>
     <string name="subs_local_none">لا يوجد مستعرض ملفات على هذا الجهاز، لذا لا يمكن فتح ملف ترجمة هنا.</string>
+    <string name="trailer_no_app">لا يوجد تطبيق يمكنه تشغيل الإعلان. ثبّت YouTube أو متصفح ويب.</string>
+    <string name="guide_title">دليل البرامج</string>
+    <string name="guide_no_info">لا توجد معلومات عن البرامج</string>
+    <string name="field_epg_url">رابط دليل البرامج (XMLTV، اختياري)</string>
 </resources>

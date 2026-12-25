@@ -18,6 +18,8 @@ data class Source(
     val userAgent: String = "",
     /** Xtream live container: "ts" or "m3u8". */
     val liveFormat: String = "ts",
+    /** M3U: programme guide (XMLTV) address typed by the user; the playlist's own is used otherwise. */
+    val epgUrl: String = "",
 )
 
 @Serializable
@@ -36,6 +38,8 @@ data class Item(
     val number: Int? = null,
     /** When the provider added it (unix seconds), 0 if unknown. */
     val added: Long = 0,
+    /** M3U channels: the programme guide id (tvg-id), else null. */
+    val epgId: String? = null,
 )
 
 @Serializable
@@ -45,6 +49,8 @@ data class Library(
     val live: List<Item> = emptyList(),
     val movies: List<Item> = emptyList(),
     val series: List<Item> = emptyList(),
+    /** M3U: the programme guide (XMLTV) address from the playlist header, if any. */
+    val epgUrl: String? = null,
 )
 
 data class Episode(

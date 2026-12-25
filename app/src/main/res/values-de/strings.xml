@@ -308,4 +308,8 @@
     <string name="subs_local">Untertiteldatei von diesem Gerät öffnen</string>
     <string name="subs_local_failed">Diese Datei konnte nicht gelesen werden. Wähle eine SRT-, VTT- oder ASS-Untertiteldatei.</string>
     <string name="subs_local_none">Dieses Gerät hat keine Dateiauswahl, daher kann hier keine Untertiteldatei geöffnet werden.</string>
+    <string name="trailer_no_app">Keine App kann den Trailer abspielen. Installiere YouTube oder einen Webbrowser.</string>
+    <string name="guide_title">TV-Programm</string>
+    <string name="guide_no_info">Keine Programminformationen</string>
+    <string name="field_epg_url">Adresse des TV-Programms (XMLTV, optional)</string>
 </resources>

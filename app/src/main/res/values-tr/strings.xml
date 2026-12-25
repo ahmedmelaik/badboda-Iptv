@@ -308,4 +308,8 @@
     <string name="subs_local">Bu cihazdan altyazı dosyası aç</string>
     <string name="subs_local_failed">Bu dosya okunamadı. SRT, VTT veya ASS altyazı dosyası seçin.</string>
     <string name="subs_local_none">Bu cihazda dosya seçici yok, bu yüzden burada altyazı dosyası açılamaz.</string>
+    <string name="trailer_no_app">Fragmanı oynatabilecek uygulama yok. YouTube veya bir web tarayıcısı yükleyin.</string>
+    <string name="guide_title">TV rehberi</string>
+    <string name="guide_no_info">Program bilgisi yok</string>
+    <string name="field_epg_url">Program rehberi adresi (XMLTV, isteğe bağlı)</string>
 </resources>

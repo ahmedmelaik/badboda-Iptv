@@ -111,6 +111,8 @@ internal fun TvLayout(
     counts: Map<String, Int> = emptyMap(),
     sectionCounts: Map<Tab, Int> = emptyMap(),
     onManageCategories: () -> Unit = {},
+    /** Live: opens the programme guide grid. */
+    onGuide: (() -> Unit)? = null,
 ) {
     val lib = state.library
     val searchFocus = remember { FocusRequester() }
@@ -197,7 +199,7 @@ internal fun TvLayout(
                     if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
                     Row(Modifier.fillMaxSize()) {
                         if (tab != Tab.FAVORITES && tab != Tab.HOME && query.isBlank()) {
-                            CategoryColumn(categories, counts, category, onCategory, onManageCategories)
+                            CategoryColumn(categories, counts, category, onCategory, onManageCategories, if (tab == Tab.LIVE) onGuide else null)
                             Spacer(Modifier.width(16.dp))
                         }
                         Column(Modifier.weight(1f)) {
@@ -602,6 +604,7 @@ private fun CategoryColumn(
     selected: String?,
     onSelect: (String?) -> Unit,
     onManage: () -> Unit,
+    onGuide: (() -> Unit)? = null,
 ) {
     val other = stringResource(R.string.other)
     LazyColumn(
@@ -609,6 +612,7 @@ private fun CategoryColumn(
         contentPadding = PaddingValues(top = 2.dp, bottom = 40.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        if (onGuide != null) item { ManageLine("▦  " + stringResource(R.string.guide_title), onGuide, icon = "") }
         item { CategoryLine(stringResource(R.string.all), counts.values.sum(), selected == null) { onSelect(null) } }
         items(categories) { c -> CategoryLine(c.ifBlank { other }, counts[c] ?: 0, selected == c) { onSelect(c) } }
         item { ManageLine(stringResource(R.string.categories_manage), onManage) }
@@ -617,13 +621,13 @@ private fun CategoryColumn(
 
 /** "Hide / show categories" at the end of the category column. */
 @Composable
-private fun ManageLine(label: String, onClick: () -> Unit) {
+private fun ManageLine(label: String, onClick: () -> Unit, icon: String = "⚙  ") {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(14.dp)
     Text(
-        "⚙  $label",
+        icon + label,
         style = MaterialTheme.typography.labelLarge,
         color = if (focused) colors.primary else colors.onSurfaceVariant,
         modifier = Modifier

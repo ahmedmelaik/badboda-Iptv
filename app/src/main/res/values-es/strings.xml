@@ -308,4 +308,8 @@
     <string name="subs_local">Abrir un archivo de subtítulos de este dispositivo</string>
     <string name="subs_local_failed">No se pudo leer este archivo. Elige un archivo de subtítulos SRT, VTT o ASS.</string>
     <string name="subs_local_none">Este dispositivo no tiene selector de archivos, así que no se puede abrir un archivo de subtítulos aquí.</string>
+    <string name="trailer_no_app">Ninguna app puede reproducir el tráiler. Instala YouTube o un navegador web.</string>
+    <string name="guide_title">Guía de TV</string>
+    <string name="guide_no_info">Sin información de programación</string>
+    <string name="field_epg_url">URL de la guía de programación (XMLTV, opcional)</string>
 </resources>

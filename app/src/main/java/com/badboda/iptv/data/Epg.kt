@@ -42,11 +42,19 @@ object Epg {
 
     private val streamUrl = Regex("""^(https?://[^?#]+?)/live/([^/]+)/([^/]+)/(\d+)(?:\.[A-Za-z0-9]+)?$""")
 
-    /** Whether [url] is an Xtream live stream we can ask about. */
-    fun supports(url: String): Boolean = streamUrl.matches(url)
+    /** Whether [url] is an Xtream live stream we can ask about, or an M3U channel with an XMLTV guide. */
+    fun supports(url: String): Boolean = streamUrl.matches(url) || Xmltv.covers(url)
+
+    /** Every known programme of the channel (for the guide grid), oldest first. */
+    fun programmes(url: String): List<Programme> =
+        if (streamUrl.matches(url)) cache[url]?.list.orEmpty() else Xmltv.programmes(url)
 
     /** What's on now and next, from the cache (null when not known yet). */
     fun cached(url: String, now: Long = System.currentTimeMillis()): NowNext? {
+        if (!streamUrl.matches(url)) {
+            val list = Xmltv.programmes(url)
+            return if (list.isEmpty()) null else pick(list, now)
+        }
         val e = cache[url] ?: return null
         return pick(e.list, now)
     }
@@ -66,7 +74,8 @@ object Epg {
             if (now - e.at < 10 * 60_000L && (current.now != null || e.list.isEmpty())) return current
         }
         failed[url]?.let { if (now - it < 5 * 60_000L) return null }
-        val m = streamUrl.matchEntire(url) ?: return null
+        // M3U channels: the XMLTV guide is loaded with the playlist, nothing to ask here.
+        val m = streamUrl.matchEntire(url) ?: return cached(url, now)
         val (base, user, pass, id) = m.destructured
         // The channel list row, the title and the overlay all ask at once when a channel
         // starts: one request, the others wait for its answer.
@@ -117,7 +126,7 @@ object Epg {
         val app = context.applicationContext as BadbodaApp
         fun enc(v: String) = URLEncoder.encode(java.net.URLDecoder.decode(v, "UTF-8"), "UTF-8").replace("+", "%20")
         val url = "$base/player_api.php?username=${enc(user)}&password=${enc(pass)}" +
-            "&action=get_short_epg&stream_id=$id&limit=4"
+            "&action=get_short_epg&stream_id=$id&limit=12"
         val request = Request.Builder().url(url)
             .header("User-Agent", userAgent.ifBlank { DEFAULT_USER_AGENT })
             .build()

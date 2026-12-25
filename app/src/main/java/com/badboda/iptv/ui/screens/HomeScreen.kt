@@ -168,6 +168,13 @@ fun HomeScreen(
     }
     val viewState = remember(state, lib) { if (lib === state.library) state else state.copy(library = lib) }
     var manageCategories by remember { mutableStateOf<Tab?>(null) }
+    var guideOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(lib) {
+        if (lib != null && com.badboda.iptv.ui.DemoLaunch.guide) {
+            com.badboda.iptv.ui.DemoLaunch.guide = false
+            guideOpen = true
+        }
+    }
     val favOrder = com.badboda.iptv.data.FavoriteOrder.version.intValue
     val tabItems: List<Item> = remember(lib, tab, state.favorites, favOrder) {
         when (tab) {
@@ -277,6 +284,7 @@ fun HomeScreen(
         TvLayout(
             state = viewState,
             onManageCategories = { manageCategories = tab },
+            onGuide = { guideOpen = true },
             tab = tab,
             onTab = { openTab(it); query = "" },
             categories = categories,
@@ -303,6 +311,22 @@ fun HomeScreen(
                 Tab.FAVORITES to favoriteItems.size,
             ),
         )
+        if (guideOpen) {
+            TvGuide(
+                channels = visible.filter { it.kind == com.badboda.iptv.data.ContentKind.LIVE },
+                userAgent = state.active?.userAgent.orEmpty(),
+                onPlay = { list, i -> guideOpen = false; play(list, i) },
+                onClose = { guideOpen = false },
+            )
+        }
+        // "Hide / show categories" from the TV category column (it was only drawn on phones).
+        manageCategories?.let { t ->
+            HideCategoriesDialog(
+                tab = t,
+                fullLibrary = state.library,
+                onDismiss = { manageCategories = null; category = null },
+            )
+        }
         return
     }
 
@@ -393,6 +417,12 @@ fun HomeScreen(
                             CategoryChips(categories, category) { category = it }
                         }
                         if (tab == Tab.FAVORITES) FavoriteSortChips(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                        if (tab == Tab.LIVE && visible.isNotEmpty()) {
+                            androidx.compose.material3.TextButton(
+                                onClick = { guideOpen = true },
+                                modifier = Modifier.padding(horizontal = 8.dp).tvFocusRing(),
+                            ) { Text("▦  " + stringResource(R.string.guide_title)) }
+                        }
                         ContentArea(visible, tab, wide, state, play, toggleFav, Modifier.weight(1f), bottomInset)
                     }
                 }
@@ -408,6 +438,16 @@ fun HomeScreen(
             onSelect = { category = it; pickCategory = false },
             onDismiss = { pickCategory = false },
             onManage = { pickCategory = false; manageCategories = tab },
+        )
+    }
+    // Live: programme guide for the channels shown (the chosen category).
+    if (guideOpen) {
+        val channels = visible.filter { it.kind == com.badboda.iptv.data.ContentKind.LIVE }
+        TvGuide(
+            channels = channels,
+            userAgent = state.active?.userAgent.orEmpty(),
+            onPlay = { list, i -> guideOpen = false; play(list, i) },
+            onClose = { guideOpen = false },
         )
     }
     manageCategories?.let { t ->

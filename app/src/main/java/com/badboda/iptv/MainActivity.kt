@@ -230,6 +230,7 @@ fun AppNavigation(vm: MainViewModel = viewModel()) {
             }
             "downloads" -> nav.navigate("downloads")
             "sources" -> nav.navigate("sources")
+            "guide" -> DemoLaunch.guide = true
         }
         DemoLaunch.screen = null
     }

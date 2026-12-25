@@ -308,4 +308,8 @@
     <string name="subs_local">Ouvrir un fichier de sous-titres de cet appareil</string>
     <string name="subs_local_failed">Impossible de lire ce fichier. Choisissez un fichier de sous-titres SRT, VTT ou ASS.</string>
     <string name="subs_local_none">Cet appareil n\'a pas de sélecteur de fichiers : impossible d\'ouvrir un fichier de sous-titres ici.</string>
+    <string name="trailer_no_app">Aucune appli ne peut lire la bande-annonce. Installez YouTube ou un navigateur web.</string>
+    <string name="guide_title">Guide TV</string>
+    <string name="guide_no_info">Aucune information sur les programmes</string>
+    <string name="field_epg_url">URL du guide des programmes (XMLTV, facultatif)</string>
 </resources>

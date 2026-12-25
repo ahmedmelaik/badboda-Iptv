@@ -316,4 +316,8 @@
     <string name="subs_local">Open a subtitle file from this device</string>
     <string name="subs_local_failed">Couldn\'t read this file. Choose an SRT, VTT or ASS subtitle file.</string>
     <string name="subs_local_none">This device has no file picker, so a subtitle file can\'t be opened here.</string>
+    <string name="trailer_no_app">No app here can play the trailer. Install YouTube or a web browser.</string>
+    <string name="guide_title">TV guide</string>
+    <string name="guide_no_info">No programme information</string>
+    <string name="field_epg_url">Programme guide URL (XMLTV, optional)</string>
 </resources>

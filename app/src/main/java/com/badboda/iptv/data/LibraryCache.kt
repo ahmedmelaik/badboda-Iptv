@@ -12,7 +12,7 @@ import java.io.File
  */
 object LibraryCache {
     private const val MAGIC = 0x42444C31 // "BDL1"
-    private const val VERSION = 1
+    private const val VERSION = 2 // 2: guide ids and address
 
     fun write(file: File, lib: Library) {
         val tmp = File(file.parentFile, file.name + ".tmp")
@@ -38,8 +38,10 @@ object LibraryCache {
                     out.writeNullable(it.seriesId)
                     out.writeInt(it.number ?: -1)
                     out.writeLong(it.added)
+                    out.writeNullable(it.epgId)
                 }
             }
+            out.writeNullable(lib.epgUrl)
         }
         if (!tmp.renameTo(file)) {
             file.delete()
@@ -70,11 +72,15 @@ object LibraryCache {
                             seriesId = input.readNullable(),
                             number = input.readInt().takeIf { it >= 0 },
                             added = input.readLong(),
+                            epgId = input.readNullable(),
                         )
                     }
                     return list
                 }
-                Library(sourceId, updatedAt, readList(), readList(), readList())
+                val live = readList()
+                val movies = readList()
+                val series = readList()
+                Library(sourceId, updatedAt, live, movies, series, epgUrl = input.readNullable())
             }
         }.getOrNull()
     }
