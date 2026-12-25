@@ -777,6 +777,25 @@ class PlayerActivity : ComponentActivity() {
 
     // ---------------------------------------------------------------- player
 
+    /**
+     * Movies / episodes keep up to 2 minutes read ahead (default 50 s), so a weak or uneven
+     * connection rides out dips instead of stopping. Channels keep Media3's defaults: live
+     * streams can't be read far ahead anyway. Start-up wait is unchanged (2.5 s).
+     */
+    private fun loadControl(live: Boolean): androidx.media3.exoplayer.LoadControl =
+        if (live) {
+            androidx.media3.exoplayer.DefaultLoadControl()
+        } else {
+            androidx.media3.exoplayer.DefaultLoadControl.Builder()
+                .setBufferDurationsMs(
+                    /* minBufferMs = */ 50_000,
+                    /* maxBufferMs = */ 120_000,
+                    /* bufferForPlaybackMs = */ 2_500,
+                    /* bufferForPlaybackAfterRebufferMs = */ 5_000,
+                )
+                .build()
+        }
+
     private fun initPlayer() {
         if (player != null) return
         val q = PlaybackQueue
@@ -797,6 +816,7 @@ class PlayerActivity : ComponentActivity() {
             .setAudioAttributes(AudioAttributes.DEFAULT, true)
             .setHandleAudioBecomingNoisy(true)
             .setBandwidthMeter(bandwidthMeter)
+            .setLoadControl(loadControl(q.isLive))
             .build()
 
         val index = q.index.coerceIn(0, q.items.lastIndex)
