@@ -156,9 +156,35 @@ private fun lerpF(a: Float, b: Float, t: Float) = a + (b - a) * t
 
 /** Newest movies + series (by "added" date when the provider sends it). */
 internal fun recentItems(lib: Library?, count: Int = 15): List<Item> {
-    val all = lib?.let { it.movies + it.series }.orEmpty()
-    val sorted = if (all.any { it.added > 0 }) all.sortedByDescending { it.added } else all.asReversed()
-    return sorted.take(count)
+    if (lib == null) return emptyList()
+    return newestOf(lib).take(count)
+}
+
+/** Most this app ever shows of "recently added" (the hero takes 40). */
+private const val NEWEST_MAX = 40
+
+/** Newest movies / series per library, worked out once and shared by every home row. */
+private val newestCache = java.util.Collections.synchronizedMap(java.util.WeakHashMap<Library, List<Item>>())
+
+/**
+ * The [NEWEST_MAX] newest titles without sorting the whole library: one pass keeping the best
+ * 40 in a small heap (a big playlist has 100k+ titles; a full sort stalls a TV box).
+ */
+private fun newestOf(lib: Library): List<Item> = newestCache.getOrPut(lib) {
+    val dated = lib.movies.any { it.added > 0 } || lib.series.any { it.added > 0 }
+    if (!dated) {
+        // No dates: the playlist's own order, last ones first (as before).
+        (lib.series.asReversed().asSequence() + lib.movies.asReversed().asSequence()).take(NEWEST_MAX).toList()
+    } else {
+        // Same order as a full stable sort: newest first, ties in playlist order.
+        val worstFirst = compareBy<IndexedValue<Item>>({ it.value.added }, { -it.index })
+        val heap = java.util.PriorityQueue(NEWEST_MAX + 1, worstFirst)
+        (lib.movies.asSequence() + lib.series.asSequence()).withIndex().forEach { iv ->
+            if (heap.size < NEWEST_MAX) heap.add(iv)
+            else if (worstFirst.compare(iv, heap.peek()) > 0) { heap.poll(); heap.add(iv) }
+        }
+        heap.sortedWith(worstFirst.reversed()).map { it.value }
+    }
 }
 
 /** Suggestions: more from the category of something the user watched recently. */
