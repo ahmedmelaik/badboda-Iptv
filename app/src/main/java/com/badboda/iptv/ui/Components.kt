@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -103,6 +104,57 @@ fun Initials(name: String, modifier: Modifier = Modifier) {
         .joinToString("") { it.take(1) }.uppercase()
     Box(modifier, contentAlignment = Alignment.Center) {
         Text(text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/**
+ * First load of a playlist (nothing saved yet): grey shapes where the rows will appear,
+ * gently pulsing, instead of an empty screen with a spinner. Still in light-effects mode.
+ */
+@Composable
+fun SkeletonFeed(modifier: Modifier = Modifier, tall: Boolean = false) {
+    val light = com.badboda.iptv.ui.theme.LocalLightEffects.current
+    val pulse = if (light) {
+        0.10f
+    } else {
+        val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "skeleton")
+        val a by t.animateFloat(
+            initialValue = 0.07f,
+            targetValue = 0.16f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                androidx.compose.animation.core.tween(900),
+                androidx.compose.animation.core.RepeatMode.Reverse,
+            ),
+            label = "skeletonAlpha",
+        )
+        a
+    }
+    val block = MaterialTheme.colorScheme.onSurface
+    @Composable
+    fun Bone(w: androidx.compose.ui.unit.Dp, h: androidx.compose.ui.unit.Dp, corner: androidx.compose.ui.unit.Dp = 14.dp) {
+        Box(
+            Modifier
+                .size(w, h)
+                .graphicsLayer { alpha = pulse }
+                .clip(RoundedCornerShape(corner))
+                .background(block),
+        )
+    }
+    Column(
+        modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        // Big tiles / carousel, then two rows of cards with their titles.
+        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            repeat(4) { Bone(if (tall) 180.dp else 300.dp, if (tall) 250.dp else 160.dp, 24.dp) }
+        }
+        repeat(2) {
+            Spacer(Modifier.height(4.dp))
+            Bone(160.dp, 20.dp, 8.dp)
+            androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                repeat(8) { Bone(122.dp, 180.dp) }
+            }
+        }
     }
 }
 

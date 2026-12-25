@@ -76,7 +76,6 @@ import com.badboda.iptv.data.ResumeEntry
 import com.badboda.iptv.data.favKey
 import com.badboda.iptv.ui.FocusCard
 import com.badboda.iptv.ui.Initials
-import com.badboda.iptv.ui.LoadingBox
 import com.badboda.iptv.ui.MessageBox
 import com.badboda.iptv.ui.UiState
 import com.badboda.iptv.ui.theme.LocalAppStyle
@@ -154,7 +153,7 @@ internal fun TvLayout(
                 onRefresh = onRefresh,
             )
             when {
-                lib == null && state.loading -> LoadingBox(stringResource(R.string.loading))
+                lib == null && state.loading -> com.badboda.iptv.ui.SkeletonFeed(tall = true)
                 lib == null && state.error != null -> MessageBox(
                     title = stringResource(R.string.error_title),
                     body = state.error,

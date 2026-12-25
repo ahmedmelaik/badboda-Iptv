@@ -327,7 +327,7 @@ fun HomeScreen(
         if (!phone) TabsRow(tab = tab, onTab = { openTab(it) }, requestInitialFocus = tv, includeHome = !tv)
 
         when {
-            lib == null && state.loading -> LoadingBox(stringResource(R.string.loading))
+            lib == null && state.loading -> com.badboda.iptv.ui.SkeletonFeed(tall = false)
             lib == null && state.error != null -> MessageBox(
                 title = stringResource(R.string.error_title),
                 body = state.error,
