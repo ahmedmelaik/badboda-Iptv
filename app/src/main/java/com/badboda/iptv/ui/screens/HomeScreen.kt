@@ -186,8 +186,10 @@ fun HomeScreen(
     val categories = remember(tabItems, tab) {
         if (tab == Tab.FAVORITES || tab == Tab.HOME) emptyList() else tabItems.asSequence().map { it.group }.distinct().toList()
     }
-    val visible = remember(tabItems, category, query, sectionQuery, phone) {
-        val q = if (phone) sectionQuery.trim() else query.trim()
+    // The filter runs when the typing pauses, not on every letter.
+    val settledQuery = com.badboda.iptv.ui.rememberDebounced(if (phone) sectionQuery else query)
+    val visible = remember(tabItems, category, settledQuery, phone) {
+        val q = settledQuery.trim()
         tabItems.filter { item ->
             val inCategory = (!phone && q.isNotEmpty()) || category == null || item.group == category
             inCategory && (q.isEmpty() || item.name.contains(q, ignoreCase = true))

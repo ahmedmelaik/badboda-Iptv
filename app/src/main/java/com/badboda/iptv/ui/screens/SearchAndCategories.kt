@@ -270,14 +270,19 @@ fun GlobalSearchOverlay(
     var kind by rememberSaveable { mutableStateOf<ContentKind?>(null) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    val results = remember(lib, query, kind) {
-        val q = query.trim()
-        if (q.length < 2 || lib == null) {
+    // Search when the typing pauses, off the UI thread: a big playlist has 100k+ names.
+    val settledQuery = com.badboda.iptv.ui.rememberDebounced(query)
+    val results by androidx.compose.runtime.produceState(emptyList<Item>(), lib, settledQuery, kind) {
+        val q = settledQuery.trim()
+        value = if (q.length < 2 || lib == null) {
             emptyList()
         } else {
-            (lib.live + lib.movies + lib.series)
-                .filter { (kind == null || it.kind == kind) && it.name.contains(q, ignoreCase = true) }
-                .take(500)
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                sequenceOf(lib.live, lib.movies, lib.series).flatten()
+                    .filter { (kind == null || it.kind == kind) && it.name.contains(q, ignoreCase = true) }
+                    .take(500)
+                    .toList()
+            }
         }
     }
     Surface(color = androidx.compose.ui.graphics.Color.Transparent, modifier = Modifier.fillMaxSize().appBackground()) {
