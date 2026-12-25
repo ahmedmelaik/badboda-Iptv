@@ -8,7 +8,11 @@ plugins {
 // Sync between devices (Firebase) is built in only when app/google-services.json exists
 // (GitHub secret GOOGLE_SERVICES_JSON); without it the app builds and works without sync.
 val syncEnabled = file("google-services.json").exists()
-if (syncEnabled) apply(plugin = "com.google.gms.google-services")
+if (syncEnabled) {
+    apply(plugin = "com.google.gms.google-services")
+    // Crash reports (Firebase Crashlytics), with the R8 mapping uploaded so stack traces are readable.
+    apply(plugin = "com.google.firebase.crashlytics")
+}
 
 // Release signing comes from environment variables (see README), so no secrets live in the repo.
 val releaseKeystore: String? = System.getenv("BADBODA_KEYSTORE")
@@ -138,6 +142,7 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
+    implementation(libs.firebase.crashlytics)
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play)
     implementation(libs.googleid)

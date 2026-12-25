@@ -13,6 +13,13 @@ class BadbodaApp : Application(), coil.ImageLoaderFactory {
         super.attachBaseContext(com.badboda.iptv.data.AppLanguage.wrap(base))
     }
 
+    private fun reportContext() = runCatching {
+        com.badboda.iptv.data.CrashReports.setContext(
+            tv = packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK),
+            language = com.badboda.iptv.data.AppLanguage.current(this),
+        )
+    }
+
 
     /**
      * Posters and logos. On TVs (weak CPUs, little memory): 16-bit bitmaps (half the memory),
@@ -65,6 +72,7 @@ class BadbodaApp : Application(), coil.ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
+        reportContext()
         com.badboda.iptv.data.AppPrefs.load(this)
         com.badboda.iptv.data.Profiles.init(this, getString(R.string.profile_main))
         runCatching { com.badboda.iptv.data.CloudSync.init(this) }

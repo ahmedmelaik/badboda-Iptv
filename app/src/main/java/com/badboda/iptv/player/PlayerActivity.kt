@@ -222,6 +222,7 @@ class PlayerActivity : ComponentActivity() {
             if (!p.isPlaying) return@launch
             if (frameMeter.lastFrameAt < switchedAt + 500) {
                 resetDisplayRate()
+                com.badboda.iptv.data.CrashReports.note("No picture after refresh-rate switch (${Build.MODEL})")
                 com.badboda.iptv.data.AppPrefs.setMatchFrameRate(this@PlayerActivity, false)
                 // Re-attach the picture so the video shows again at the normal rate.
                 playerView?.let { v -> v.player = null; v.player = p }
@@ -352,6 +353,12 @@ class PlayerActivity : ComponentActivity() {
                 }
                 return
             }
+            com.badboda.iptv.data.CrashReports.playbackFailed(
+                error,
+                PlaybackQueue.isLive,
+                p.videoFormat?.let { "${it.sampleMimeType} ${it.width}x${it.height}" },
+                p.audioFormat?.sampleMimeType,
+            )
             Toast.makeText(
                 this@PlayerActivity,
                 getString(R.string.playback_error, error.errorCodeName),
