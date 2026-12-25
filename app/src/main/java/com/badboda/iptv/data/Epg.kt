@@ -4,7 +4,11 @@ import android.content.Context
 import android.util.Base64
 import androidx.compose.runtime.mutableIntStateOf
 import com.badboda.iptv.BadbodaApp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
@@ -64,15 +68,43 @@ object Epg {
         failed[url]?.let { if (now - it < 5 * 60_000L) return null }
         val m = streamUrl.matchEntire(url) ?: return null
         val (base, user, pass, id) = m.destructured
-        return limit.withPermit {
-            runCatching {
-                val list = fetch(context, base, user, pass, id, userAgent)
-                cache[url] = Entry(System.currentTimeMillis(), list)
-                version.intValue++
-                pick(list, System.currentTimeMillis())
-            }.onFailure { failed[url] = now }.getOrNull()
+        // The channel list row, the title and the overlay all ask at once when a channel
+        // starts: one request, the others wait for its answer.
+        val mine = CompletableDeferred<NowNext?>()
+        inFlight.putIfAbsent(url, mine)?.let { other ->
+            return try {
+                other.await()
+            } catch (e: CancellationException) {
+                // The one asking was cancelled (scrolled away), not us: ask ourselves.
+                currentCoroutineContext().ensureActive()
+                load(context, url, userAgent)
+            }
+        }
+        try {
+            val result = limit.withPermit {
+                try {
+                    val list = fetch(context, base, user, pass, id, userAgent)
+                    cache[url] = Entry(System.currentTimeMillis(), list)
+                    version.intValue++
+                    pick(list, System.currentTimeMillis())
+                } catch (e: CancellationException) {
+                    throw e // scrolled away: not a failure, so no 5-minute wait before asking again
+                } catch (e: Exception) {
+                    failed[url] = now
+                    null
+                }
+            }
+            mine.complete(result)
+            return result
+        } catch (e: CancellationException) {
+            mine.cancel()
+            throw e
+        } finally {
+            inFlight.remove(url, mine)
         }
     }
+
+    private val inFlight = ConcurrentHashMap<String, CompletableDeferred<NowNext?>>()
 
     private suspend fun fetch(
         context: Context,
