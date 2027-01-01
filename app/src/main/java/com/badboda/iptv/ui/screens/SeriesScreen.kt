@@ -1,6 +1,7 @@
 package com.badboda.iptv.ui.screens
 
 import com.badboda.iptv.ui.theme.goldGlassSafe
+import com.badboda.iptv.ui.theme.goldChipSafe
 import com.badboda.iptv.ui.theme.tvFocusRing
 import com.badboda.iptv.ui.theme.appBackground
 import android.widget.Toast
@@ -296,7 +297,7 @@ fun SeriesScreen(
                             items(seasons) { s ->
                                 FilterChip(
                     modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-                        .then(if (com.badboda.iptv.ui.theme.LocalDusk.current) Modifier.goldGlassSafe(s == season) else Modifier),
+                        .then(if (com.badboda.iptv.ui.theme.LocalDusk.current) Modifier.then(Modifier.goldChipSafe(s == season)) else Modifier),
                                     colors = com.badboda.iptv.ui.theme.goldChipColors(),
                                     border = if (com.badboda.iptv.ui.theme.LocalDusk.current) null else androidx.compose.material3.FilterChipDefaults.filterChipBorder(true, s == season),
                                     shape = if (com.badboda.iptv.ui.theme.LocalDusk.current) androidx.compose.foundation.shape.CircleShape else androidx.compose.material3.FilterChipDefaults.shape,
