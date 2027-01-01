@@ -319,4 +319,8 @@
     <string name="downloads_folder_default">Downloads/bodtv\'ye dön</string>
     <string name="downloads_folder_none">Bu cihazda klasör seçici yok, bu yüzden indirmeler Downloads/bodtv\'de kalır.</string>
     <string name="downloads_folder_failed">Bu klasöre kaydedilemiyor. Başka bir klasör seçin.</string>
+    <string name="theme_dusk">Alacakaranlık</string>
+    <string name="dusk_trending">Şu an popüler</string>
+    <string name="dusk_mood">Ruh haline göre</string>
+    <string name="dusk_see_all">Tümünü gör</string>
 </resources>

@@ -133,7 +133,8 @@ internal fun TvLayout(
     if (cinematicHome && !compact) CinematicBackdrop(backdrop)
     Row(Modifier.fillMaxSize().statusBarsPadding()) {
         NavRail(
-            compact = compact,
+            // The rail keeps its full size sideways too (the user's choice); only the content is compact.
+            compact = false,
             glass = glass,
             tab = tab,
             onTab = onTab,

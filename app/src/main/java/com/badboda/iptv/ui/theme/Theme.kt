@@ -58,6 +58,36 @@ val AmoledColors = DarkColors.copy(
     surfaceContainerLowest = Color.Black,
 )
 
+/** Dusk: slate-green night with a warm peach accent (film-poster look on phones). */
+val DuskColors = darkColorScheme(
+    primary = Color(0xFFE9A88C),
+    onPrimary = Color(0xFF2E1B12),
+    primaryContainer = Color(0xFF5A3A2C),
+    onPrimaryContainer = Color(0xFFFFE3D6),
+    secondary = Color(0xFFE6C2AA),
+    onSecondary = Color(0xFF2E1B12),
+    secondaryContainer = Color(0xFFE9A88C),
+    onSecondaryContainer = Color(0xFF2E1B12),
+    background = Color(0xFF111816),
+    onBackground = Color(0xFFF2EDE7),
+    surface = Color(0xFF1A2320),
+    onSurface = Color(0xFFF2EDE7),
+    surfaceVariant = Color(0xFF25302C),
+    onSurfaceVariant = Color(0xFFA7B0AB),
+    surfaceContainer = Color(0xFF18201D),
+    surfaceContainerHigh = Color(0xFF1E2824),
+    surfaceContainerHighest = Color(0xFF25302C),
+    outline = Color(0x2EFFFFFF),
+    outlineVariant = Color(0x1AFFFFFF),
+    error = Color(0xFFFF8A80),
+)
+
+/** True while the Dusk theme is on: phone screens switch to full-bleed pictures and serif titles. */
+val LocalDusk = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/** Serif for Dusk titles (the system serif; Arabic falls back to the system Arabic font). */
+val DuskSerif: FontFamily = FontFamily.Serif
+
 /** Light: soft neumorphic lavender-white, like the white reference screens. */
 val LightColors = lightColorScheme(
     primary = Color(0xFF8C7AF2),
@@ -171,15 +201,32 @@ private fun appTypography(f: AppFonts): Typography {
 }
 
 @Composable
-fun BadbodaTheme(dark: Boolean = isSystemInDarkTheme(), amoled: Boolean = false, content: @Composable () -> Unit) {
+fun BadbodaTheme(
+    dark: Boolean = isSystemInDarkTheme(),
+    amoled: Boolean = false,
+    dusk: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     val context = LocalContext.current
-    val typography = remember { appTypography(AppFonts.get(context)) }
+    val typography = remember(dusk) {
+        val t = appTypography(AppFonts.get(context))
+        // Dusk: big titles in a serif, like a film poster.
+        if (!dusk) t else t.copy(
+            displayLarge = t.displayLarge.copy(fontFamily = DuskSerif, fontWeight = FontWeight.Normal),
+            displayMedium = t.displayMedium.copy(fontFamily = DuskSerif, fontWeight = FontWeight.Normal),
+            displaySmall = t.displaySmall.copy(fontFamily = DuskSerif, fontWeight = FontWeight.Normal),
+            headlineLarge = t.headlineLarge.copy(fontFamily = DuskSerif, fontWeight = FontWeight.Normal),
+            headlineMedium = t.headlineMedium.copy(fontFamily = DuskSerif, fontWeight = FontWeight.Normal),
+            headlineSmall = t.headlineSmall.copy(fontFamily = DuskSerif, fontWeight = FontWeight.Normal),
+        )
+    }
     val black = dark && amoled
-    val colors = if (black) AmoledColors else if (dark) DarkColors else LightColors
+    val colors = if (dusk) DuskColors else if (black) AmoledColors else if (dark) DarkColors else LightColors
     MaterialTheme(colorScheme = colors, typography = typography) {
         // No Surface at the root, so set the default text / icon colour here.
         CompositionLocalProvider(
-            LocalAppStyle provides if (black) AmoledStyle else if (dark) DarkStyle else LightStyle,
+            LocalAppStyle provides if (dusk) DuskStyle else if (black) AmoledStyle else if (dark) DarkStyle else LightStyle,
+            LocalDusk provides dusk,
             LocalContentColor provides colors.onBackground,
             LocalTextStyle provides typography.bodyMedium,
             content = content,

@@ -319,4 +319,8 @@
     <string name="downloads_folder_default">Volver a Downloads/bodtv</string>
     <string name="downloads_folder_none">Este dispositivo no tiene selector de carpetas, así que las descargas siguen en Downloads/bodtv.</string>
     <string name="downloads_folder_failed">No se puede guardar en esta carpeta. Elige otra.</string>
+    <string name="theme_dusk">Atardecer</string>
+    <string name="dusk_trending">Tendencias</string>
+    <string name="dusk_mood">Según tu ánimo</string>
+    <string name="dusk_see_all">Ver todo</string>
 </resources>

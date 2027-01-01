@@ -10,6 +10,8 @@ object AppPrefs {
     const val THEME_DARK = "dark"
     /** Dark with a true-black background (OLED screens). */
     const val THEME_AMOLED = "amoled"
+    /** "Dusk": dark slate-green with a peach accent, serif titles and full-bleed pictures on phones. */
+    const val THEME_DUSK = "dusk"
 
     private fun prefs(context: Context) = context.getSharedPreferences("app", Context.MODE_PRIVATE)
 

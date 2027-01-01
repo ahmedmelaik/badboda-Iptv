@@ -380,7 +380,10 @@ internal fun DetailPage(
             Modifier.fillMaxSize().appBackground(),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 40.dp),
         ) {
-            item { DetailHero(title, poster, backdrop, meta, genre, onBack) }
+            item {
+                if (com.badboda.iptv.ui.theme.LocalDusk.current) DuskDetailHero(title, poster, backdrop, meta, genre, onBack)
+                else DetailHero(title, poster, backdrop, meta, genre, onBack)
+            }
             content()
         }
         return

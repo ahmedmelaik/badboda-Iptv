@@ -319,4 +319,8 @@
     <string name="downloads_folder_default">العودة إلى Downloads/bodtv</string>
     <string name="downloads_folder_none">لا يوجد مستعرض مجلدات على هذا الجهاز، لذا تبقى التنزيلات في Downloads/bodtv.</string>
     <string name="downloads_folder_failed">تعذّر الحفظ في هذا المجلد. اختر مجلدًا آخر.</string>
+    <string name="theme_dusk">الغسق</string>
+    <string name="dusk_trending">الأكثر رواجًا</string>
+    <string name="dusk_mood">حسب مزاجك</string>
+    <string name="dusk_see_all">عرض الكل</string>
 </resources>

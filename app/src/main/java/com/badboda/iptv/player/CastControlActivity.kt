@@ -101,11 +101,11 @@ class CastControlActivity : ComponentActivity() {
         setContent {
             val mode by AppPrefs.themeMode
             val dark = when (mode) {
-                AppPrefs.THEME_DARK, AppPrefs.THEME_AMOLED -> true
+                AppPrefs.THEME_DARK, AppPrefs.THEME_AMOLED, AppPrefs.THEME_DUSK -> true
                 AppPrefs.THEME_LIGHT -> false
                 else -> androidx.compose.foundation.isSystemInDarkTheme()
             }
-            BadbodaTheme(dark = dark, amoled = mode == AppPrefs.THEME_AMOLED) { CastControlScreen(onBack = { finish() }) }
+            BadbodaTheme(dark = dark, amoled = mode == AppPrefs.THEME_AMOLED, dusk = mode == AppPrefs.THEME_DUSK) { CastControlScreen(onBack = { finish() }) }
         }
     }
 

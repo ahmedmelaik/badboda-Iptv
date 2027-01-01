@@ -319,4 +319,8 @@
     <string name="downloads_folder_default">Revenir à Downloads/bodtv</string>
     <string name="downloads_folder_none">Cet appareil n\'a pas de sélecteur de dossier : les téléchargements restent dans Downloads/bodtv.</string>
     <string name="downloads_folder_failed">Impossible d\'enregistrer dans ce dossier. Choisissez-en un autre.</string>
+    <string name="theme_dusk">Crépuscule</string>
+    <string name="dusk_trending">Tendances</string>
+    <string name="dusk_mood">Selon votre humeur</string>
+    <string name="dusk_see_all">Tout voir</string>
 </resources>

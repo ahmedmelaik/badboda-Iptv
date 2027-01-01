@@ -437,6 +437,7 @@ private fun ThemeSettings() {
                 com.badboda.iptv.data.AppPrefs.THEME_LIGHT to R.string.theme_light,
                 com.badboda.iptv.data.AppPrefs.THEME_DARK to R.string.theme_dark,
                 com.badboda.iptv.data.AppPrefs.THEME_AMOLED to R.string.theme_amoled,
+                com.badboda.iptv.data.AppPrefs.THEME_DUSK to R.string.theme_dusk,
             ).forEach { (value, label) ->
                 androidx.compose.material3.FilterChip(
                     modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),

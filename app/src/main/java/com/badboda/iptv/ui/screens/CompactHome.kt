@@ -117,22 +117,23 @@ internal fun CompactHomeFeed(
         }
 
         item {
+            // The banner and the sections fill the whole first screen; the rows are below.
             Row(
-                Modifier.fillMaxWidth().height(124.dp).padding(top = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Modifier.fillMaxWidth().fillParentMaxHeight().padding(top = 2.dp, bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (picks.isNotEmpty()) {
                     CompactHero(picks, Modifier.weight(1f).fillMaxHeight()) { onPlay(listOf(it), 0) }
                 }
                 Column(
-                    Modifier.then(if (picks.isEmpty()) Modifier.weight(1f) else Modifier.width(236.dp)).fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    Modifier.then(if (picks.isEmpty()) Modifier.weight(1f) else Modifier.width(300.dp)).fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         SectionChip(Tab.LIVE, sectionCounts[Tab.LIVE] ?: 0, Color(0xFF1FB5A3), Modifier.weight(1f), onTab)
                         SectionChip(Tab.MOVIES, sectionCounts[Tab.MOVIES] ?: 0, Color(0xFFE5A13A), Modifier.weight(1f), onTab)
                     }
-                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         SectionChip(Tab.SERIES, sectionCounts[Tab.SERIES] ?: 0, Color(0xFF8B6CFF), Modifier.weight(1f), onTab)
                         SectionChip(Tab.FAVORITES, sectionCounts[Tab.FAVORITES] ?: 0, Color(0xFFE0527A), Modifier.weight(1f), onTab)
                     }
@@ -210,14 +211,14 @@ private fun CompactHero(picks: List<Item>, modifier: Modifier, onWatch: (Item) -
             ),
         )
         Column(
-            Modifier.align(Alignment.BottomStart).fillMaxWidth(0.72f).padding(12.dp),
+            Modifier.align(Alignment.BottomStart).fillMaxWidth(0.72f).padding(18.dp),
         ) {
             Text(
                 item.name,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (hero.meta.isNotBlank()) {
@@ -229,7 +230,17 @@ private fun CompactHero(picks: List<Item>, modifier: Modifier, onWatch: (Item) -
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(Modifier.height(8.dp))
+            hero.plot?.takeIf { it.isNotBlank() }?.let {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.85f),
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.height(10.dp))
             Row(
                 Modifier
                     .clip(RoundedCornerShape(20.dp))
@@ -266,27 +277,26 @@ private fun CompactHero(picks: List<Item>, modifier: Modifier, onWatch: (Item) -
 private fun SectionChip(tab: Tab, count: Int, color: Color, modifier: Modifier, onTab: (Tab) -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(14.dp)
-    Row(
+    val shape = RoundedCornerShape(20.dp)
+    Column(
         modifier
             .fillMaxHeight()
             .clip(shape)
-            .background(Brush.linearGradient(listOf(color, color.copy(alpha = 0.5f))))
-            .border(2.dp, if (focused) Color.White else Color.Transparent, shape)
+            .background(Brush.linearGradient(listOf(color, color.copy(alpha = 0.45f), Color(0xFF1A1530))))
+            .border(2.dp, if (focused) Color.White else Color.White.copy(alpha = 0.12f), shape)
             .clickable(interactionSource = source, indication = androidx.compose.foundation.LocalIndication.current) { onTab(tab) }
-            .padding(horizontal = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(14.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
         if (tab == Tab.FAVORITES) {
-            Icon(Icons.Filled.Favorite, null, tint = Color.White, modifier = Modifier.size(20.dp))
+            Icon(Icons.Filled.Favorite, null, tint = Color.White, modifier = Modifier.size(30.dp))
         } else {
-            NavIcon(tab.ordinal, true, Color.White, 20.dp)
+            NavIcon(tab.ordinal, true, Color.White, 30.dp)
         }
-        Spacer(Modifier.width(8.dp))
-        Column(Modifier.weight(1f)) {
+        Column {
             Text(
                 stringResource(tab.label),
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White,
                 maxLines = 1,
@@ -304,7 +314,7 @@ private fun SectionChip(tab: Tab, count: Int, color: Color, modifier: Modifier, 
 
 /** "Continue watching" as a short wide card, so three or four fit across. */
 @Composable
-private fun WideResumeCard(e: ResumeEntry, onClick: () -> Unit, onRemove: () -> Unit) {
+internal fun WideResumeCard(e: ResumeEntry, onClick: () -> Unit, onRemove: () -> Unit) {
     val seriesName = e.title.substringBefore(" · ", "")
     val episodeName = if (seriesName.isNotEmpty()) e.title.substringAfter(" · ") else e.title
     val source = remember { MutableInteractionSource() }

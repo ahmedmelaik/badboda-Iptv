@@ -75,6 +75,19 @@ val AmoledStyle = DarkStyle.copy(
     bar = Color(0xF0000000),
 )
 
+/** Dusk: flat slate-green page with a faint warm light at the top; peach accent. */
+val DuskStyle = DarkStyle.copy(
+    base = Color(0xFF111816),
+    glowA = Color(0xFF4A3327),
+    glowB = Color(0xFF1C2C27),
+    card = Color(0x12FFFFFF),
+    cardEdgeTop = Color(0x26FFFFFF),
+    cardEdgeBottom = Color(0x08FFFFFF),
+    accentStart = Color(0xFFF2BDA4),
+    accentEnd = Color(0xFFE0967A),
+    bar = Color(0xF0151D1A),
+)
+
 val LightStyle = AppStyle(
     dark = false,
     base = Color(0xFFECEEF6),

@@ -319,4 +319,8 @@
     <string name="downloads_folder_default">Zurück zu Downloads/bodtv</string>
     <string name="downloads_folder_none">Dieses Gerät hat keine Ordnerauswahl, daher bleiben Downloads in Downloads/bodtv.</string>
     <string name="downloads_folder_failed">In diesem Ordner kann nicht gespeichert werden. Wähle einen anderen.</string>
+    <string name="theme_dusk">Dämmerung</string>
+    <string name="dusk_trending">Gerade angesagt</string>
+    <string name="dusk_mood">Passend zur Stimmung</string>
+    <string name="dusk_see_all">Alle ansehen</string>
 </resources>

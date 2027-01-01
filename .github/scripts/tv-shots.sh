@@ -110,6 +110,22 @@ adb exec-out screencap -p > shots/tv-31-home-ar.png
 adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es tab HOME --es screen sources --es lang fr; sleep 14
 adb exec-out screencap -p > shots/tv-32-settings-fr.png
 adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es tab HOME --es screen sources --es lang system; sleep 8
+# Dusk theme on an upright phone: home, home scrolled, movie and series pages.
+adb shell wm size 1080x2400; adb shell wm density 420; sleep 3
+D="--ez demo true --ez phone true --es theme dusk"
+adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" $D --es tab HOME --es screen none; sleep 14
+adb exec-out screencap -p > shots/tv-39-dusk-home.png
+adb shell input swipe 500 1800 500 500 400; sleep 3
+adb exec-out screencap -p > shots/tv-40-dusk-home-rows.png
+adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" $D --es tab HOME --es screen movie; sleep 12
+adb exec-out screencap -p > shots/tv-41-dusk-movie.png
+adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" $D --es tab HOME --es screen series; sleep 12
+adb exec-out screencap -p > shots/tv-42-dusk-series.png
+adb shell wm size 2400x1080; sleep 3
+adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" $D --es tab HOME --es screen none; sleep 14
+adb exec-out screencap -p > shots/tv-43-dusk-land.png
+adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es theme system --es tab HOME --es screen none; sleep 6
+adb shell wm size reset; adb shell wm density reset; sleep 3
 # Smoothness and crashes, for checking the optimized build.
 adb shell dumpsys gfxinfo "$PKG" > shots/gfxinfo.txt || true
 adb logcat -d -b crash > shots/crashes.txt || true

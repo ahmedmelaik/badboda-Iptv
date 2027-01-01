@@ -128,7 +128,7 @@ fun HomeScreen(
     }
 
     val context = LocalContext.current
-    val tv = remember { context.isTv() }
+    val tv = remember { context.isTv() } && !com.badboda.iptv.ui.DemoLaunch.phone
     val wide = LocalConfiguration.current.screenWidthDp >= 720
 
     // Tablets: a chosen home look (Cinematic / Glass) uses the big-screen layout even in portrait.
@@ -330,8 +330,24 @@ fun HomeScreen(
         return
     }
 
+    // Dusk theme on a phone: the home is a full-bleed film page (its own top bar over the picture).
+    val duskHome = phone && com.badboda.iptv.ui.theme.LocalDusk.current && tab == Tab.HOME && query.isBlank() && lib != null
     Box(Modifier.fillMaxSize().appBackground()) {
-    Column(
+    if (duskHome) DuskHomeFeed(
+        lib = lib,
+        state = viewState,
+        resume = resume,
+        favorites = favoriteItems,
+        bottomInset = bottomInset,
+        onPlay = play,
+        onLongPress = toggleFav,
+        onResume = playResume,
+        onRemoveResume = removeResume,
+        onTab = { openTab(it) },
+        onSearch = { searching = true },
+        onDownloads = onOpenDownloads,
+        onSettings = onManageSources,
+    ) else Column(
         Modifier
             .fillMaxSize()
             .statusBarsPadding(),
@@ -501,8 +517,8 @@ private fun TopBar(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Boda", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-        Text(" TV", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.secondary)
+        Text("Bod", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+        Text(" Tv", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.secondary)
         Spacer(Modifier.width(16.dp))
         if (searching) {
             TvTextField(
