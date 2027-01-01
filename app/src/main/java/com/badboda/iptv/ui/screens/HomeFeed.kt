@@ -544,7 +544,12 @@ fun BottomBar(tab: Tab, onTab: (Tab) -> Unit, onSearch: () -> Unit, modifier: Mo
             Modifier
                 .fillMaxWidth()
                 .height(68.dp)
-                .softCard(RoundedCornerShape(34.dp), 34.dp, style.bar),
+                .then(
+                    if (com.badboda.iptv.ui.theme.LocalDusk.current)
+                        Modifier.background(style.bar, RoundedCornerShape(34.dp))
+                            .border(1.2.dp, Brush.verticalGradient(listOf(Color(0xFFF3D99A), Color(0xFFC99A45), Color(0xFFE2BE6E))), RoundedCornerShape(34.dp))
+                    else Modifier.softCard(RoundedCornerShape(34.dp), 34.dp, style.bar),
+                ),
         )
         Row(
             Modifier.fillMaxWidth().height(88.dp),

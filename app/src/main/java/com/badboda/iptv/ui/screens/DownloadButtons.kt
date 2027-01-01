@@ -1,5 +1,6 @@
 package com.badboda.iptv.ui.screens
 
+import com.badboda.iptv.ui.theme.goldGlassSafe
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -202,6 +203,8 @@ internal fun DownloadWideButton(
     val startDownload = rememberDownloadStarter()
 
     OutlinedButton(
+        colors = com.badboda.iptv.ui.theme.goldButtonColors(false),
+        border = com.badboda.iptv.ui.theme.goldOutline(androidx.compose.material3.ButtonDefaults.outlinedButtonBorder(true)),
         onClick = {
             when (status) {
                 Downloads.Status.None -> startDownload {
@@ -211,7 +214,7 @@ internal fun DownloadWideButton(
                 else -> menu = true
             }
         },
-        modifier = modifier,
+        modifier = modifier.goldGlassSafe(false),
     ) {
         when (status) {
             is Downloads.Status.Running, is Downloads.Status.Queued ->

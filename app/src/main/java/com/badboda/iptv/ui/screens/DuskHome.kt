@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -66,6 +67,9 @@ import com.badboda.iptv.data.favKey
 import com.badboda.iptv.ui.Initials
 import com.badboda.iptv.ui.UiState
 import com.badboda.iptv.ui.theme.DuskSerif
+import com.badboda.iptv.ui.theme.GoldInk
+import com.badboda.iptv.ui.theme.GoldText
+import com.badboda.iptv.ui.theme.goldGlass
 import kotlinx.coroutines.delay
 
 /** Small spaced-out capitals above a title ("SERIES · DRAMA · 2024"). */
@@ -73,7 +77,7 @@ private val Tagline = TextStyle(fontSize = 11.sp, letterSpacing = 3.sp, fontWeig
 
 /**
  * Dusk theme, phone home: a full-bleed featured film at the top (swipe or wait for the next),
- * then poster rows with the names over the pictures, mood chips and the usual shelves.
+ * then the same shelves as the usual phone home.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -94,22 +98,10 @@ internal fun DuskHomeFeed(
 ) {
     val picks = rememberHeroPicks(lib)
     val recent = remember(lib) { recentItems(lib, 20) }
-    val series = remember(lib) { recentItems(lib?.copy(movies = emptyList(), live = emptyList()), 20) }
     val because = remember(lib, resume) { becauseYouWatched(lib, resume) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val recentVersion = com.badboda.iptv.data.RecentChannels.version.intValue
     val recentChannels = remember(lib, recentVersion) { com.badboda.iptv.data.RecentChannels.items(context, lib?.live.orEmpty()) }
-    // Moods = the movie categories with the most titles.
-    val moods = remember(lib) {
-        lib?.movies.orEmpty().groupingBy { it.group }.eachCount()
-            .filterKeys { it.isNotBlank() }.entries.sortedByDescending { it.value }.take(10).map { it.key }
-    }
-    var mood by rememberSaveable { mutableStateOf<String?>(null) }
-    val moodItems = remember(lib, mood) {
-        val m = mood
-        if (m == null) recentItems(lib?.copy(series = emptyList(), live = emptyList()), 20)
-        else lib?.movies.orEmpty().filter { it.group == m }.take(30)
-    }
     val sourceId = state.active?.id.orEmpty()
     val heroHeight = (LocalConfiguration.current.screenHeightDp * 0.68f).dp
 
@@ -118,31 +110,6 @@ internal fun DuskHomeFeed(
         contentPadding = PaddingValues(bottom = bottomInset + 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        fun posterRow(list: List<Item>, title: String, seeAll: Tab?) {
-            if (list.isEmpty()) return
-            item { DuskSectionTitle(title, seeAll?.let { { onTab(it) } }) }
-            item {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    itemsIndexed(list, key = { _, it -> it.id }) { i, item ->
-                        if (item.kind == ContentKind.LIVE) {
-                            GlowCard(
-                                item = item,
-                                favorite = favKey(sourceId, item) in state.favorites,
-                                onClick = { onPlay(list, i) },
-                                onLongClick = { onLongPress(item) },
-                                width = 120.dp,
-                            )
-                        } else {
-                            DuskPoster(item, onClick = { onPlay(list, i) }, onLongClick = { onLongPress(item) })
-                        }
-                    }
-                }
-            }
-        }
-
         item {
             Box(Modifier.fillMaxWidth().height(heroHeight)) {
                 if (picks.isNotEmpty()) {
@@ -153,7 +120,7 @@ internal fun DuskHomeFeed(
                         pager.animateScrollToPage((pager.currentPage + 1) % picks.size)
                     }
                     HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
-                        DuskHeroPage(picks[page]) { onPlay(listOf(picks[page]), 0) }
+                        DuskHeroPage(picks[page], onFavorite = { onLongPress(picks[page]) }) { onPlay(listOf(picks[page]), 0) }
                     }
                     Row(
                         Modifier.align(Alignment.BottomStart).padding(start = 24.dp, bottom = 8.dp),
@@ -178,7 +145,7 @@ internal fun DuskHomeFeed(
                     Text(
                         "BOD TV",
                         style = TextStyle(fontFamily = DuskSerif, fontSize = 20.sp, letterSpacing = 5.sp),
-                        color = Color.White,
+                        color = GoldText,
                         modifier = Modifier.weight(1f),
                     )
                     IconButton(onClick = onSearch) {
@@ -194,52 +161,43 @@ internal fun DuskHomeFeed(
                 }
             }
         }
+        // After the hero: the same shelves as the usual phone home.
         if (resume.isNotEmpty()) {
-            item { DuskSectionTitle(context.getString(R.string.continue_watching), null) }
+            item { DuskSectionTitle(context.getString(R.string.continue_watching), null, context.getString(R.string.items_count_fmt, resume.size)) }
             item {
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(resume, key = { it.url }) { e ->
-                        WideResumeCard(e, onClick = { onResume(e) }, onRemove = { onRemoveResume(e) })
+                        ResumeCard(e, onClick = { onResume(e) }, onRemove = { onRemoveResume(e) })
                     }
                 }
             }
         }
-        posterRow(recent, context.getString(R.string.dusk_trending), Tab.MOVIES)
-        if (moods.size > 1) {
-            item { DuskSectionTitle(context.getString(R.string.dusk_mood), null) }
-            item {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    item { MoodChip(context.getString(R.string.all), mood == null) { mood = null } }
-                    items(moods) { m -> MoodChip(m, mood == m) { mood = m } }
-                }
-            }
-            item {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    itemsIndexed(moodItems, key = { _, it -> it.id }) { i, item ->
-                        DuskPoster(item, onClick = { onPlay(moodItems, i) }, onLongClick = { onLongPress(item) })
-                    }
-                }
-            }
+        val playOne: (Item) -> Unit = { onPlay(listOf(it), 0) }
+        if (favorites.isNotEmpty()) {
+            item { DuskSectionTitle(context.getString(R.string.tab_favorites), { onTab(Tab.FAVORITES) }) }
+            item { PosterRow(favorites, playOne) }
         }
-        posterRow(favorites, context.getString(R.string.tab_favorites), Tab.FAVORITES)
-        posterRow(series, context.getString(R.string.new_series), Tab.SERIES)
-        posterRow(recentChannels, context.getString(R.string.recent_channels), Tab.LIVE)
-        if (because != null) posterRow(because.second, context.getString(R.string.because_you_watched_fmt, because.first), null)
+        if (recentChannels.isNotEmpty()) {
+            item { DuskSectionTitle(context.getString(R.string.recent_channels), null) }
+            item { PosterRow(recentChannels, playOne) }
+        }
+        if (recent.isNotEmpty()) {
+            item { DuskSectionTitle(context.getString(R.string.recently_added), { onTab(Tab.MOVIES) }) }
+            item { PosterRow(recent, playOne) }
+        }
+        if (because != null) {
+            item { DuskSectionTitle(context.getString(R.string.because_you_watched_fmt, because.first), null) }
+            item { PosterRow(because.second, playOne) }
+        }
     }
 }
 
 /** One featured film filling the top of the screen: picture, spaced tagline, big serif title, Watch. */
 @Composable
-private fun DuskHeroPage(item: Item, onWatch: () -> Unit) {
+private fun DuskHeroPage(item: Item, onFavorite: () -> Unit, onWatch: () -> Unit) {
     val hero = rememberHeroInfo(item)
     val bg = MaterialTheme.colorScheme.background
     Box(Modifier.fillMaxSize().clickable(onClick = onWatch)) {
@@ -273,24 +231,32 @@ private fun DuskHeroPage(item: Item, onWatch: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(16.dp))
-            Row(
-                Modifier
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(MaterialTheme.colorScheme.primary)
-                    .clickable(onClick = onWatch)
-                    .padding(horizontal = 22.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Filled.PlayArrow, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.hero_watch), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimary)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier
+                        .goldGlass(primary = true)
+                        .clickable(onClick = onWatch)
+                        .padding(horizontal = 24.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Filled.PlayArrow, null, tint = GoldInk, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.hero_watch), style = MaterialTheme.typography.labelLarge, color = GoldInk)
+                }
+                Spacer(Modifier.width(10.dp))
+                Box(
+                    Modifier.size(42.dp).goldGlass(primary = false).clickable(onClick = onFavorite),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Filled.Add, stringResource(R.string.tab_favorites), tint = GoldText, modifier = Modifier.size(20.dp))
+                }
             }
         }
     }
 }
 
 @Composable
-private fun DuskSectionTitle(title: String, onSeeAll: (() -> Unit)?) {
+private fun DuskSectionTitle(title: String, onSeeAll: (() -> Unit)?, trailing: String? = null) {
     Row(
         Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -303,11 +269,14 @@ private fun DuskSectionTitle(title: String, onSeeAll: (() -> Unit)?) {
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
+        if (trailing != null && onSeeAll == null) {
+            Text(trailing, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         if (onSeeAll != null) {
             Text(
-                stringResource(R.string.dusk_see_all),
+                stringResource(R.string.view_all) + " ›",
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onSeeAll).padding(8.dp),
             )
         }

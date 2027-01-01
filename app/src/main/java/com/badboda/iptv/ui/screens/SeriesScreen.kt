@@ -1,5 +1,6 @@
 package com.badboda.iptv.ui.screens
 
+import com.badboda.iptv.ui.theme.goldGlassSafe
 import com.badboda.iptv.ui.theme.tvFocusRing
 import com.badboda.iptv.ui.theme.appBackground
 import android.widget.Toast
@@ -198,7 +199,8 @@ fun SeriesScreen(
                 Button(
                     onClick = { if (seasonEpisodes.isNotEmpty()) playEpisode(nextIndex) },
                     enabled = seasonEpisodes.isNotEmpty(),
-                    modifier = Modifier.weight(1f).height(52.dp).focusRequester(playFocus),
+                    colors = com.badboda.iptv.ui.theme.goldButtonColors(),
+                    modifier = Modifier.weight(1f).height(52.dp).goldGlassSafe(true).focusRequester(playFocus),
                 ) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
@@ -221,7 +223,8 @@ fun SeriesScreen(
                             Toast.LENGTH_SHORT,
                         ).show()
                     },
-                    modifier = Modifier.size(52.dp),
+                    colors = com.badboda.iptv.ui.theme.goldIconButtonColors(),
+                    modifier = Modifier.size(52.dp).goldGlassSafe(false),
                 ) {
                     Icon(
                         if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
@@ -292,7 +295,11 @@ fun SeriesScreen(
                         ) {
                             items(seasons) { s ->
                                 FilterChip(
-                    modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
+                    modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                        .then(if (com.badboda.iptv.ui.theme.LocalDusk.current) Modifier.goldGlassSafe(s == season) else Modifier),
+                                    colors = com.badboda.iptv.ui.theme.goldChipColors(),
+                                    border = if (com.badboda.iptv.ui.theme.LocalDusk.current) null else androidx.compose.material3.FilterChipDefaults.filterChipBorder(true, s == season),
+                                    shape = if (com.badboda.iptv.ui.theme.LocalDusk.current) androidx.compose.foundation.shape.CircleShape else androidx.compose.material3.FilterChipDefaults.shape,
                                     selected = s == season,
                                     onClick = { season = s },
                                     label = { Text(stringResource(R.string.season_fmt, s)) },
