@@ -201,7 +201,12 @@ private fun CompactHero(picks: List<Item>, modifier: Modifier, onWatch: (Item) -
         }
         Box(
             Modifier.fillMaxSize().background(
-                Brush.horizontalGradient(listOf(Color(0xEE120E1E), Color(0x99120E1E), Color.Transparent)),
+                // Dark behind the text: on the left, or on the right in Arabic.
+                Brush.horizontalGradient(
+                    listOf(Color(0xEE120E1E), Color(0x99120E1E), Color.Transparent).let {
+                        if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) it.reversed() else it
+                    },
+                ),
             ),
         )
         Column(
