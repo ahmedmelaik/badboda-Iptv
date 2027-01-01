@@ -77,6 +77,7 @@ import com.badboda.iptv.data.favKey
 import com.badboda.iptv.ui.FocusCard
 import com.badboda.iptv.ui.Initials
 import com.badboda.iptv.ui.MessageBox
+import com.badboda.iptv.ui.isTv
 import com.badboda.iptv.ui.UiState
 import com.badboda.iptv.ui.theme.LocalAppStyle
 import com.badboda.iptv.ui.theme.appBackground
@@ -116,6 +117,10 @@ internal fun TvLayout(
 ) {
     val lib = state.library
     val searchFocus = remember { FocusRequester() }
+    // A phone held sideways: short screen, so a slim rail, a smaller top bar and the compact home.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480 &&
+        !remember { context.isTv() }
     val homeStyle by com.badboda.iptv.data.AppPrefs.tvHome
     val glass = homeStyle == com.badboda.iptv.data.AppPrefs.HOME_GLASS
     val cinematicHome = homeStyle == com.badboda.iptv.data.AppPrefs.HOME_CINEMATIC &&
@@ -125,9 +130,10 @@ internal fun TvLayout(
     val forceDark = (glass || homeStyle == com.badboda.iptv.data.AppPrefs.HOME_CINEMATIC) && !LocalAppStyle.current.dark
     MaybeDark(forceDark) {
     Box(Modifier.fillMaxSize().then(if (glass) Modifier.glassBackground() else Modifier.appBackground())) {
-    if (cinematicHome) CinematicBackdrop(backdrop)
+    if (cinematicHome && !compact) CinematicBackdrop(backdrop)
     Row(Modifier.fillMaxSize().statusBarsPadding()) {
         NavRail(
+            compact = compact,
             glass = glass,
             tab = tab,
             onTab = onTab,
@@ -141,8 +147,9 @@ internal fun TvLayout(
                 .weight(1f)
                 .fillMaxHeight()
                 .then(
-                    if (glass) Modifier.padding(top = 18.dp, bottom = 18.dp, end = 22.dp).glassPanel().padding(horizontal = 20.dp)
-                    else Modifier.padding(end = 20.dp),
+                    if (glass && compact) Modifier.padding(top = 8.dp, bottom = 8.dp, end = 10.dp).glassPanel().padding(horizontal = 12.dp)
+                    else if (glass) Modifier.padding(top = 18.dp, bottom = 18.dp, end = 22.dp).glassPanel().padding(horizontal = 20.dp)
+                    else Modifier.padding(end = if (compact) 12.dp else 20.dp),
                 ),
         ) {
             TvTopBar(
@@ -153,6 +160,7 @@ internal fun TvLayout(
                 onQuery = onQuery,
                 searchFocus = searchFocus,
                 onRefresh = onRefresh,
+                compact = compact,
             )
             when {
                 lib == null && state.loading -> com.badboda.iptv.ui.SkeletonFeed(tall = true)
@@ -161,6 +169,18 @@ internal fun TvLayout(
                     body = state.error,
                     actionLabel = stringResource(R.string.retry),
                     onAction = onRefresh,
+                )
+                tab == Tab.HOME && query.isBlank() && compact -> CompactHomeFeed(
+                    sectionCounts = sectionCounts,
+                    onTab = onTab,
+                    lib = lib,
+                    state = state,
+                    resume = resume,
+                    favorites = favorites,
+                    onResume = onResume,
+                    onRemoveResume = onRemoveResume,
+                    onPlay = onPlay,
+                    onLongPress = onLongPress,
                 )
                 tab == Tab.HOME && query.isBlank() && homeStyle == com.badboda.iptv.data.AppPrefs.HOME_CINEMATIC -> CinematicHome(
                     lib = lib,
@@ -199,12 +219,12 @@ internal fun TvLayout(
                     if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
                     Row(Modifier.fillMaxSize()) {
                         if (tab != Tab.FAVORITES && tab != Tab.HOME && query.isBlank()) {
-                            CategoryColumn(categories, counts, category, onCategory, onManageCategories, if (tab == Tab.LIVE) onGuide else null)
-                            Spacer(Modifier.width(16.dp))
+                            CategoryColumn(categories, counts, category, onCategory, onManageCategories, if (tab == Tab.LIVE) onGuide else null, if (compact) 170.dp else 230.dp)
+                            Spacer(Modifier.width(if (compact) 10.dp else 16.dp))
                         }
                         Column(Modifier.weight(1f)) {
                             if (tab == Tab.FAVORITES) FavoriteSortChips(Modifier.padding(bottom = 8.dp))
-                            Box(Modifier.weight(1f)) { GlowGrid(visible, state, onPlay, onLongPress) }
+                            Box(Modifier.weight(1f)) { GlowGrid(visible, state, onPlay, onLongPress, compact) }
                         }
                     }
                 }
@@ -224,6 +244,7 @@ private fun MaybeDark(on: Boolean, content: @Composable () -> Unit) {
 
 @Composable
 private fun NavRail(
+    compact: Boolean = false,
     glass: Boolean = false,
     tab: Tab,
     onTab: (Tab) -> Unit,
@@ -237,8 +258,10 @@ private fun NavRail(
     LaunchedEffect(Unit) { if (requestInitialFocus) runCatching { first.requestFocus() } }
     Column(
         Modifier
-            .padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 16.dp)
-            .width(80.dp)
+            .then(
+                if (compact) Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp, end = 10.dp).width(50.dp)
+                else Modifier.padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 16.dp).width(80.dp),
+            )
             .fillMaxHeight()
             .then(
                 // Glass: a floating see-through pill; otherwise the usual soft card.
@@ -246,29 +269,29 @@ private fun NavRail(
                 else Modifier.softCard(RoundedCornerShape(30.dp), 30.dp, if (style.dark) Color(0x22FFFFFF) else null),
             )
             .verticalScroll(rememberScrollState())
-            .padding(vertical = 14.dp),
+            .padding(vertical = if (compact) 8.dp else 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
     ) {
         // Current profile: press to switch.
-        ProfileButton(size = 44.dp)
-        Spacer(Modifier.height(6.dp))
-        RailButton(R.string.home, tab == Tab.HOME, Modifier.focusRequester(first), { onTab(Tab.HOME) }) { sel, tint ->
+        ProfileButton(size = if (compact) 30.dp else 44.dp)
+        Spacer(Modifier.height(if (compact) 2.dp else 6.dp))
+        RailButton(compact, R.string.home, tab == Tab.HOME, Modifier.focusRequester(first), { onTab(Tab.HOME) }) { sel, tint ->
             NavIcon(0, sel, tint, 24.dp)
         }
-        RailButton(R.string.tab_live, tab == Tab.LIVE, onClick = { onTab(Tab.LIVE) }) { sel, tint -> NavIcon(1, sel, tint, 24.dp) }
-        RailButton(R.string.tab_movies, tab == Tab.MOVIES, onClick = { onTab(Tab.MOVIES) }) { sel, tint -> NavIcon(2, sel, tint, 24.dp) }
-        RailButton(R.string.tab_series, tab == Tab.SERIES, onClick = { onTab(Tab.SERIES) }) { sel, tint -> NavIcon(3, sel, tint, 24.dp) }
-        RailButton(R.string.tab_favorites, tab == Tab.FAVORITES, onClick = { onTab(Tab.FAVORITES) }) { _, tint ->
+        RailButton(compact, R.string.tab_live, tab == Tab.LIVE, onClick = { onTab(Tab.LIVE) }) { sel, tint -> NavIcon(1, sel, tint, 24.dp) }
+        RailButton(compact, R.string.tab_movies, tab == Tab.MOVIES, onClick = { onTab(Tab.MOVIES) }) { sel, tint -> NavIcon(2, sel, tint, 24.dp) }
+        RailButton(compact, R.string.tab_series, tab == Tab.SERIES, onClick = { onTab(Tab.SERIES) }) { sel, tint -> NavIcon(3, sel, tint, 24.dp) }
+        RailButton(compact, R.string.tab_favorites, tab == Tab.FAVORITES, onClick = { onTab(Tab.FAVORITES) }) { _, tint ->
             Icon(Icons.Filled.Favorite, null, tint = tint, modifier = Modifier.size(22.dp))
         }
-        RailButton(R.string.search, false, onClick = onSearch) { _, tint ->
+        RailButton(compact, R.string.search, false, onClick = onSearch) { _, tint ->
             Icon(Icons.Filled.Search, null, tint = tint, modifier = Modifier.size(22.dp))
         }
-        RailButton(R.string.downloads, false, onClick = onDownloads) { _, tint ->
+        RailButton(compact, R.string.downloads, false, onClick = onDownloads) { _, tint ->
             Icon(AppIcons.Download, null, tint = tint, modifier = Modifier.size(22.dp))
         }
-        RailButton(R.string.playlists, false, onClick = onSettings) { _, tint ->
+        RailButton(compact, R.string.playlists, false, onClick = onSettings) { _, tint ->
             Icon(Icons.Filled.Settings, null, tint = tint, modifier = Modifier.size(22.dp))
         }
     }
@@ -277,6 +300,7 @@ private fun NavRail(
 /** Big rounded-square section button: glows in the accent colour when selected, grows when focused. */
 @Composable
 private fun RailButton(
+    compact: Boolean,
     label: Int,
     selected: Boolean,
     modifier: Modifier = Modifier,
@@ -297,7 +321,7 @@ private fun RailButton(
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier
-                .size(50.dp)
+                .size(if (compact) 36.dp else 50.dp)
                 .zIndex(if (focused) 1f else 0f)
                 .focusScale { if (light) 1f else animated }
                 .graphicsLayer {
@@ -320,7 +344,7 @@ private fun RailButton(
         ) {
             icon(selected, tint)
         }
-        Text(
+        if (!compact) Text(
             stringResource(label),
             style = MaterialTheme.typography.labelSmall,
             color = if (selected || focused) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -343,14 +367,15 @@ private fun TvTopBar(
     onQuery: (String) -> Unit,
     searchFocus: FocusRequester,
     onRefresh: () -> Unit,
+    compact: Boolean = false,
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 12.dp),
+        Modifier.fillMaxWidth().padding(top = if (compact) 6.dp else 18.dp, bottom = if (compact) 6.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(title, style = MaterialTheme.typography.headlineSmall, maxLines = 1)
+                Text(title, style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall, maxLines = 1)
                 if (count != null) {
                     Text(
                         "  ·  " + stringResource(R.string.items_count_fmt, count),
@@ -360,7 +385,7 @@ private fun TvTopBar(
                     )
                 }
             }
-            Text(
+            if (!compact) Text(
                 "Bod Tv  ·  $sourceName",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -372,8 +397,8 @@ private fun TvTopBar(
         val pillFocused by pillSource.collectIsFocusedAsState()
         Row(
             Modifier
-                .width(320.dp)
-                .height(46.dp)
+                .width(if (compact) 260.dp else 320.dp)
+                .height(if (compact) 38.dp else 46.dp)
                 .softCard(RoundedCornerShape(26.dp), 26.dp)
                 .border(2.dp, if (pillFocused) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(26.dp))
                 .clip(RoundedCornerShape(26.dp))
@@ -419,7 +444,7 @@ private fun TvTopBar(
         Spacer(Modifier.width(12.dp))
         IconButton(
             onClick = onRefresh,
-            modifier = Modifier.size(52.dp).softCard(CircleShape, 26.dp),
+            modifier = Modifier.size(if (compact) 40.dp else 52.dp).softCard(CircleShape, 26.dp),
         ) {
             Icon(Icons.Filled.Refresh, stringResource(R.string.refresh))
         }
@@ -470,17 +495,17 @@ private fun Pill(label: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun GlowGrid(items: List<Item>, state: UiState, onPlay: (List<Item>, Int) -> Unit, onLongPress: (Item) -> Unit) {
+private fun GlowGrid(items: List<Item>, state: UiState, onPlay: (List<Item>, Int) -> Unit, onLongPress: (Item) -> Unit, compact: Boolean = false) {
     if (items.isEmpty()) {
         MessageBox(title = stringResource(R.string.empty))
         return
     }
     val live = items.first().kind == ContentKind.LIVE
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(if (live) 150.dp else 122.dp),
+        columns = GridCells.Adaptive(if (live) (if (compact) 118.dp else 150.dp) else (if (compact) 96.dp else 122.dp)),
         contentPadding = PaddingValues(top = 4.dp, bottom = 40.dp, start = 4.dp, end = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 14.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 16.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         itemsIndexed(items, contentType = { _, _ -> "card" }) { i, item ->
@@ -605,10 +630,11 @@ private fun CategoryColumn(
     onSelect: (String?) -> Unit,
     onManage: () -> Unit,
     onGuide: (() -> Unit)? = null,
+    width: Dp = 230.dp,
 ) {
     val other = stringResource(R.string.other)
     LazyColumn(
-        Modifier.width(230.dp).fillMaxHeight(),
+        Modifier.width(width).fillMaxHeight(),
         contentPadding = PaddingValues(top = 2.dp, bottom = 40.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
