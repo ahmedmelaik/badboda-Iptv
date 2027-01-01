@@ -1,5 +1,6 @@
 package com.badboda.iptv.ui.screens
 
+import com.badboda.iptv.ui.theme.buttonFocusRing
 import com.badboda.iptv.ui.theme.tvFocusRing
 import com.badboda.iptv.ui.theme.appBackground
 import android.content.Intent
@@ -112,13 +113,13 @@ fun AddSourceScreen(
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
-                    modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
+                    modifier = Modifier.buttonFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
                     selected = type == SourceType.XTREAM,
                     onClick = { type = SourceType.XTREAM },
                     label = { Text(stringResource(R.string.type_xtream)) },
                 )
                 FilterChip(
-                    modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
+                    modifier = Modifier.buttonFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
                     selected = type == SourceType.M3U,
                     onClick = { type = SourceType.M3U },
                     label = { Text(stringResource(R.string.type_m3u)) },
@@ -182,9 +183,9 @@ fun AddSourceScreen(
                     Text(stringResource(R.string.live_format), style = MaterialTheme.typography.labelLarge)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
-                    modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)), selected = liveFormat == "ts", onClick = { liveFormat = "ts" }, label = { Text("TS") })
+                    modifier = Modifier.buttonFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)), selected = liveFormat == "ts", onClick = { liveFormat = "ts" }, label = { Text("TS") })
                         FilterChip(
-                    modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)), selected = liveFormat == "m3u8", onClick = { liveFormat = "m3u8" }, label = { Text("HLS (m3u8)") })
+                    modifier = Modifier.buttonFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)), selected = liveFormat == "m3u8", onClick = { liveFormat = "m3u8" }, label = { Text("HLS (m3u8)") })
                     }
                 }
                 if (type == SourceType.M3U) {

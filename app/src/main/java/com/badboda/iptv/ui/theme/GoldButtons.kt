@@ -194,3 +194,8 @@ fun FilterChip(
 /** Icon colour inside a button: follows the button in Dusk (dark on gold), [normal] elsewhere. */
 @Composable
 fun buttonIconTint(normal: Color): Color = if (LocalDusk.current) LocalContentColor.current else normal
+
+/** Remote focus ring for these buttons and chips. Dusk buttons draw their own ring, so none is added there. */
+@Composable
+fun Modifier.buttonFocusRing(shape: androidx.compose.ui.graphics.Shape = CircleShape): Modifier =
+    if (LocalDusk.current) this else tvFocusRing(shape)

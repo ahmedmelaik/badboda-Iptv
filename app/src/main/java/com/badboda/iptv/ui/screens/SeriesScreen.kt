@@ -1,5 +1,6 @@
 package com.badboda.iptv.ui.screens
 
+import com.badboda.iptv.ui.theme.buttonFocusRing
 import com.badboda.iptv.ui.theme.tvFocusRing
 import com.badboda.iptv.ui.theme.appBackground
 import android.widget.Toast
@@ -293,7 +294,7 @@ fun SeriesScreen(
                         ) {
                             items(seasons) { s ->
                                 FilterChip(
-                    modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
+                    modifier = Modifier.buttonFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
                                     selected = s == season,
                                     onClick = { season = s },
                                     label = { Text(stringResource(R.string.season_fmt, s)) },
