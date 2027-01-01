@@ -109,6 +109,8 @@ internal fun rememberHeroInfo(item: Item): HeroInfo {
         HeroInfo(item, null, null, listOf(kindLabel(context, item), item.group).filter { it.isNotBlank() }.joinToString(" · "))
     }
     val info by produceState(basic, item) {
+        // The same slot can be given another title (rotating banners): start from its own basics.
+        value = basic
         val tmdb = (context.applicationContext as BadbodaApp).repo.tmdb
         if (!tmdb.enabled) return@produceState
         runCatching {
