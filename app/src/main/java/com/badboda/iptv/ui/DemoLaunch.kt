@@ -12,4 +12,7 @@ object DemoLaunch {
     var screen: String? = null
     /** Screenshot tests: open the programme guide once the playlist is in. */
     var guide = false
+
+    /** Screenshot tests on the TV emulator: lay out as a phone would ("--ez phone true"). */
+    var phone = false
 }

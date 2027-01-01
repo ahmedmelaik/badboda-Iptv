@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.SELF_UPDATE && intent?.getBooleanExtra("demo", false) == true) {
             DemoLaunch.active = true
             DemoLaunch.tab = intent.getStringExtra("tab")?.let { t -> Tab.entries.firstOrNull { it.name == t } }
+            DemoLaunch.phone = intent.getBooleanExtra("phone", false)
             DemoLaunch.screen = intent.getStringExtra("screen")?.takeIf { it.isNotBlank() && it != "none" }
             intent.getStringExtra("homeStyle")?.takeIf { it.isNotBlank() }?.let {
                 com.badboda.iptv.data.AppPrefs.setTvHome(this, it)

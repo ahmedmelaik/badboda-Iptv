@@ -120,7 +120,7 @@ internal fun TvLayout(
     // A phone held sideways: short screen, so a slim rail, a smaller top bar and the compact home.
     val context = androidx.compose.ui.platform.LocalContext.current
     val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480 &&
-        !remember { context.isTv() }
+        (com.badboda.iptv.ui.DemoLaunch.phone || !remember { context.isTv() })
     val homeStyle by com.badboda.iptv.data.AppPrefs.tvHome
     val glass = homeStyle == com.badboda.iptv.data.AppPrefs.HOME_GLASS
     val cinematicHome = homeStyle == com.badboda.iptv.data.AppPrefs.HOME_CINEMATIC &&
