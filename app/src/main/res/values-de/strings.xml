@@ -312,4 +312,11 @@
     <string name="guide_title">TV-Programm</string>
     <string name="guide_no_info">Keine Programminformationen</string>
     <string name="field_epg_url">Adresse des TV-Programms (XMLTV, optional)</string>
+    <string name="tmdb_switched_off">Aus: Filme und Serien zeigen nur, was dein Abo liefert. Es wird nichts an TMDB gesendet.</string>
+    <string name="downloads_folder">Download-Ordner</string>
+    <string name="downloads_folder_hint">Jeder Film und jede Serie bekommt darin einen eigenen Ordner. Neue Downloads landen im neuen Ordner.</string>
+    <string name="downloads_folder_change">Ordner ändern</string>
+    <string name="downloads_folder_default">Zurück zu Downloads/bodtv</string>
+    <string name="downloads_folder_none">Dieses Gerät hat keine Ordnerauswahl, daher bleiben Downloads in Downloads/bodtv.</string>
+    <string name="downloads_folder_failed">In diesem Ordner kann nicht gespeichert werden. Wähle einen anderen.</string>
 </resources>

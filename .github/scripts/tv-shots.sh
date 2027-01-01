@@ -95,6 +95,14 @@ adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es tab HOME --es screen sources; sleep 12
 for i in 1 2 3 4 5; do adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 0.6; done
 adb exec-out screencap -p > shots/tv-35-settings-chip.png
+# Phone held sideways (about 915 x 411 dp): the home as phone users see it.
+adb shell wm size 1080x2400; adb shell wm density 420; adb shell settings put system user_rotation 1; sleep 3
+adb shell wm size 2400x1080; sleep 2
+adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es tab HOME --es screen none --es homeStyle classic; sleep 14
+adb exec-out screencap -p > shots/tv-36-phone-land-home.png
+adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es tab MOVIES --es screen none; sleep 12
+adb exec-out screencap -p > shots/tv-37-phone-land-movies.png
+adb shell wm size reset; adb shell wm density reset; sleep 3
 # Languages: Arabic home, French settings, then back to the device language.
 adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es tab HOME --es screen none --es lang ar; sleep 14
 adb exec-out screencap -p > shots/tv-31-home-ar.png

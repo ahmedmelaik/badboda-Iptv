@@ -320,4 +320,11 @@
     <string name="guide_title">TV guide</string>
     <string name="guide_no_info">No programme information</string>
     <string name="field_epg_url">Programme guide URL (XMLTV, optional)</string>
+    <string name="tmdb_switched_off">Off: movies and series show only what your subscription provides. Nothing is sent to TMDB.</string>
+    <string name="downloads_folder">Download folder</string>
+    <string name="downloads_folder_hint">Each movie or series gets its own folder inside it. A new folder is used for new downloads.</string>
+    <string name="downloads_folder_change">Change folder</string>
+    <string name="downloads_folder_default">Back to Downloads/bodtv</string>
+    <string name="downloads_folder_none">This device has no folder picker, so downloads stay in Downloads/bodtv.</string>
+    <string name="downloads_folder_failed">Can\'t save to this folder. Choose another one.</string>
 </resources>

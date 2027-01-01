@@ -312,4 +312,11 @@
     <string name="guide_title">Guía de TV</string>
     <string name="guide_no_info">Sin información de programación</string>
     <string name="field_epg_url">URL de la guía de programación (XMLTV, opcional)</string>
+    <string name="tmdb_switched_off">Desactivado: las películas y series muestran solo lo que da tu suscripción. No se envía nada a TMDB.</string>
+    <string name="downloads_folder">Carpeta de descargas</string>
+    <string name="downloads_folder_hint">Cada película o serie tiene su propia carpeta dentro. La nueva carpeta se usa para las nuevas descargas.</string>
+    <string name="downloads_folder_change">Cambiar carpeta</string>
+    <string name="downloads_folder_default">Volver a Downloads/bodtv</string>
+    <string name="downloads_folder_none">Este dispositivo no tiene selector de carpetas, así que las descargas siguen en Downloads/bodtv.</string>
+    <string name="downloads_folder_failed">No se puede guardar en esta carpeta. Elige otra.</string>
 </resources>

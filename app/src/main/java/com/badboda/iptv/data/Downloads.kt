@@ -79,6 +79,79 @@ object Downloads {
 
     fun wifiOnly(context: Context): Boolean = settings(context).getBoolean("wifi_only", false)
 
+    // ------------------------------------------------------------ the download folder
+
+    /** A folder the user picked (Storage Access Framework tree), or null for Downloads/bodtv. */
+    fun customFolder(context: Context): Uri? {
+        val s = settings(context).getString("tree", null) ?: return null
+        val uri = Uri.parse(s)
+        // Still allowed to write there? (The permission goes if the folder or the card is gone.)
+        val granted = context.contentResolver.persistedUriPermissions.any { it.uri == uri && it.isWritePermission }
+        return uri.takeIf { granted }
+    }
+
+    fun setCustomFolder(context: Context, tree: Uri?) {
+        val resolver = context.contentResolver
+        settings(context).getString("tree", null)?.let { old ->
+            if (old != tree?.toString()) runCatching {
+                resolver.releasePersistableUriPermission(
+                    Uri.parse(old),
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            }
+        }
+        if (tree == null) {
+            settings(context).edit().remove("tree").apply()
+            return
+        }
+        resolver.takePersistableUriPermission(
+            tree,
+            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+        )
+        settings(context).edit().putString("tree", tree.toString()).apply()
+    }
+
+    /** How to show the folder: "Downloads/bodtv", or the picked folder's path ("Movies/IPTV"). */
+    fun folderLabel(context: Context): String {
+        val tree = customFolder(context) ?: return "Downloads/bodtv"
+        val id = runCatching { android.provider.DocumentsContract.getTreeDocumentId(tree) }.getOrNull() ?: return tree.toString()
+        // "primary:Movies/IPTV" → "Movies/IPTV"; a memory card shows its id before the colon.
+        val (volume, path) = id.substringBefore(':') to id.substringAfter(':', "")
+        return if (volume == "primary") path.ifBlank { "/" } else "$volume/$path".trimEnd('/')
+    }
+
+    /** Finds or creates [name] as a folder inside [parent] (a document in a picked tree). */
+    private fun childFolder(context: Context, tree: Uri, parent: Uri, name: String): Uri {
+        val resolver = context.contentResolver
+        val children = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(
+            tree,
+            android.provider.DocumentsContract.getDocumentId(parent),
+        )
+        resolver.query(
+            children,
+            arrayOf(
+                android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE,
+            ),
+            null,
+            null,
+            null,
+        )?.use { c ->
+            while (c.moveToNext()) {
+                if (c.getString(1) == name && c.getString(2) == android.provider.DocumentsContract.Document.MIME_TYPE_DIR) {
+                    return android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(0))
+                }
+            }
+        }
+        return android.provider.DocumentsContract.createDocument(
+            resolver,
+            parent,
+            android.provider.DocumentsContract.Document.MIME_TYPE_DIR,
+            name,
+        ) ?: error("Can't create the folder")
+    }
+
     fun setWifiOnly(context: Context, value: Boolean) {
         settings(context).edit().putBoolean("wifi_only", value).apply()
         // Restart the queue with the new network rule.
@@ -172,8 +245,13 @@ object Downloads {
     internal fun deleteFile(context: Context, meta: JSONObject) {
         val dest = meta.optString("u").takeIf { it.isNotBlank() } ?: return
         runCatching {
-            if (dest.startsWith("content://")) context.contentResolver.delete(Uri.parse(dest), null, null)
-            else File(dest).delete()
+            val uri = Uri.parse(dest)
+            when {
+                dest.startsWith("content://") && android.provider.DocumentsContract.isDocumentUri(context, uri) ->
+                    android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri)
+                dest.startsWith("content://") -> context.contentResolver.delete(uri, null, null)
+                else -> File(dest).delete()
+            }
         }
     }
 
@@ -209,6 +287,17 @@ object Downloads {
         if (!fresh) meta.optString("u").takeIf { it.isNotBlank() }?.let { return it }
         val dir = meta.optString("dir")
         val file = meta.optString("f").ifBlank { "video.mp4" }
+        // A folder the user picked in Settings: the title's folder inside it.
+        customFolder(context)?.let { tree ->
+            val root = android.provider.DocumentsContract.buildDocumentUriUsingTree(
+                tree,
+                android.provider.DocumentsContract.getTreeDocumentId(tree),
+            )
+            val parent = if (dir.isNotBlank()) childFolder(context, tree, root, dir) else root
+            val doc = android.provider.DocumentsContract.createDocument(context.contentResolver, parent, mimeFor(file), file)
+                ?: error("Can't create the file")
+            return doc.toString()
+        }
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val values = ContentValues().apply {
                 put(MediaStore.Downloads.DISPLAY_NAME, file)

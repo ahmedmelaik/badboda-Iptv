@@ -312,4 +312,11 @@
     <string name="guide_title">دليل البرامج</string>
     <string name="guide_no_info">لا توجد معلومات عن البرامج</string>
     <string name="field_epg_url">رابط دليل البرامج (XMLTV، اختياري)</string>
+    <string name="tmdb_switched_off">غير مفعّلة: تعرض الأفلام والمسلسلات ما يوفّره اشتراكك فقط، ولا يُرسل أي شيء إلى TMDB.</string>
+    <string name="downloads_folder">مجلد التنزيلات</string>
+    <string name="downloads_folder_hint">لكل فيلم أو مسلسل مجلد خاص داخله. يُستخدم المجلد الجديد للتنزيلات الجديدة.</string>
+    <string name="downloads_folder_change">تغيير المجلد</string>
+    <string name="downloads_folder_default">العودة إلى Downloads/bodtv</string>
+    <string name="downloads_folder_none">لا يوجد مستعرض مجلدات على هذا الجهاز، لذا تبقى التنزيلات في Downloads/bodtv.</string>
+    <string name="downloads_folder_failed">تعذّر الحفظ في هذا المجلد. اختر مجلدًا آخر.</string>
 </resources>

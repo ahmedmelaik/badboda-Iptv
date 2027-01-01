@@ -39,7 +39,14 @@ class TmdbApi(context: Context, private val http: OkHttpClient, private val json
             prefs.edit().putString("token", value.trim()).apply()
         }
 
-    val enabled: Boolean get() = token.isNotBlank()
+    /** The user's on/off switch in Settings (on by default). Off: no TMDB requests at all. */
+    var switchedOn: Boolean
+        get() = prefs.getBoolean("on", true)
+        set(value) {
+            prefs.edit().putBoolean("on", value).apply()
+        }
+
+    val enabled: Boolean get() = switchedOn && token.isNotBlank()
 
     private val arabic: Boolean get() = AppLanguage.effective() == "ar"
 

@@ -31,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -499,6 +500,8 @@ private fun ThemeSettings() {
 private fun TmdbSettings(current: String, onSave: (String) -> Unit) {
     var text by remember(current) { mutableStateOf(current) }
     val context = androidx.compose.ui.platform.LocalContext.current
+    val tmdb = remember { (context.applicationContext as com.badboda.iptv.BadbodaApp).repo.tmdb }
+    var on by remember { mutableStateOf(tmdb.switchedOn) }
     Column(
         Modifier
             .fillMaxWidth()
@@ -506,13 +509,35 @@ private fun TmdbSettings(current: String, onSave: (String) -> Unit) {
             .settingsCard()
             .padding(16.dp),
     ) {
-        Text(stringResource(R.string.tmdb_title), style = MaterialTheme.typography.titleMedium)
+        // The whole title row switches TMDB on / off.
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                .clickable { on = !on; tmdb.switchedOn = on }
+                .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.tmdb_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            androidx.compose.material3.Switch(
+                checked = on,
+                onCheckedChange = null,
+                modifier = Modifier.focusProperties { canFocus = false },
+            )
+        }
         Spacer(Modifier.height(4.dp))
         Text(
-            stringResource(if (current.isNotBlank()) R.string.tmdb_on else R.string.tmdb_off),
+            stringResource(
+                when {
+                    !on -> R.string.tmdb_switched_off
+                    current.isNotBlank() -> R.string.tmdb_on
+                    else -> R.string.tmdb_off
+                },
+            ),
             style = MaterialTheme.typography.bodySmall,
-            color = if (current.isNotBlank()) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (on && current.isNotBlank()) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (!on) return@Column
         Spacer(Modifier.height(10.dp))
         TvTextField(
             value = text,
@@ -643,6 +668,67 @@ private fun DownloadSettings() {
                 com.badboda.iptv.data.Downloads.setWifiOnly(context, it)
             },
         )
+    }
+    DownloadFolderSetting()
+}
+
+/** Where downloads are saved: Downloads/bodtv, or a folder the user picks (phone storage or a memory card). */
+@Composable
+private fun DownloadFolderSetting() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var label by remember { mutableStateOf(com.badboda.iptv.data.Downloads.folderLabel(context)) }
+    var custom by remember { mutableStateOf(com.badboda.iptv.data.Downloads.customFolder(context) != null) }
+    val picker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree(),
+    ) { tree ->
+        if (tree != null) {
+            runCatching { com.badboda.iptv.data.Downloads.setCustomFolder(context, tree) }
+                .onFailure {
+                    android.widget.Toast.makeText(context, R.string.downloads_folder_failed, android.widget.Toast.LENGTH_LONG).show()
+                }
+            label = com.badboda.iptv.data.Downloads.folderLabel(context)
+            custom = com.badboda.iptv.data.Downloads.customFolder(context) != null
+        }
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp)
+            .settingsCard()
+            .padding(16.dp),
+    ) {
+        Text(stringResource(R.string.downloads_folder), style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(4.dp))
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(R.string.downloads_folder_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                modifier = Modifier.tvFocusRing(),
+                onClick = {
+                    try {
+                        picker.launch(null)
+                    } catch (e: android.content.ActivityNotFoundException) {
+                        android.widget.Toast.makeText(context, R.string.downloads_folder_none, android.widget.Toast.LENGTH_LONG).show()
+                    }
+                },
+            ) { Text(stringResource(R.string.downloads_folder_change)) }
+            if (custom) {
+                TextButton(
+                    modifier = Modifier.tvFocusRing(),
+                    onClick = {
+                        com.badboda.iptv.data.Downloads.setCustomFolder(context, null)
+                        label = com.badboda.iptv.data.Downloads.folderLabel(context)
+                        custom = false
+                    },
+                ) { Text(stringResource(R.string.downloads_folder_default)) }
+            }
+        }
     }
 }
 

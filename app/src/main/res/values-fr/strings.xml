@@ -312,4 +312,11 @@
     <string name="guide_title">Guide TV</string>
     <string name="guide_no_info">Aucune information sur les programmes</string>
     <string name="field_epg_url">URL du guide des programmes (XMLTV, facultatif)</string>
+    <string name="tmdb_switched_off">Désactivé : films et séries n\'affichent que ce que fournit votre abonnement. Rien n\'est envoyé à TMDB.</string>
+    <string name="downloads_folder">Dossier de téléchargement</string>
+    <string name="downloads_folder_hint">Chaque film ou série a son propre dossier à l\'intérieur. Le nouveau dossier sert aux nouveaux téléchargements.</string>
+    <string name="downloads_folder_change">Changer de dossier</string>
+    <string name="downloads_folder_default">Revenir à Downloads/bodtv</string>
+    <string name="downloads_folder_none">Cet appareil n\'a pas de sélecteur de dossier : les téléchargements restent dans Downloads/bodtv.</string>
+    <string name="downloads_folder_failed">Impossible d\'enregistrer dans ce dossier. Choisissez-en un autre.</string>
 </resources>
