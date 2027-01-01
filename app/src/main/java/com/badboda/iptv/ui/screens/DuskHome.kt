@@ -33,7 +33,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -67,9 +66,9 @@ import com.badboda.iptv.data.favKey
 import com.badboda.iptv.ui.Initials
 import com.badboda.iptv.ui.UiState
 import com.badboda.iptv.ui.theme.DuskSerif
-import com.badboda.iptv.ui.theme.GoldInk
+import com.badboda.iptv.ui.theme.Button
+import com.badboda.iptv.ui.theme.FilledTonalIconButton
 import com.badboda.iptv.ui.theme.GoldText
-import com.badboda.iptv.ui.theme.goldGlass
 import kotlinx.coroutines.delay
 
 /** Small spaced-out capitals above a title ("SERIES · DRAMA · 2024"). */
@@ -140,6 +139,7 @@ internal fun DuskHomeFeed(
                 // Top bar over the picture.
                 Row(
                     Modifier.fillMaxWidth().statusBarsPadding().padding(start = 24.dp, end = 12.dp, top = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -148,14 +148,14 @@ internal fun DuskHomeFeed(
                         color = GoldText,
                         modifier = Modifier.weight(1f),
                     )
-                    IconButton(onClick = onSearch) {
-                        Icon(Icons.Filled.Search, stringResource(R.string.search), tint = Color.White)
+                    FilledTonalIconButton(onClick = onSearch, modifier = Modifier.size(38.dp), overPicture = true) {
+                        Icon(Icons.Filled.Search, stringResource(R.string.search), modifier = Modifier.size(20.dp))
                     }
-                    IconButton(onClick = onDownloads) {
-                        Icon(AppIcons.Download, stringResource(R.string.downloads), tint = Color.White)
+                    FilledTonalIconButton(onClick = onDownloads, modifier = Modifier.size(38.dp), overPicture = true) {
+                        Icon(AppIcons.Download, stringResource(R.string.downloads), modifier = Modifier.size(20.dp))
                     }
-                    IconButton(onClick = onSettings) {
-                        Icon(Icons.Filled.Settings, stringResource(R.string.playlists), tint = Color.White)
+                    FilledTonalIconButton(onClick = onSettings, modifier = Modifier.size(38.dp), overPicture = true) {
+                        Icon(Icons.Filled.Settings, stringResource(R.string.playlists), modifier = Modifier.size(20.dp))
                     }
                     ProfileButton(size = 32.dp)
                 }
@@ -232,23 +232,14 @@ private fun DuskHeroPage(item: Item, onFavorite: () -> Unit, onWatch: () -> Unit
             )
             Spacer(Modifier.height(16.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Row(
-                    Modifier
-                        .goldGlass(primary = true)
-                        .clickable(onClick = onWatch)
-                        .padding(horizontal = 24.dp, vertical = 11.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Filled.PlayArrow, null, tint = GoldInk, modifier = Modifier.size(18.dp))
+                Button(onClick = onWatch, play = true) {
+                    Icon(Icons.Filled.PlayArrow, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.hero_watch), style = MaterialTheme.typography.labelLarge, color = GoldInk)
+                    Text(stringResource(R.string.hero_watch), style = MaterialTheme.typography.labelLarge)
                 }
                 Spacer(Modifier.width(10.dp))
-                Box(
-                    Modifier.size(42.dp).goldGlass(primary = false).clickable(onClick = onFavorite),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Filled.Add, stringResource(R.string.tab_favorites), tint = GoldText, modifier = Modifier.size(20.dp))
+                FilledTonalIconButton(onClick = onFavorite, modifier = Modifier.size(40.dp), overPicture = true) {
+                    Icon(Icons.Filled.Add, stringResource(R.string.tab_favorites), modifier = Modifier.size(20.dp))
                 }
             }
         }
@@ -326,23 +317,6 @@ internal fun DuskPoster(item: Item, onClick: () -> Unit, onLongClick: () -> Unit
     }
 }
 
-@Composable
-private fun MoodChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Text(
-        label,
-        style = MaterialTheme.typography.labelLarge,
-        color = if (selected) colors.onPrimary else colors.onBackground,
-        maxLines = 1,
-        modifier = Modifier
-            .clip(RoundedCornerShape(20.dp))
-            .background(if (selected) colors.primary else colors.surfaceVariant)
-            .border(1.dp, if (selected) Color.Transparent else colors.outline, RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-    )
-}
-
 /** Dusk movie / series page top: the picture from the very top, tagline, serif title, details. */
 @Composable
 internal fun DuskDetailHero(
@@ -373,11 +347,12 @@ internal fun DuskDetailHero(
                 ),
             ),
         )
-        IconButton(
+        FilledTonalIconButton(
             onClick = onBack,
-            modifier = Modifier.statusBarsPadding().padding(8.dp).background(Color.Black.copy(alpha = 0.3f), CircleShape),
+            modifier = Modifier.statusBarsPadding().padding(12.dp).size(40.dp),
+            overPicture = true,
         ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = Color.White)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
         }
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 8.dp)) {
             if (!genre.isNullOrBlank()) {

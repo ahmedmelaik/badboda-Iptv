@@ -26,12 +26,12 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.badboda.iptv.ui.theme.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.OutlinedButton
+import com.badboda.iptv.ui.theme.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -261,7 +261,7 @@ internal fun SyncSettings(modifier: Modifier = Modifier) {
                     Button(
                     modifier = Modifier.tvFocusRing(), onClick = { linkDialog = true }) { Text(stringResource(R.string.sync_link_tv)) }
                 }
-                androidx.compose.material3.OutlinedButton(
+                OutlinedButton(
                     modifier = Modifier.tvFocusRing(), onClick = { sync.signOut() }) {
                     Text(stringResource(R.string.sync_sign_out))
                 }
@@ -296,7 +296,7 @@ internal fun SyncSettings(modifier: Modifier = Modifier) {
                     ) { Text(stringResource(R.string.sync_sign_in_google)) }
                 }
                 val pair: @Composable () -> Unit = {
-                    androidx.compose.material3.OutlinedButton(
+                    OutlinedButton(
                     modifier = Modifier.tvFocusRing(), onClick = { sync.startPairing() }, enabled = !st.busy) {
                         Text(stringResource(R.string.sync_use_code))
                     }

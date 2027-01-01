@@ -1,6 +1,5 @@
 package com.badboda.iptv.ui.screens
 
-import com.badboda.iptv.ui.theme.goldGlassSafe
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -18,7 +17,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.badboda.iptv.ui.theme.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -203,8 +202,6 @@ internal fun DownloadWideButton(
     val startDownload = rememberDownloadStarter()
 
     OutlinedButton(
-        colors = com.badboda.iptv.ui.theme.goldButtonColors(false),
-        border = com.badboda.iptv.ui.theme.goldOutline(androidx.compose.material3.ButtonDefaults.outlinedButtonBorder(true)),
         onClick = {
             when (status) {
                 Downloads.Status.None -> startDownload {
@@ -214,19 +211,19 @@ internal fun DownloadWideButton(
                 else -> menu = true
             }
         },
-        modifier = modifier.goldGlassSafe(false),
+        modifier = modifier,
     ) {
         when (status) {
             is Downloads.Status.Running, is Downloads.Status.Queued ->
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
             is Downloads.Status.Paused ->
-                Icon(AppIcons.Pause, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(AppIcons.Pause, contentDescription = null, tint = com.badboda.iptv.ui.theme.buttonIconTint(MaterialTheme.colorScheme.onSurfaceVariant))
             Downloads.Status.Done ->
-                Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = com.badboda.iptv.ui.theme.buttonIconTint(MaterialTheme.colorScheme.secondary))
             Downloads.Status.Failed ->
                 Icon(DownloadIcon, contentDescription = null, tint = MaterialTheme.colorScheme.error)
             Downloads.Status.None ->
-                Icon(DownloadIcon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+                Icon(DownloadIcon, contentDescription = null, tint = com.badboda.iptv.ui.theme.buttonIconTint(MaterialTheme.colorScheme.onSurface))
         }
         Spacer(Modifier.width(8.dp))
         Text(downloadStatusText(status))

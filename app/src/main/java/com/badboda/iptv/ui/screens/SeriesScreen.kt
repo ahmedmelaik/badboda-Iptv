@@ -1,7 +1,5 @@
 package com.badboda.iptv.ui.screens
 
-import com.badboda.iptv.ui.theme.goldGlassSafe
-import com.badboda.iptv.ui.theme.goldChipSafe
 import com.badboda.iptv.ui.theme.tvFocusRing
 import com.badboda.iptv.ui.theme.appBackground
 import android.widget.Toast
@@ -31,13 +29,13 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Button
+import com.badboda.iptv.ui.theme.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalIconButton
+import com.badboda.iptv.ui.theme.FilledTonalIconButton
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.FilterChip
+import com.badboda.iptv.ui.theme.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -200,8 +198,8 @@ fun SeriesScreen(
                 Button(
                     onClick = { if (seasonEpisodes.isNotEmpty()) playEpisode(nextIndex) },
                     enabled = seasonEpisodes.isNotEmpty(),
-                    colors = com.badboda.iptv.ui.theme.goldButtonColors(),
-                    modifier = Modifier.weight(1f).height(52.dp).goldGlassSafe(true).focusRequester(playFocus),
+                    modifier = Modifier.weight(1f).height(52.dp).focusRequester(playFocus),
+                    play = true,
                 ) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
@@ -224,13 +222,12 @@ fun SeriesScreen(
                             Toast.LENGTH_SHORT,
                         ).show()
                     },
-                    colors = com.badboda.iptv.ui.theme.goldIconButtonColors(),
-                    modifier = Modifier.size(52.dp).goldGlassSafe(false),
+                    modifier = Modifier.size(52.dp),
                 ) {
                     Icon(
                         if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                         contentDescription = stringResource(R.string.tab_favorites),
-                        tint = if (favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        tint = com.badboda.iptv.ui.theme.buttonIconTint(if (favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface),
                     )
                 }
             }
@@ -296,11 +293,7 @@ fun SeriesScreen(
                         ) {
                             items(seasons) { s ->
                                 FilterChip(
-                    modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-                        .then(if (com.badboda.iptv.ui.theme.LocalDusk.current) Modifier.then(Modifier.goldChipSafe(s == season)) else Modifier),
-                                    colors = com.badboda.iptv.ui.theme.goldChipColors(),
-                                    border = if (com.badboda.iptv.ui.theme.LocalDusk.current) null else androidx.compose.material3.FilterChipDefaults.filterChipBorder(true, s == season),
-                                    shape = if (com.badboda.iptv.ui.theme.LocalDusk.current) androidx.compose.foundation.shape.CircleShape else androidx.compose.material3.FilterChipDefaults.shape,
+                    modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
                                     selected = s == season,
                                     onClick = { season = s },
                                     label = { Text(stringResource(R.string.season_fmt, s)) },

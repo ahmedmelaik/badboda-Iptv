@@ -1,6 +1,5 @@
 package com.badboda.iptv.ui.screens
 
-import com.badboda.iptv.ui.theme.goldGlassSafe
 import com.badboda.iptv.ui.theme.appBackground
 import android.content.Context
 import android.content.Intent
@@ -22,12 +21,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalIconButton
+import com.badboda.iptv.ui.theme.Button
+import com.badboda.iptv.ui.theme.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.badboda.iptv.ui.theme.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -143,8 +142,8 @@ fun MovieScreen(
                             userAgent = state.active?.userAgent.orEmpty(),
                         )
                     },
-                    colors = com.badboda.iptv.ui.theme.goldButtonColors(),
-                    modifier = Modifier.weight(1f).height(52.dp).goldGlassSafe(true).focusRequester(playFocus),
+                    modifier = Modifier.weight(1f).height(52.dp).focusRequester(playFocus),
+                    play = true,
                 ) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
@@ -163,13 +162,12 @@ fun MovieScreen(
                             Toast.LENGTH_SHORT,
                         ).show()
                     },
-                    colors = com.badboda.iptv.ui.theme.goldIconButtonColors(),
-                    modifier = Modifier.size(52.dp).goldGlassSafe(false),
+                    modifier = Modifier.size(52.dp),
                 ) {
                     Icon(
                         if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                         contentDescription = stringResource(R.string.tab_favorites),
-                        tint = if (favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        tint = com.badboda.iptv.ui.theme.buttonIconTint(if (favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface),
                     )
                 }
             }
@@ -191,9 +189,7 @@ fun MovieScreen(
             ) {
                 OutlinedButton(
                     onClick = { ExternalPlayer.open(context, item.url, item.name, Downloads.localUri(context, item.url)) },
-                    colors = com.badboda.iptv.ui.theme.goldButtonColors(false),
-                    border = com.badboda.iptv.ui.theme.goldOutline(androidx.compose.material3.ButtonDefaults.outlinedButtonBorder(true)),
-                    modifier = Modifier.weight(1f).goldGlassSafe(false),
+                    modifier = Modifier.weight(1f),
                 ) {
                     Icon(AppIcons.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
@@ -202,9 +198,7 @@ fun MovieScreen(
                 if (!tv) {
                     OutlinedButton(
                         onClick = { CastHelper.cast(context, item.url, item.name, d.poster ?: item.logo, live = false) },
-                        colors = com.badboda.iptv.ui.theme.goldButtonColors(false),
-                        border = com.badboda.iptv.ui.theme.goldOutline(androidx.compose.material3.ButtonDefaults.outlinedButtonBorder(true)),
-                        modifier = Modifier.weight(1f).goldGlassSafe(false),
+                        modifier = Modifier.weight(1f),
                     ) {
                         Icon(AppIcons.Cast, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))

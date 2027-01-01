@@ -121,11 +121,23 @@ adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.Mai
 adb exec-out screencap -p > shots/tv-41-dusk-movie.png
 adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" $D --es tab HOME --es screen series; sleep 12
 adb exec-out screencap -p > shots/tv-42-dusk-series.png
+adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" $D --es tab MOVIES --es screen none; sleep 10
+adb exec-out screencap -p > shots/tv-44-dusk-movies.png
+adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" $D --es tab HOME --es screen sources; sleep 8
+adb exec-out screencap -p > shots/tv-45-dusk-settings.png
 adb shell wm size 2400x1080; sleep 3
 adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" $D --es tab HOME --es screen none; sleep 14
 adb exec-out screencap -p > shots/tv-43-dusk-land.png
 adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es theme system --es tab HOME --es screen none; sleep 6
 adb shell wm size reset; adb shell wm density reset; sleep 3
+# Dusk on the TV: remote focus on play, then on the heart.
+adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es theme dusk --es tab HOME --es screen movie; sleep 10
+adb exec-out screencap -p > shots/tv-46-dusk-tv-play.png
+adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1
+adb exec-out screencap -p > shots/tv-47-dusk-tv-heart.png
+adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 1
+adb exec-out screencap -p > shots/tv-48-dusk-tv-download.png
+adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es theme system --es tab HOME --es screen none; sleep 6
 # Smoothness and crashes, for checking the optimized build.
 adb shell dumpsys gfxinfo "$PKG" > shots/gfxinfo.txt || true
 adb logcat -d -b crash > shots/crashes.txt || true

@@ -1,5 +1,6 @@
 package com.badboda.iptv.ui.screens
 
+import com.badboda.iptv.ui.theme.OutlinedButton
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.aspectRatio
 import com.badboda.iptv.ui.theme.appBackground
@@ -456,7 +457,7 @@ internal fun DetailPage(
 @Composable
 internal fun TrailerButton(trailer: String, modifier: Modifier = Modifier) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    androidx.compose.material3.OutlinedButton(
+    OutlinedButton(
         onClick = {
             val url = if (trailer.startsWith("http")) trailer else "https://www.youtube.com/watch?v=$trailer"
             val opened = runCatching {
