@@ -110,6 +110,16 @@ adb exec-out screencap -p > shots/tv-31-home-ar.png
 adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es tab HOME --es screen sources --es lang fr; sleep 14
 adb exec-out screencap -p > shots/tv-32-settings-fr.png
 adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es tab HOME --es screen sources --es lang system; sleep 8
+# Dusk on the TV: remote focus on play, then on the heart.
+adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es theme dusk --es tab HOME --es screen movie; sleep 10
+adb exec-out screencap -p > shots/tv-46-dusk-tv-play.png
+adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1
+adb exec-out screencap -p > shots/tv-47-dusk-tv-heart.png
+adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 1
+adb exec-out screencap -p > shots/tv-48-dusk-tv-download.png
+adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es theme dusk --es tab HOME --es screen sources; sleep 8
+for i in 1 2 3 4; do adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 0.7; done
+adb exec-out screencap -p > shots/tv-49-dusk-tv-settings.png
 # Dusk theme on an upright phone: home, home scrolled, movie and series pages.
 adb shell wm size 1080x2400; adb shell wm density 420; sleep 3
 D="--ez demo true --ez phone true --es theme dusk"
@@ -130,14 +140,6 @@ adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.Mai
 adb exec-out screencap -p > shots/tv-43-dusk-land.png
 adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es theme system --es tab HOME --es screen none; sleep 6
 adb shell wm size reset; adb shell wm density reset; sleep 3
-# Dusk on the TV: remote focus on play, then on the heart.
-adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es theme dusk --es tab HOME --es screen movie; sleep 10
-adb exec-out screencap -p > shots/tv-46-dusk-tv-play.png
-adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1
-adb exec-out screencap -p > shots/tv-47-dusk-tv-heart.png
-adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 1
-adb exec-out screencap -p > shots/tv-48-dusk-tv-download.png
-adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.badboda.iptv.MainActivity" --ez demo true --es theme system --es tab HOME --es screen none; sleep 6
 # Smoothness and crashes, for checking the optimized build.
 adb shell dumpsys gfxinfo "$PKG" > shots/gfxinfo.txt || true
 adb logcat -d -b crash > shots/crashes.txt || true

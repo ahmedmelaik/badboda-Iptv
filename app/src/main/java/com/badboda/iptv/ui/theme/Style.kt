@@ -217,6 +217,7 @@ fun Modifier.tvFocusRing(
     var focused by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val light = LocalLightEffects.current
     val dusk = LocalDusk.current // the gold buttons fill themselves, so only the ring is needed
+    val ring = if (dusk) androidx.compose.foundation.shape.CircleShape else shape // Dusk buttons and chips are pills
     val scale by androidx.compose.animation.core.animateFloatAsState(
         if (focused && !light) 1.06f else 1f,
         label = "focusRing",
@@ -227,8 +228,8 @@ fun Modifier.tvFocusRing(
         .then(
             if (focused) {
                 Modifier
-                    .background(if (dusk) Color.Transparent else Color(0xFF7A55F5).copy(alpha = 0.45f), shape)
-                    .border(3.dp, Color.White, shape)
+                    .background(if (dusk) Color.Transparent else Color(0xFF7A55F5).copy(alpha = 0.45f), ring)
+                    .border(3.dp, Color.White, ring)
             } else {
                 Modifier
             },

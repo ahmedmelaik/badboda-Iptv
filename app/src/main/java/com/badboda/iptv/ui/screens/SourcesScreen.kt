@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import com.badboda.iptv.ui.theme.Button
+import com.badboda.iptv.ui.theme.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -406,7 +407,7 @@ private fun LanguageSettings() {
         ) {
             (listOf("" to stringResource(R.string.language_system)) + com.badboda.iptv.data.AppLanguage.choices)
                 .forEach { (code, label) ->
-                    androidx.compose.material3.FilterChip(
+                    FilterChip(
                     modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
                         selected = current == code,
                         onClick = { activity?.let { com.badboda.iptv.data.AppLanguage.set(it, code) } },
@@ -439,7 +440,7 @@ private fun ThemeSettings() {
                 com.badboda.iptv.data.AppPrefs.THEME_AMOLED to R.string.theme_amoled,
                 com.badboda.iptv.data.AppPrefs.THEME_DUSK to R.string.theme_dusk,
             ).forEach { (value, label) ->
-                androidx.compose.material3.FilterChip(
+                FilterChip(
                     modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
                     selected = mode == value,
                     onClick = { com.badboda.iptv.data.AppPrefs.setThemeMode(context, value) },
@@ -462,7 +463,7 @@ private fun ThemeSettings() {
                 com.badboda.iptv.data.AppPrefs.EFFECTS_FULL to R.string.effects_full,
                 com.badboda.iptv.data.AppPrefs.EFFECTS_LIGHT to R.string.effects_light,
             ).forEach { (value, label) ->
-                androidx.compose.material3.FilterChip(
+                FilterChip(
                     modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
                     selected = effects == value,
                     onClick = { com.badboda.iptv.data.AppPrefs.setEffects(context, value) },
@@ -484,7 +485,7 @@ private fun ThemeSettings() {
                     com.badboda.iptv.data.AppPrefs.HOME_CINEMATIC to R.string.home_style_cinematic,
                     com.badboda.iptv.data.AppPrefs.HOME_GLASS to R.string.home_style_glass,
                 ).forEach { (value, label) ->
-                    androidx.compose.material3.FilterChip(
+                    FilterChip(
                     modifier = Modifier.tvFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
                         selected = home == value,
                         onClick = { com.badboda.iptv.data.AppPrefs.setTvHome(context, value) },
